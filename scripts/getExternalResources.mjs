@@ -304,7 +304,7 @@ async function refreshYtdlp(tasks) {
   try {
     await downloadFile(tasks.ytdlpUrl, tasks.ytdlpPath);
   } catch (err) {
-    // Offline, a build with the copy already here beats no build.
+    // Offline, build with the copy already here.
     if (!fs.existsSync(tasks.ytdlpPath)) throw err;
     console.warn(
       "Could not refresh yt-dlp, building with the copy already here. If it is old, YouTube downloads may fail.",

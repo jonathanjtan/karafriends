@@ -2338,9 +2338,9 @@ function padJoysoundVideoPromise(
     });
 }
 
-// About 25 seconds of retries. While these run the song takes up one of its
-// singer's queue slots and pressing the button again does nothing, so with
-// JOYSOUND down the default of ~17 minutes is no use to anyone.
+// About 25 seconds of retries. While they run, the song takes up one of its
+// singer's queue slots and pressing the button again does nothing. The default
+// would keep that up for ~17 minutes with JOYSOUND down.
 const JOYSOUND_RETRY_OPTIONS = { retries: 5, maxTimeout: 10000 };
 
 export function downloadJoysoundData(
@@ -2951,6 +2951,9 @@ export function ensureTuningVideo(durationSecs: number): Promise<string> {
   // would write to the same partial file.
   const inFlight = tuningVideosInFlight.get(filename);
   if (inFlight) return inFlight;
+
+  // Missing on the first run after a reboot, since the OS clears its temp dir.
+  fs.mkdirSync(TEMP_FOLDER, { recursive: true });
 
   const logFilename = `${TEMP_FOLDER}/tuning-${rounded}.log`;
   // Written to a temp name and renamed on success, so a killed encode can't

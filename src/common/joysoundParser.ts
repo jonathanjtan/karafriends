@@ -566,8 +566,8 @@ function getNonKanaRomajiBlocks(
       currPhraseWidth += currGlyph.width;
 
       if (tokenizedLyricsCharIndex === 0) {
-        // No pronunciation means a word kuromoji doesn't know. Leaving the
-        // kanji in the romaji row beats printing "undefined" there.
+        // No pronunciation means a word kuromoji doesn't know. Its kanji stay
+        // in the romaji row.
         const token = tokenizedLyrics[tokenizedLyricsIndex];
         hiraganaPhrase += token.pronunciation ?? token.surface_form;
       }
