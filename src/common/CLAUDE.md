@@ -176,7 +176,7 @@ as `telopLayout.ts`: **change how the roll looks only in here.**
   charts agree on 97-99% of frames by pitch class, with no phantom notes. What
   differs is segmentation. DAM subdivides held notes onto a ~200-300ms grid
   while the extraction holds one long note, which costs about a point of pitch,
-  since `noteCredit`'s sustain rescue wants an unbroken on-pitch run of half
+  since `noteCredit`'s sustain rescue wants an unbroken on-pitch run of 70% of
   the note. Scratch tooling for this lived in `.claude/repro/chart-compare/`.
 - **The extracted melody is almost never in the octave the singer sings in.**
   Measured over the 56 song/take pairs that have both a cached melody and a

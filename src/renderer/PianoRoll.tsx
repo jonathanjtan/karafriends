@@ -75,6 +75,10 @@ export default function PianoRoll(props: {
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationFrameRequestRef = useRef<number>(0);
+  // Where playback had got to, so that a seek can be measured: the element
+  // itself only knows where it is going. A ref because the GL effect below can
+  // rebuild in the middle of a song.
+  const playedToRef = useRef<number | null>(null);
   const glContextEpoch = useGlContextEpoch(canvasRef);
 
   // Keeps the roll hidden through a long instrumental intro (so the MV plays
@@ -256,6 +260,7 @@ export default function PianoRoll(props: {
       }
 
       const videoTime = props.videoRef.current.currentTime;
+      if (!props.videoRef.current.seeking) playedToRef.current = videoTime;
       if (props.videoRef.current.paused) return;
 
       for (const { ageMs, midiNumber, confidence, rms } of estimates) {
@@ -392,6 +397,18 @@ export default function PianoRoll(props: {
     const resizeObserver = new ResizeObserver(() => scene.resize());
     resizeObserver.observe(canvasRef.current);
 
+    // Taken when the seek starts, because the pitch poll can run between the
+    // element clearing `seeking` and "seeked" firing, and by then playedToRef
+    // is the new position. A drag starts several seeks before one of them ends,
+    // and is measured from the first.
+    let seekPending = false;
+    let seekedFrom: number | null = null;
+    function noteSeekStart() {
+      if (seekPending) return;
+      seekPending = true;
+      seekedFrom = playedToRef.current;
+    }
+
     function clearPitchDetectionBuffers() {
       scene.clearPitch();
       // The phones are drawing the same trail off the same samples, so they
@@ -403,13 +420,15 @@ export default function PianoRoll(props: {
       // The audio after a seek isn't continuous with the audio before it, so a
       // gate left open across the jump would pass whatever it lands on.
       micGates.forEach((gate) => gate.reset());
-      // A seek invalidates the accumulator's forward-only note cursor, and a
-      // performance that skipped part of the song can't be scored honestly
-      // against the whole melody anyway, so start the tally over.
-      props.scoreAccumulatorRef?.current?.reset();
+
+      const seekedTo = props.videoRef.current?.currentTime ?? 0;
+      props.scoreAccumulatorRef?.current?.seek(seekedFrom, seekedTo);
+      seekPending = false;
+      seekedFrom = null;
       props.rangeAccumulatorRef?.current?.reset();
     }
 
+    props.videoRef.current.addEventListener("seeking", noteSeekStart);
     props.videoRef.current.addEventListener(
       "seeked",
       clearPitchDetectionBuffers,
@@ -430,6 +449,7 @@ export default function PianoRoll(props: {
       tracePublisher?.dispose();
       resizeObserver.disconnect();
       if (props.videoRef.current) {
+        props.videoRef.current.removeEventListener("seeking", noteSeekStart);
         props.videoRef.current.removeEventListener(
           "seeked",
           clearPitchDetectionBuffers,

@@ -559,9 +559,9 @@ function Player(props: {
 
       const result = accumulator.finalize();
       if (result === null) return false;
-      // Nobody sang against a single note. That's a skipped song (the skip
-      // seeks to the end, and a seek resets the tally) or an empty room.
-      // Scoring that as a D is worse than staying quiet.
+      // Nobody sang against a single note. Scoring an empty room as a D is
+      // worse than staying quiet. (A skipped song has no result at all: the
+      // skip seeks to the end, which is not a take of the whole song.)
       if (result.notesAttempted === 0) return false;
 
       // Persisted before the card is even drawn: this is the durable record a
@@ -1152,7 +1152,7 @@ function Player(props: {
     videoRef.current.onended = () => {
       // EXPERIMENTAL scoring: read the performance before anything else
       // touches the queue. No-op when the flag is off, when the song had no
-      // reference melody, or when a seek reset the tally below scoreable.
+      // reference melody, or when a seek skipped part of the song.
       //
       // Whether a card went up decides how long the queue waits: every path
       // out of here ends in pollQueue, whose first act is clearScoreCard, so

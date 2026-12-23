@@ -47,7 +47,10 @@ rules; the formula is entirely ours (`src/common/scoring.ts`).
   display curve. Each axis is 0..1.
   - **pitch**: per note, `max(graded frame average, best sustained on-pitch stretch)`,
     averaged over **every** reference note (an unsung note counts
-    zero). Note-averaged, not frame-pooled, so one held note can't outweigh a
+    zero). The frame average is taken over at least half the note's slots
+    (`MIN_HEARD_FRACTION`), whether or not anything was heard in them. Through
+    v4 it covered only the slots with a reading, so one 25ms blip on pitch
+    earned a whole note. Note-averaged, not frame-pooled, so one held note can't outweigh a
     verse, and so the headline and the 24-window graph are the same measurement.
     Credit is **graded**, full inside 50 cents and ramping to zero at 125, which
     removed the boundary jitter the old hard 1.0-semitone step caused.
@@ -65,7 +68,9 @@ rules; the formula is entirely ours (`src/common/scoring.ts`).
     pitch. `null` when the song has no held notes.
   - **timing**: consistency (interquartile spread) of note attacks, only for
     notes with a locatable onset, meaning a rest in front of the note in the reference
-    melody, and no voicing in the run-up. `null` below 6 such onsets; the median
+    melody, and 75ms of silence in front of the attack itself. Through v4 the
+    silence had to reach to the note's start, which threw out every attack more
+    than 25ms early. `null` below 6 such onsets; the median
     attack error is reported as a tendency but never scored.
 
     Onsets are located in **continuous time**. They used to be quantised onto a
@@ -142,8 +147,8 @@ rules; the formula is entirely ours (`src/common/scoring.ts`).
    (packaged: `~/Library/Application Support/karafriends/probe-logs/`; dev:
    under `.../Electron/`). A `PROBE_PITCH capture enabled` breadcrumb also
    prints to the renderer console if you want to confirm the flag took.
-3. Sing one or more songs, full voice, **no seeking** (a seek resets the
-   tally), let each end naturally. A day's songs append to the same dated file.
+3. Sing one or more songs, full voice, **no seeking** (a take that skips part
+   of the song has no score), let each end naturally. A day's songs append to the same dated file.
 4. `node scripts/measureMicLatency.mjs --log <that probe-<date>.log> --melody
 $TMPDIR/karafriends_tmp/joysound-<songId>-melody.bin [--song <songId>]` →
    latency sweep. Each PROBE_PITCH line carries the songId, so a multi-song log
@@ -223,7 +228,7 @@ hop is confirmed against a real microphone at a 10.00ms median, `scores.json`
 persists with `personId` and formula version, and the latency fit is confirmed
 to identify a real peak.
 
-The formula is at **v4** (`SCORING_FORMULA_VERSION`). Scores are only compared
+The formula is at **v5** (`SCORING_FORMULA_VERSION`). Scores are only compared
 within a version, so the v1 records from 1 Aug do not compete as personal bests.
 
 What changed after the first live takes, all measured against the 54-take
@@ -236,6 +241,9 @@ corpus with `replayScoring.mjs --diff`:
 - **v3**: onset gate widened 150ms → 80ms (corpus median 7 → 10 onsets,
   unscorable takes 18 → 12) and timing blended toward pitch by onset count.
   Display −0.04 mean against v1: v2's rise was the grid artifact, v3 returns it.
+
+- **v5**: a floor under the pitch axis's frame average, early attacks counted in
+  timing, and no score for a take that skipped part of the song.
 
 **The one thing still unrendered is the personal-best line.** It needs two takes
 of one song at the same formula version, and the version has moved twice.

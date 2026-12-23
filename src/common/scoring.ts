@@ -10,7 +10,7 @@
 // There is therefore nothing to reverse-engineer and no way to agree with a
 // real DAM machine; the formula below is ours, and is meant to be tuned.
 
-import { ScoringInterval, ScoringNote } from "./scoringData";
+import type { ScoringInterval, ScoringNote } from "./scoringData";
 
 // Bump whenever a change would make a stored score incomparable to a new one:
 // the axis weights, DISPLAY_CURVE, BAND_THRESHOLDS, or how any axis is
@@ -32,7 +32,10 @@ import { ScoringInterval, ScoringNote } from "./scoringData";
 //    one; and the top of DISPLAY_CURVE is anchored above the corpus instead of
 //    at a percentile of it. A v3 S is roughly a v4 A. Nothing about the
 //    singing changed, so do not read a drop across this boundary as one.
-export const SCORING_FORMULA_VERSION = 4;
+// 5: a note is graded over at least half its length, so one reading on pitch no
+//    longer earns all of it; early attacks count towards timing; and a take that
+//    skipped part of the song has no score instead of a low one.
+export const SCORING_FORMULA_VERSION = 5;
 
 // DAM divides the sung span into exactly 24 windows for its end-of-song
 // graph. Verified on 96 songs: always 24, never song-length dependent.
@@ -82,7 +85,8 @@ const MIN_SCOREABLE_NOTES = 24;
 // stretch recovers them, while long notes (already high) barely move.
 // "Sustained" means holding on-pitch across at least this fraction of the
 // note's slots for full credit; a shorter run scales down proportionally, so a
-// single lucky frame earns little.
+// single lucky frame earns little. MIN_HEARD_FRACTION holds the frame average
+// to the same rule.
 //
 // Was 0.5, which is to say half the note bought the whole note. Paired with the
 // old midpoint tolerance above, the rescue stopped being a correction for the
@@ -90,6 +94,15 @@ const MIN_SCOREABLE_NOTES = 24;
 // leaves the attack and release uncredited, which is all the blur it was
 // written to forgive.
 const SUSTAIN_FRACTION = 0.7;
+
+// The frame average is taken over at least this fraction of the note's slots,
+// heard or not. Averaging over only the slots something was heard in scored a
+// note by its best moment: one 25ms blip on pitch earned all of it, and a take
+// of nothing but blips came out at 94/SS.
+//
+// Not 1.0, because the slots a singer leaves empty are partly the tracker's
+// doing (see `coverage` on ScoreResult), and a note it heard half of was sung.
+const MIN_HEARD_FRACTION = 0.5;
 
 // One accepted mic sample, exactly as the poll loop read it.
 //
@@ -233,7 +246,8 @@ function noteCredit(
   const sustainSlots = Math.max(1, Math.ceil(expected * SUSTAIN_FRACTION));
   const sustained = Math.min(1, longestOnPitchRun(slots) / sustainSlots);
 
-  return Math.max(graded / slots.size, sustained);
+  const heard = Math.max(slots.size, expected * MIN_HEARD_FRACTION);
+  return Math.max(graded / heard, sustained);
 }
 
 // The pitch axis: the mean of noteCredit over **every** reference note, a note
@@ -363,16 +377,21 @@ export function longToneScore(
 // the unscorable takes to 12. Loosening this is safe in a way that loosening
 // ONSET_SILENT_SLOTS is not. See there.
 const ONSET_GAP_SECS = 0.08;
-// Slots of quiet required before the note starts, so the tail of the previous
-// phrase can't be mistaken for this note's attack.
+// Slots of quiet required right before the attack, so the tail of the previous
+// phrase can't be mistaken for it.
+//
+// Measured back from the attack, not from the note's start. Asking for quiet
+// up to the note's start threw out every attack more than a slot early, so only
+// late singing counted: a singer 60ms ahead of the beat got no timing score at
+// all, and a ragged one was scored on the later half of their attacks.
 //
 // Do not lower this to buy more onsets. Measured across the corpus by how far
 // each take's median attack error moves from its strict-gate value. A real
 // attack sits at a consistent offset, so a median that wanders means the events
 // being found are not attacks. Relaxing ONSET_GAP_SECS from 150ms to 80ms
-// drifts the median 0.4ms; relaxing this from 4 slots to 2 drifts it 8-17ms at
-// every gap setting. It admits notes the singer was already phonating into.
-const ONSET_SILENT_SLOTS = 4;
+// drifts the median 0.4ms; relaxing this by 2 slots drifts it 8-17ms at every
+// gap setting. It admits notes the singer was already phonating into.
+const ONSET_SILENT_SLOTS = 3;
 // How far either side of the note's start an attack is looked for.
 const ONSET_SEARCH_BEFORE_SLOTS = 4;
 const ONSET_SEARCH_AFTER_SLOTS = 12;
@@ -469,20 +488,20 @@ export function timingScore(
     // A note at time tau is sung into the microphone at tau + compensation.
     const start = notes[i].startTime + compSecs;
 
-    // Nothing voiced in the run-up, or the tail of the previous phrase gets
-    // mistaken for this note's attack. Ends one slot short of the note so the
-    // attack itself doesn't disqualify it.
-    const firstInRunUp = seek(start - ONSET_SILENT_SLOTS * slotSecs);
-    if (firstInRunUp < times.length && times[firstInRunUp] < start - slotSecs) {
+    // The first thing heard around the note has to come out of silence.
+    // Otherwise it is the previous phrase running on, and where this note
+    // starts inside it can't be told.
+    const first = seek(start - ONSET_SEARCH_BEFORE_SLOTS * slotSecs);
+    if (
+      first > 0 &&
+      first < times.length &&
+      times[first] - times[first - 1] < ONSET_SILENT_SLOTS * slotSecs
+    ) {
       continue;
     }
 
     const searchTo = start + ONSET_SEARCH_AFTER_SLOTS * slotSecs;
-    for (
-      let k = seek(start - ONSET_SEARCH_BEFORE_SLOTS * slotSecs);
-      k < ordered.length && times[k] <= searchTo;
-      k++
-    ) {
+    for (let k = first; k < ordered.length && times[k] <= searchTo; k++) {
       // Require roughly the right pitch, so a cough or a neighbour's voice in
       // the gap isn't taken for the attack.
       const off = Math.abs(
@@ -799,6 +818,14 @@ function bandFor(overall: number): ScoreBand {
   return "D";
 }
 
+// How far the playhead can jump in total before a take has to start over.
+//
+// Not zero, because hls.js steps DAM's stream over a stall by moving the
+// playhead about 0.1s, which looks the same as somebody scrubbing. A total
+// rather than a limit per jump, because dragging the scrubber slowly arrives as
+// a run of small ones.
+const MAX_JUMPED_SECS = 2;
+
 // Records one song's worth of mic samples, and scores them when it ends.
 //
 // Fed from PianoRoll's poll loop (all mics into one accumulator, so whoever is
@@ -813,6 +840,10 @@ export class ScoreAccumulator {
   // The raw take, in arrival order. Placing samples against notes is
   // finalize()'s job now, not addSample's. See placeSamples.
   private trace: ScoreSample[] = [];
+  // Where in the song the trace starts: 0, or wherever the last seek landed.
+  private takeStartSecs = 0;
+  // How far the playhead has jumped since then. See MAX_JUMPED_SECS.
+  private jumpedSecs = 0;
   private compensationMs: number;
 
   // compensationMs shifts every sample back before it is placed against a
@@ -865,16 +896,25 @@ export class ScoreAccumulator {
     return this.trace;
   }
 
-  // A performance that skipped part of the song can't be judged against the
-  // whole melody, so a seek starts the take over.
-  reset() {
+  // The playhead jumped. Starts the take over from where it landed, unless it
+  // hardly moved. fromSecs is null when nothing had been playing yet.
+  seek(fromSecs: number | null, toSecs: number) {
+    this.jumpedSecs +=
+      fromSecs === null ? Infinity : Math.abs(toSecs - fromSecs);
+    if (this.jumpedSecs <= MAX_JUMPED_SECS) return;
     this.trace = [];
+    this.takeStartSecs = toSecs;
+    this.jumpedSecs = 0;
   }
 
   finalize(): ScoreResult | null {
     if (!isScoreable(this.notes) || this.windowEnd <= this.windowStart) {
       return null;
     }
+    // Every note counts, so a take that starts partway through scores the
+    // skipped ones as missed: a perfect last fifth of a song came out at 43/D.
+    // Going back to the start, or skipping the intro, loses nothing.
+    if (this.takeStartSecs > this.notes[0].startTime) return null;
 
     // Fit the alignment to this take rather than trusting the seed. A singer
     // who sits behind the beat used to have that charged to pitch; scoring at
