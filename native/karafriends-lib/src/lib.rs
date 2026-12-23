@@ -686,7 +686,7 @@ mod tests {
         let (mut tx, rx) = ringbuf::HeapRb::<f32>::new(window * PITCH_RING_WINDOWS).split();
 
         // Half a second arriving before anyone reads: twenty windows of backlog.
-        let stalled = wf!(f32, sample_rate as f32, sine!(220.0_f32))
+        let stalled = wf!(f32, sample_rate as f32, sine!(220.0_f32, 1.0_f32, 0.0_f32))
             .iter()
             .take(window * 20)
             .collect::<Vec<f32>>();
@@ -725,10 +725,14 @@ mod tests {
             Arc::clone(&mic_output_enabled),
         )?;
 
-        let input_samples = wf!(f32, config.sample_rate as f32, sine!(185.0))
-            .iter()
-            .take(1024)
-            .collect::<Vec<_>>();
+        let input_samples = wf!(
+            f32,
+            config.sample_rate as f32,
+            sine!(185.0_f32, 1.0_f32, 0.0_f32)
+        )
+        .iter()
+        .take(1024)
+        .collect::<Vec<_>>();
 
         // Baseline: mic output on, so the mic is audible.
         input_callback(&input_samples);
@@ -791,7 +795,7 @@ mod tests {
         assert_eq!(rms(&[]), 0.0);
         assert_eq!(rms(&[0.0; 512]), 0.0);
         // A full-scale sine has an RMS of 1/sqrt(2).
-        let sine_samples = wf!(f32, 44100.0, sine!(441.0))
+        let sine_samples = wf!(f32, 44100.0_f32, sine!(441.0_f32, 1.0_f32, 0.0_f32))
             .iter()
             .take(4410)
             .collect::<Vec<_>>();
