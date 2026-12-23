@@ -408,7 +408,7 @@ function getJoysoundTelopBuffer(
     return fs.promises.readFile(telopFilename);
   }
 
-  return joysound.getSongRawData(songId).then((rawData) => {
+  return joysound.getSongRawData(songId, POP_RETRY_OPTIONS).then((rawData) => {
     const telopBuffer = decodeJoysoundBase64Field(rawData.telop);
 
     // Best-effort: a failed cache write costs a re-fetch, not the request.
@@ -2574,7 +2574,14 @@ function cleanupAdhocSongLyrics(lyrics: string): string[] {
 // hung, with no way out but a relaunch. A few quick retries still absorb the
 // flakiness these endpoints are known for; anything worse is an outage, and an
 // outage should reach Player.tsx as "unplayable, skip forward" right away.
+//
+// Phone requests somebody is looking at a spinner for (lyrics, video
+// suggestions, the key hint) use the same limits for the same reason.
 const POP_RETRY_OPTIONS = { retries: 3, minTimeout: 500, maxTimeout: 2000 };
+
+// Those limit the retries, not a request that hangs instead of failing, and
+// four of those in a row would still be minutes.
+const POP_TIMEOUT_MS = 20 * 1000;
 
 const resolvers = {
   JoysoundSong: {
@@ -2748,16 +2755,19 @@ const resolvers = {
     // would null out the entire (non-nullable-field-bearing) popSong
     // response under GraphQL's error-propagation rules, silently dropping
     // the song with no signal to the player. Player.tsx treats a null
-    // result as "unplayable, skip forward."
+    // result as "unplayable, skip forward." An empty list is the same news:
+    // it is how DAM answers for a song it doesn't stream.
     streamingUrls(parent: DamQueueItem, _: any, { dataSources }: IDataSources) {
-      return dataSources.minsei
+      const urls = dataSources.minsei
         .getMusicStreamingUrls(parent.songId, POP_RETRY_OPTIONS)
         .then((data) =>
-          data.list.map((info) => ({
-            url: karafriendsConfig.useLowBitrateUrl
-              ? info.lowBitrateUrl
-              : info.highBitrateUrl,
-          })),
+          data.list.length === 0
+            ? null
+            : data.list.map((info) => ({
+                url: karafriendsConfig.useLowBitrateUrl
+                  ? info.lowBitrateUrl
+                  : info.highBitrateUrl,
+              })),
         )
         .catch((e) => {
           console.error(
@@ -2766,9 +2776,10 @@ const resolvers = {
           );
           return null;
         });
+      return withTimeout(urls, POP_TIMEOUT_MS, null);
     },
     scoringData(parent: DamQueueItem, _: any, { dataSources }: IDataSources) {
-      return dataSources.minsei
+      const scoringDataPromise = dataSources.minsei
         .getScoringData(parent.songId, POP_RETRY_OPTIONS)
         .then((data) => {
           const scoringData = Array.from(new Uint8Array(data));
@@ -2788,6 +2799,7 @@ const resolvers = {
           );
           return null;
         });
+      return withTimeout(scoringDataPromise, POP_TIMEOUT_MS, null);
     },
     ...nameYomiResolvers,
   },
@@ -3447,16 +3459,18 @@ const resolvers = {
       args: { id: string },
       { dataSources }: IDataSources,
     ): Promise<SongParent> =>
-      dataSources.dkwebsys.getMusicDetailsInfo(args.id).then((data) => ({
-        id: args.id,
-        name: data.data.title,
-        nameYomi: data.data.titleYomi_Kana,
-        artistName: data.data.artist,
-        artistNameYomi: "",
-        lyricsPreview: data.data.firstLine,
-        vocalTypes: data.list[0].mModelMusicInfoList[0].guideVocal
-          .split(",")
-          .map((vocalType) => {
+      dataSources.dkwebsys.getMusicDetailsInfo(args.id).then((data) => {
+        // Absent for songs that only exist on the physical machines. The page
+        // still has a title and artist to show; there's just nothing to queue.
+        const model = data.list[0]?.mModelMusicInfoList[0];
+        return {
+          id: args.id,
+          name: data.data.title,
+          nameYomi: data.data.titleYomi_Kana,
+          artistName: data.data.artist,
+          artistNameYomi: "",
+          lyricsPreview: data.data.firstLine,
+          vocalTypes: (model?.guideVocal.split(",") ?? []).map((vocalType) => {
             switch (vocalType) {
               case "0":
                 return "NORMAL";
@@ -3469,9 +3483,10 @@ const resolvers = {
                 return "UNKNOWN";
             }
           }),
-        tieUp: data.list[0].mModelMusicInfoList[0].highlightTieUp,
-        playtime: parseInt(data.list[0].mModelMusicInfoList[0].playtime, 10),
-      })),
+          tieUp: model?.highlightTieUp,
+          playtime: model ? parseInt(model.playtime, 10) : undefined,
+        };
+      }),
     artistsByName: (
       _: any,
       args: { name: string; first: number | null; after: string | null },
@@ -3706,7 +3721,10 @@ const resolvers = {
         if (args.source === "DAM") {
           // DAM's blob is authored rather than extracted, and one call. This is
           // the trustworthy reading of the two.
-          const data = await dataSources.minsei.getScoringData(args.songId);
+          const data = await dataSources.minsei.getScoringData(
+            args.songId,
+            POP_RETRY_OPTIONS,
+          );
           const damRange = rememberSongRange(
             args.source,
             args.songId,
@@ -5325,6 +5343,27 @@ async function checkJoysoundHealth(joysound: JoysoundAPI): Promise<boolean> {
   }
 }
 
+// How old a login has to be before a failed check is blamed on it. The services
+// expire sessions on their own schedule (a machine waking from sleep is the
+// usual case), and until this was here only the "Check now" button logged in
+// again. The age limit is what stops an outage, or a wrong password, from
+// becoming a fresh login on every check.
+const CREDENTIAL_RENEWAL_MIN_AGE_MS = 15 * 60 * 1000;
+
+async function probeService(
+  check: () => Promise<boolean>,
+  credentials: { resetIfOlderThan: (ms: number) => boolean },
+  serviceName: string,
+): Promise<boolean> {
+  if (await healthProbeWithTimeout(check(), serviceName)) return true;
+  if (!credentials.resetIfOlderThan(CREDENTIAL_RENEWAL_MIN_AGE_MS)) {
+    return false;
+  }
+
+  console.log(`[healthcheck] retrying ${serviceName} with a fresh login`);
+  return healthProbeWithTimeout(check(), serviceName);
+}
+
 async function runHealthCheck(
   server: ApolloServer<IDataSources>,
   fetcher: Fetcher,
@@ -5340,8 +5379,16 @@ async function runHealthCheck(
   });
 
   const [damAvailable, joysoundAvailable] = await Promise.all([
-    healthProbeWithTimeout(checkDamHealth(minsei, dkwebsys, fetcher), "DAM"),
-    healthProbeWithTimeout(checkJoysoundHealth(joysound), "Joysound"),
+    probeService(
+      () => checkDamHealth(minsei, dkwebsys, fetcher),
+      minseiCredentialsProvider,
+      "DAM",
+    ),
+    probeService(
+      () => checkJoysoundHealth(joysound),
+      joysoundCredentialsProvider,
+      "Joysound",
+    ),
   ]);
 
   console.log(
@@ -5379,7 +5426,8 @@ function triggerHealthCheck(force = false): Promise<ServiceHealthState> {
     // logins: a cached success may hold an auth token the service has since
     // expired, and without this the button couldn't recover from that.
     // Periodic/per-song checks keep the cached creds, since re-logging-in every
-    // 3 minutes would be needless load on the services.
+    // 3 minutes would be needless load on the services; see probeService for
+    // how they recover from an expired one.
     minseiCredentialsProvider.reset();
     joysoundCredentialsProvider.reset();
   }
@@ -5401,6 +5449,7 @@ function triggerHealthCheck(force = false): Promise<ServiceHealthState> {
 
 const HEALTH_CHECK_INTERVAL_MS = 3 * 60 * 1000;
 const UPSTREAM_FETCH_TIMEOUT_MS = 30 * 1000;
+const UPSTREAM_BODY_TIMEOUT_MS = 5 * 60 * 1000;
 
 export function applyGraphQLMiddleware(app: Application) {
   const httpServer = createServer(app);
@@ -5489,20 +5538,24 @@ export function applyGraphQLMiddleware(app: Application) {
     : undefined;
 
   // Without a timeout a DAM/JOYSOUND connection that hangs, rather than
-  // erroring, stalls its resolver (and the phone's request) for good. Only the
-  // wait for headers is bounded: JOYSOUND's audio comes back as megabytes of
-  // base64, which a slow proxy exit can take longer than this to deliver.
+  // erroring, stalls its resolver (and the phone's request) for good. The wait
+  // for headers is bounded tightly and the body only loosely: JOYSOUND's audio
+  // comes back as megabytes of base64, which a slow proxy exit takes a while to
+  // deliver.
   const fetcher = async (url: string, init?: FetcherRequestInit) => {
-    const controller = new AbortController();
+    const headersController = new AbortController();
     const timer = setTimeout(
-      () => controller.abort(),
+      () => headersController.abort(),
       UPSTREAM_FETCH_TIMEOUT_MS,
     );
     try {
       return await nodeFetch(url, {
         ...init,
         agent: tunnelAgent,
-        signal: controller.signal,
+        signal: AbortSignal.any([
+          headersController.signal,
+          AbortSignal.timeout(UPSTREAM_BODY_TIMEOUT_MS),
+        ]),
       });
     } finally {
       clearTimeout(timer);

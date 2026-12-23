@@ -157,10 +157,15 @@ const tunnelAgent = karafriendsConfig.proxyEnable
     })
   : undefined;
 
+// A request that never settles would hold its inflightRankings entry, and with
+// it that chart for every phone, until a relaunch.
+const PAGE_TIMEOUT_MS = 20 * 1000;
+
 async function fetchPage(url: string): Promise<string> {
   const resp = await nodeFetch(url, {
     agent: tunnelAgent,
     headers: { "User-Agent": USER_AGENT },
+    signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
   });
 
   if (!resp.ok) {
@@ -180,6 +185,7 @@ async function fetchOriconPage(
   const resp = await nodeFetch(url, {
     agent: tunnelAgent,
     headers: { "User-Agent": USER_AGENT },
+    signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
   });
 
   if (!resp.ok) {
@@ -584,7 +590,7 @@ function isFresh(cached: CachedRanking, period: RankingPeriod): boolean {
 function withRankingCache<T>(
   key: string,
   period: RankingPeriod,
-  fetchRanking: () => Promise<T[]>,
+  fetchRanking: (markIncomplete: () => void) => Promise<T[]>,
 ): Promise<T[]> {
   const cached = rankingCache.get(key);
   if (cached && isFresh(cached, period)) {
@@ -594,9 +600,14 @@ function withRankingCache<T>(
   const inflight = inflightRankings.get(key);
   if (inflight) return inflight as Promise<T[]>;
 
-  const promise = fetchRanking()
+  // An incomplete chart is still worth showing, and worth falling back on, but
+  // the next visit should fetch it again rather than wait out the period.
+  let complete = true;
+  const promise = fetchRanking(() => {
+    complete = false;
+  })
     .then((entries) => {
-      rankingCache.set(key, { fetchedAt: Date.now(), entries });
+      rankingCache.set(key, { fetchedAt: complete ? Date.now() : 0, entries });
       saveRankingCache();
       return entries;
     })
@@ -629,7 +640,7 @@ export function getJoysoundRanking(
   return withRankingCache<RankingSongEntry>(
     `joysound:${category}:${period}:${monthKey}`,
     period,
-    async () => {
+    async (markIncomplete) => {
       const chart = parseJoysoundRanking(
         await fetchPage(joysoundRankingUrl(category, period, month)),
       ).slice(0, 100);
@@ -647,13 +658,14 @@ export function getJoysoundRanking(
         resolveJoysoundEntry(joysoundApi, entry),
       );
 
-      // No-match entries are expected (catalog gaps) and cacheable, but if
-      // every catalog lookup errored the whole result is garbage, so throw and
-      // it isn't persisted and the next visit retries instead of pinning a
-      // fully unclickable chart for the period.
+      // No-match entries are expected (catalog gaps) and cacheable, but a
+      // lookup that errored says nothing about the catalog, and caching it as a
+      // no-match would leave that row unclickable for the whole period. If
+      // every one of them errored there is nothing worth showing at all.
       if (entries.every((entry) => entry.searchFailed)) {
         throw new Error("All JOYSOUND ranking catalog lookups failed");
       }
+      if (entries.some((entry) => entry.searchFailed)) markIncomplete();
 
       return entries.map(({ searchFailed, ...entry }) => entry);
     },

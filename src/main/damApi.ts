@@ -27,6 +27,10 @@ const BASE_MINSEI_REQUEST = {
 // Structurally matches promise-retry's OperationOptions (from the "retry"
 // package, which PnP does not allow importing directly since it is not a
 // declared dependency).
+// The login is memoized, so one that never settles would hang every DAM request
+// after it, not only its own.
+const LOGIN_TIMEOUT_MS = 20 * 1000;
+
 export type RetryOptions = {
   retries?: number;
   factor?: number;
@@ -128,6 +132,7 @@ export class MinseiAPI extends RESTDataSource {
           "User-Agent": "WindowsApplication",
           "win10-access-key": "mbAmgk3GuCOKAgL8dCQR",
         },
+        signal: AbortSignal.timeout(LOGIN_TIMEOUT_MS),
       },
     )
       .then(async (response) => {

@@ -4,6 +4,7 @@ import nodeFetch from "node-fetch";
 import promiseRetry from "promise-retry";
 import invariant from "ts-invariant";
 
+import type { RetryOptions } from "./damApi";
 import proxyAgent from "./proxyAgent";
 
 // XSRF-TOKEN must be in here: sound-cafe now uses Spring's
@@ -101,6 +102,10 @@ function parseCookies(setCookie: string, target: JoysoundCookies) {
 
 type NodeFetchResponse = Awaited<ReturnType<typeof nodeFetch>>;
 
+// The login is memoized, so one that never settles would hang every JOYSOUND
+// request after it, not only its own.
+const LOGIN_TIMEOUT_MS = 20 * 1000;
+
 // Verifies a login step's HTTP status before the caller trusts its body or
 // Set-Cookie header. A geo-blocked exit answers every sound-cafe.jp request
 // with 403 and no Set-Cookie at all, which otherwise surfaces downstream as
@@ -195,7 +200,7 @@ export class JoysoundAPI extends RESTDataSource {
       )}" -H "X-CSRF-TOKEN: ${creds.csrfToken}" -H "X-XSRF-TOKEN: ${creds.csrfToken}"`,
     );
 
-    return super.post(url, {
+    const result = await super.post<T | string>(url, {
       body,
       headers: {
         "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
@@ -210,6 +215,18 @@ export class JoysoundAPI extends RESTDataSource {
         "X-XSRF-TOKEN": creds.csrfToken,
       },
     });
+
+    // A dead session isn't an HTTP error here: sound-cafe redirects to its
+    // login page, and the page comes back as a 200. Passed along as if it were
+    // the JSON asked for, it takes down whatever reads it next. In the merged
+    // search that is the DAM half too, and the health check calls it healthy.
+    if (typeof result === "string") {
+      throw new Error(
+        `JOYSOUND answered ${url} with a page instead of JSON (session expired, or the login was rejected)`,
+      );
+    }
+
+    return result;
   }
 
   getArtistListByKeyword(keyword: string, start: number, count: number) {
@@ -311,7 +328,9 @@ export class JoysoundAPI extends RESTDataSource {
     });
   }
 
-  async getSongRawData(id: string) {
+  // The default is promise-retry's 10 retries over ~17 minutes, which suits a
+  // download nobody is watching. Callers answering a request pass tighter ones.
+  async getSongRawData(id: string, retryOptions?: RetryOptions) {
     return promiseRetry((retryFn, retryCount: number) => {
       console.log(`getFME for songId: ${id}, retry no. ${retryCount}`);
 
@@ -319,7 +338,7 @@ export class JoysoundAPI extends RESTDataSource {
         songNumber: id,
         serviceType: "003000761",
       }).catch(retryFn);
-    });
+    }, retryOptions);
   }
 
   static async login(email: string, password: string) {
@@ -330,8 +349,11 @@ export class JoysoundAPI extends RESTDataSource {
       "XSRF-TOKEN": "",
     };
 
+    const signal = AbortSignal.timeout(LOGIN_TIMEOUT_MS);
+
     const csrfToken = await nodeFetch("https://www.sound-cafe.jp/login", {
       agent: proxyAgent,
+      signal,
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/112.0",
@@ -363,6 +385,7 @@ export class JoysoundAPI extends RESTDataSource {
 
     return nodeFetch("https://www.sound-cafe.jp/login/check", {
       agent: proxyAgent,
+      signal,
       method: "POST",
       body: `mailAddress=${email}&password=${password}`,
       headers: {
@@ -392,6 +415,7 @@ export class JoysoundAPI extends RESTDataSource {
 
         return nodeFetch("https://www.sound-cafe.jp/login", {
           agent: proxyAgent,
+          signal,
           method: "POST",
           body: `_csrf=${csrfToken}&mailAddress=${email}&password=${password}`,
           headers: {
@@ -423,6 +447,7 @@ export class JoysoundAPI extends RESTDataSource {
 
         return nodeFetch("https://www.sound-cafe.jp", {
           agent: proxyAgent,
+          signal,
           headers: {
             Cookie: generateCookieString(loginCookies),
             "User-Agent":
