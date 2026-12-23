@@ -492,13 +492,13 @@ async function resolveJoysoundEntry(
 
 // Charts are cached to disk (like reading-cache.json) so the expensive first
 // fetch, where JOYSOUND resolves ~100 songs against the search API, is paid
-// once and survives relaunches. A cached chart stays fresh for the whole period
-// window it belongs to (a weekly chart until the calendar week rolls over, a
-// monthly chart until the month does), matching how often the sources actually
-// change; a stale chart is refetched but served from cache in the meantime if
-// the refetch fails. Entries are one of the ranking shapes (songs, artists) or
-// the month list; the cache is generic and the on-disk JSON is shape-agnostic,
-// so all of them share one persisted file keyed by service:kind:params.
+// once and survives relaunches. A cached chart goes stale when the period it was
+// fetched in ends (the calendar week for a weekly chart, the month for a monthly
+// one), or after a day, whichever comes first. A stale chart is refetched, but
+// still served from cache if the refetch fails. Entries are one of the ranking
+// shapes (songs, artists) or the month list; the cache is generic and the
+// on-disk JSON is shape-agnostic, so all of them share one persisted file keyed
+// by service:kind:params.
 interface CachedRanking {
   fetchedAt: number;
   entries: unknown[];
@@ -576,14 +576,29 @@ function periodBucket(date: Date, period: RankingPeriod): string {
   return `${monday.getFullYear()}-${monday.getMonth()}-${monday.getDate()}`;
 }
 
-function isFresh(cached: CachedRanking, period: RankingPeriod): boolean {
+// The sites need not publish a new chart the moment the period turns, and one
+// fetched before they do is still the last period's. Without a limit on age it
+// would be kept for the whole of the new one.
+const MAX_RANKING_AGE_MS = 24 * 60 * 60 * 1000;
+
+function isFromThisPeriod(
+  cached: CachedRanking,
+  period: RankingPeriod,
+): boolean {
   return (
     periodBucket(new Date(cached.fetchedAt), period) ===
     periodBucket(new Date(), period)
   );
 }
 
-// Serve from disk cache while the period window holds; otherwise scrape,
+function isFresh(cached: CachedRanking, period: RankingPeriod): boolean {
+  return (
+    isFromThisPeriod(cached, period) &&
+    Date.now() - cached.fetchedAt < MAX_RANKING_AGE_MS
+  );
+}
+
+// Serve from disk cache while it is fresh; otherwise scrape,
 // persist, and return. If a stale refresh fails, fall back to the stale
 // entries rather than erroring (an old chart beats none). Only a cold-cache
 // failure propagates so the remocon can show a retry.
@@ -624,6 +639,31 @@ function withRankingCache<T>(
   return promise;
 }
 
+function chartSongKey(entry: JoysoundChartEntry): string {
+  return JSON.stringify([entry.name, entry.artistName]);
+}
+
+// The catalog ids the cached copy of a JOYSOUND chart already has, stale or
+// not. Most of a chart is the same songs from one fetch to the next, so a
+// refresh costs one page and a lookup per new song rather than a hundred. A
+// song that wasn't in the catalog is only taken at its word for the period:
+// it may have been added since, or its lookup may have failed (such a chart is
+// stored with fetchedAt 0, which is no period).
+function knownJoysoundIds(
+  key: string,
+  period: RankingPeriod,
+): Map<string, string | null> {
+  const ids = new Map<string, string | null>();
+  const cached = rankingCache.get(key);
+  if (!cached) return ids;
+
+  const keepMisses = isFromThisPeriod(cached, period);
+  for (const entry of cached.entries as RankingSongEntry[]) {
+    if (entry.id !== null || keepMisses) ids.set(chartSongKey(entry), entry.id);
+  }
+  return ids;
+}
+
 export function getJoysoundRanking(
   joysoundApi: JoysoundAPI,
   category: RankingCategory,
@@ -637,8 +677,9 @@ export function getJoysoundRanking(
   }
 
   const monthKey = period === "MONTHLY" && month ? month : "current";
+  const cacheKey = `joysound:${category}:${period}:${monthKey}`;
   return withRankingCache<RankingSongEntry>(
-    `joysound:${category}:${period}:${monthKey}`,
+    cacheKey,
     period,
     async (markIncomplete) => {
       const chart = parseJoysoundRanking(
@@ -654,8 +695,18 @@ export function getJoysoundRanking(
         );
       }
 
-      const entries = await mapWithConcurrency(chart, 6, (entry) =>
-        resolveJoysoundEntry(joysoundApi, entry),
+      const knownIds = knownJoysoundIds(cacheKey, period);
+      const entries = await mapWithConcurrency(
+        chart,
+        6,
+        async (
+          entry,
+        ): Promise<RankingSongEntry & { searchFailed?: boolean }> => {
+          const id = knownIds.get(chartSongKey(entry));
+          return id === undefined
+            ? resolveJoysoundEntry(joysoundApi, entry)
+            : { ...entry, id };
+        },
       );
 
       // No-match entries are expected (catalog gaps) and cacheable, but a
@@ -785,8 +836,8 @@ function parseOriconRanking(html: string): OriconChartEntry[] {
 // yearly one, which really is a Top 10, since /y/<year>/p/2/ 404s. Page 2 is
 // best-effort: a chart of 10 beats erroring out of the whole thing.
 //
-// Cached with weekly freshness, so this is two fetches per calendar week,
-// which is what keeps a rate-limit-happy site at arm's length.
+// Cached like the other charts, so this is at most two fetches a day, which is
+// what keeps a rate-limit-happy site at arm's length.
 export function getOriconWeeklyRanking(): Promise<OriconWeeklyChart> {
   return withRankingCache<OriconWeeklyChart>(
     "oricon:WEEKLY",
@@ -818,8 +869,8 @@ export function getOriconWeeklyRanking(): Promise<OriconWeeklyChart> {
 }
 
 // The month-picker options are the same across all JOYSOUND monthly charts, so
-// scrape them once from the overall page. Cached with monthly freshness (the
-// archive set only grows when the month rolls over).
+// scrape them once from the overall page. Cached like a monthly chart (the
+// archive set only grows when a new one comes out).
 export function getJoysoundRankingMonths(): Promise<RankingMonth[]> {
   return withRankingCache<RankingMonth>(
     "joysound:MONTHS",
