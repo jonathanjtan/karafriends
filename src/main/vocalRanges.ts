@@ -1,7 +1,7 @@
 import { app } from "electron"; // tslint:disable-line:no-implicit-dependencies
-import fs from "fs";
 import path from "path";
 
+import { readJsonFile, writeFileAtomic } from "../common/persistedFile";
 import isSameSinger from "./singerIdentity";
 
 // A singer's measured range from the guided warm-up.
@@ -47,10 +47,9 @@ let ranges: VocalRangeRecord[] = [];
 
 function writeRangesToDisk(): void {
   try {
-    fs.writeFileSync(
+    writeFileAtomic(
       RANGES_PATH,
       JSON.stringify({ version: FILE_VERSION, ranges }),
-      "utf-8",
     );
   } catch (e) {
     console.error("[vocalRanges] failed to save", e);
@@ -67,15 +66,10 @@ function isVocalRangeRecord(value: any): value is VocalRangeRecord {
 }
 
 export function loadVocalRanges(): void {
-  try {
-    if (!fs.existsSync(RANGES_PATH)) return;
-    const parsed = JSON.parse(fs.readFileSync(RANGES_PATH, "utf-8"));
-    ranges = (parsed?.ranges ?? []).filter(isVocalRangeRecord);
-    console.log(`[vocalRanges] loaded ${ranges.length} ranges`);
-  } catch (e) {
-    console.error("[vocalRanges] failed to load, starting empty", e);
-    ranges = [];
-  }
+  const parsed = readJsonFile(RANGES_PATH);
+  if (!Array.isArray(parsed?.ranges)) return;
+  ranges = parsed.ranges.filter(isVocalRangeRecord);
+  console.log(`[vocalRanges] loaded ${ranges.length} ranges`);
 }
 
 // Written synchronously, for the same reason recordScore is: a range is

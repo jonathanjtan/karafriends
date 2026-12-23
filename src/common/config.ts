@@ -3,6 +3,8 @@ import fs from "fs";
 import path from "path";
 import { parse, stringify } from "yaml";
 
+import { writeFileAtomic } from "./persistedFile";
+
 export interface KarafriendsConfig {
   // Whether to use the low bitrate URLs for DAM songs
   useLowBitrateUrl: boolean;
@@ -139,8 +141,7 @@ function getConfig(): KarafriendsConfig {
   // write back defaults (persists any newly-added config fields); best-effort
   // so an unwritable userData directory doesn't crash startup.
   try {
-    fs.mkdirSync(path.dirname(configFilepath), { recursive: true });
-    fs.writeFileSync(configFilepath, stringify(config));
+    writeFileAtomic(configFilepath, stringify(config));
   } catch (err) {
     console.error(`Failed to write config to ${configFilepath}:`, err);
   }

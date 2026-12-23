@@ -1,7 +1,7 @@
 import { app } from "electron"; // tslint:disable-line:no-implicit-dependencies
-import fs from "fs";
 import path from "path";
 
+import { readJsonFile, writeFileAtomic } from "../common/persistedFile";
 import { SongRange, songRangeFromScoringData } from "../common/vocalRange";
 
 // Where a song sits, cached so it is computed once ever.
@@ -50,13 +50,12 @@ function scheduleSave(): void {
   saveTimer = setTimeout(() => {
     saveTimer = null;
     try {
-      fs.writeFileSync(
+      writeFileAtomic(
         RANGES_PATH,
         JSON.stringify({
           version: FILE_VERSION,
           ranges: [...ranges.values()],
         }),
-        "utf-8",
       );
     } catch (e) {
       console.error("[songRanges] failed to save", e);
@@ -65,22 +64,17 @@ function scheduleSave(): void {
 }
 
 export function loadSongRanges(): void {
-  try {
-    if (!fs.existsSync(RANGES_PATH)) return;
-    const parsed = JSON.parse(fs.readFileSync(RANGES_PATH, "utf-8"));
-    ranges = new Map(
-      (parsed?.ranges ?? [])
-        .filter(
-          (r: any) =>
-            r && typeof r.songId === "string" && typeof r.lowMidi === "number",
-        )
-        .map((r: SongRangeRecord) => [keyFor(r.source, r.songId), r]),
-    );
-    console.log(`[songRanges] loaded ${ranges.size} song ranges`);
-  } catch (e) {
-    console.error("[songRanges] failed to load, starting empty", e);
-    ranges = new Map();
-  }
+  const parsed = readJsonFile(RANGES_PATH);
+  if (!Array.isArray(parsed?.ranges)) return;
+  ranges = new Map(
+    parsed.ranges
+      .filter(
+        (r: any) =>
+          r && typeof r.songId === "string" && typeof r.lowMidi === "number",
+      )
+      .map((r: SongRangeRecord) => [keyFor(r.source, r.songId), r]),
+  );
+  console.log(`[songRanges] loaded ${ranges.size} song ranges`);
 }
 
 export function cachedSongRange(

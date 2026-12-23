@@ -1,7 +1,7 @@
 import { app } from "electron"; // tslint:disable-line:no-implicit-dependencies
-import fs from "fs";
 import path from "path";
 
+import { readJsonFile, writeFileAtomic } from "../common/persistedFile";
 import isSameSinger from "./singerIdentity";
 
 // A scored performance, kept so a singer can be shown their own history.
@@ -53,10 +53,9 @@ let scores: ScoreRecord[] = [];
 
 function writeScoresToDisk(): void {
   try {
-    fs.writeFileSync(
+    writeFileAtomic(
       SCORES_PATH,
       JSON.stringify({ version: FILE_VERSION, scores }),
-      "utf-8",
     );
   } catch (e) {
     console.error("[scores] failed to save", e);
@@ -73,15 +72,10 @@ function isScoreRecord(value: any): value is ScoreRecord {
 }
 
 export function loadScores(): void {
-  try {
-    if (!fs.existsSync(SCORES_PATH)) return;
-    const parsed = JSON.parse(fs.readFileSync(SCORES_PATH, "utf-8"));
-    scores = (parsed?.scores ?? []).filter(isScoreRecord);
-    console.log(`[scores] loaded ${scores.length} scores`);
-  } catch (e) {
-    console.error("[scores] failed to load, starting empty", e);
-    scores = [];
-  }
+  const parsed = readJsonFile(SCORES_PATH);
+  if (!Array.isArray(parsed?.scores)) return;
+  scores = parsed.scores.filter(isScoreRecord);
+  console.log(`[scores] loaded ${scores.length} scores`);
 }
 
 // Written synchronously: a score is produced once, at the end of a song, and

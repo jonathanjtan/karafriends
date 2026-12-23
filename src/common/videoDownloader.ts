@@ -23,6 +23,7 @@ import {
 import { GuideMelodyNote, parseScoringData } from "./guideMelody";
 
 import { decodeJoysoundBase64Field, getSongDuration } from "./joysoundParser";
+import { writeFileAtomic } from "./persistedFile";
 
 export const TEMP_FOLDER: string = `${app.getPath("temp")}/karafriends_tmp`;
 const captionCodeRe: RegExp = new RegExp(/^[a-z]{2}$/);
@@ -2469,7 +2470,7 @@ export function downloadJoysoundData(
       const oggBuffer = decodeJoysoundBase64Field(joysoundSongRawData.ogg);
 
       if (!fs.existsSync(telopFilename)) {
-        fs.writeFileSync(telopFilename, telopBuffer);
+        writeFileAtomic(telopFilename, telopBuffer);
       }
 
       ensureJoysoundGuideMelody(songId, { oggBuffer });

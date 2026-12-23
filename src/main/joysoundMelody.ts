@@ -9,6 +9,7 @@ import {
   GUIDE_MELODY_EXTRACTION_VERSION,
   scoringDataExtractionVersion,
 } from "../common/guideMelody";
+import { writeFileAtomic } from "../common/persistedFile";
 import { resourcePaths, TEMP_FOLDER } from "../common/videoDownloader";
 
 // Guide-melody extraction results, keyed by songId. Extraction kicks off at
@@ -41,13 +42,12 @@ function melodyMirrorFilename(songId: string): string {
 // there); the mirror is what survives the sweep.
 function writeMelodyCache(songId: string, scoringData: Uint8Array): void {
   try {
-    fs.writeFileSync(melodyCacheFilename(songId), scoringData);
+    writeFileAtomic(melodyCacheFilename(songId), scoringData);
   } catch (e) {
     console.error(`Failed writing guide melody cache for ${songId}`, e);
   }
   try {
-    fs.mkdirSync(MELODY_MIRROR_DIR, { recursive: true });
-    fs.writeFileSync(melodyMirrorFilename(songId), scoringData);
+    writeFileAtomic(melodyMirrorFilename(songId), scoringData);
   } catch (e) {
     console.error(`Failed writing guide melody mirror for ${songId}`, e);
   }
@@ -83,7 +83,7 @@ function readMelodyCache(songId: string): Uint8Array | null {
     const mirrored = fs.readFileSync(melodyMirrorFilename(songId));
     if (!isCurrent(mirrored, songId)) return null;
     try {
-      fs.writeFileSync(melodyCacheFilename(songId), mirrored);
+      writeFileAtomic(melodyCacheFilename(songId), mirrored);
     } catch (e) {
       console.error(`Failed restoring guide melody for ${songId}`, e);
     }

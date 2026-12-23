@@ -3,12 +3,12 @@
 // ids directly in the ranking markup (JOYSOUND as /web/search/song/<id>
 // links in a schema.org JSON-LD ItemList, DAM as songleaf requestNo query
 // params), so entries map straight onto the same ids the search flows use.
-import fs from "fs";
 import nodeFetch from "node-fetch";
 import path from "path";
 import tunnel from "tunnel";
 
 import karafriendsConfig from "../common/config";
+import { readJsonFile, writeFileAtomic } from "../common/persistedFile";
 import { TEMP_FOLDER } from "../common/videoDownloader";
 import { JoysoundAPI } from "./joysoundApi";
 import mapWithConcurrency from "./mapWithConcurrency";
@@ -506,22 +506,17 @@ const inflightRankings = new Map<string, Promise<unknown[]>>();
 const RANKING_CACHE_PATH = path.resolve(TEMP_FOLDER, "rankings-cache.json");
 
 function loadRankingCache(): void {
-  try {
-    const parsed = JSON.parse(fs.readFileSync(RANKING_CACHE_PATH, "utf-8")) as {
-      [key: string]: CachedRanking;
-    };
+  const parsed: { [key: string]: CachedRanking } =
+    readJsonFile(RANKING_CACHE_PATH) ?? {};
 
-    for (const [key, value] of Object.entries(parsed)) {
-      if (
-        value &&
-        typeof value.fetchedAt === "number" &&
-        Array.isArray(value.entries)
-      ) {
-        rankingCache.set(key, value);
-      }
+  for (const [key, value] of Object.entries(parsed)) {
+    if (
+      value &&
+      typeof value.fetchedAt === "number" &&
+      Array.isArray(value.entries)
+    ) {
+      rankingCache.set(key, value);
     }
-  } catch {
-    // No cache yet (or corrupt / unreadable), so start empty.
   }
 }
 
@@ -532,33 +527,35 @@ function rankingCacheJson(): string {
   return JSON.stringify(obj);
 }
 
+function writeRankingCacheToDisk(): void {
+  try {
+    writeFileAtomic(RANKING_CACHE_PATH, rankingCacheJson());
+  } catch (e) {
+    console.warn("Failed to persist rankings cache:", e);
+  }
+}
+
 function saveRankingCache(): void {
   // Debounce so a burst of prefetches writes the file once.
   if (saveTimer) return;
 
   saveTimer = setTimeout(() => {
     saveTimer = null;
-    fs.writeFile(RANKING_CACHE_PATH, rankingCacheJson(), (err) => {
-      if (err) console.warn("Failed to persist rankings cache:", err);
-    });
+    writeRankingCacheToDisk();
   }, 1000);
 
   saveTimer.unref?.();
 }
 
 // Called on process shutdown so a pending debounced write isn't lost to a
-// SIGTERM/SIGINT landing before the 1s debounce fires. Synchronous, since an
-// async write racing process exit could still get dropped.
+// SIGTERM/SIGINT landing before the 1s debounce fires. Nothing pending means
+// nothing to write: the cache isn't loaded until the server is up, so writing
+// regardless emptied the file when the app was stopped before then.
 export function flushRankingCacheOnShutdown(): void {
-  if (saveTimer) {
-    clearTimeout(saveTimer);
-    saveTimer = null;
-  }
-  try {
-    fs.writeFileSync(RANKING_CACHE_PATH, rankingCacheJson(), "utf-8");
-  } catch (e) {
-    console.warn("Failed to persist rankings cache:", e);
-  }
+  if (!saveTimer) return;
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  writeRankingCacheToDisk();
 }
 
 // Monday-anchored week key (local time), so two dates in the same week share

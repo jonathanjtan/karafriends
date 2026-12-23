@@ -47,6 +47,7 @@ import {
   getJoysoundLyricsLines,
   getSongDuration,
 } from "../common/joysoundParser";
+import { readJsonFile, writeFileAtomic } from "../common/persistedFile";
 import { SCORING_FORMULA_VERSION } from "../common/scoring";
 import { parseScoringData } from "../common/scoringData";
 import {
@@ -226,8 +227,7 @@ const READING_CACHE_PATH = path.resolve(TEMP_FOLDER, "reading-cache.json");
 
 function loadReadingCache(): void {
   try {
-    if (!fs.existsSync(READING_CACHE_PATH)) return;
-    const parsed = JSON.parse(fs.readFileSync(READING_CACHE_PATH, "utf-8"));
+    const parsed = readJsonFile(READING_CACHE_PATH) ?? {};
     for (const [key, value] of Object.entries(parsed)) {
       if (value && typeof (value as CachedReading).yomi === "string") {
         readingCache.set(key, value as CachedReading);
@@ -241,11 +241,9 @@ function loadReadingCache(): void {
 let readingCacheSaveTimer: ReturnType<typeof setTimeout> | null = null;
 function writeReadingCacheToDisk(): void {
   try {
-    if (!fs.existsSync(TEMP_FOLDER)) fs.mkdirSync(TEMP_FOLDER);
-    fs.writeFileSync(
+    writeFileAtomic(
       READING_CACHE_PATH,
       JSON.stringify(Object.fromEntries(readingCache)),
-      "utf-8",
     );
   } catch (e) {
     console.error("[yomi] failed to save reading cache", e);
@@ -267,19 +265,23 @@ function scheduleReadingCacheSave(): void {
 // every name resolved in the last 2s (or the whole in-flight primeRankings
 // sweep, if killed before its first debounce fires) gets re-searched against
 // DAM/JOYSOUND on the next launch instead of hitting the persisted cache.
+//
+// Only what is pending gets written. The handlers that call this are
+// registered before any of these files have been loaded, so an unconditional
+// write on an early Ctrl-C replaced them, people.json included, with nothing.
 export function flushReadingCacheOnShutdown(): void {
   if (readingCacheSaveTimer) {
     clearTimeout(readingCacheSaveTimer);
     readingCacheSaveTimer = null;
+    writeReadingCacheToDisk();
   }
-  writeReadingCacheToDisk();
   // Same deal for the DAM prime markers (declared further down): losing them
   // means the next launch re-searches the whole ranking sweep.
   if (damPrimeMarkerSaveTimer) {
     clearTimeout(damPrimeMarkerSaveTimer);
     damPrimeMarkerSaveTimer = null;
+    writeDamPrimeMarkersToDisk();
   }
-  writeDamPrimeMarkersToDisk();
   // And the people registry, whose lastSeenAt bumps are debounced the same
   // way. Losing one only misorders the picker, but it's a one-line flush.
   flushPeople();
@@ -332,10 +334,7 @@ const JOYSOUND_ARTIST_SONG_COUNT_CACHE_PATH = path.resolve(
 
 function loadJoysoundArtistSongCountCache(): void {
   try {
-    if (!fs.existsSync(JOYSOUND_ARTIST_SONG_COUNT_CACHE_PATH)) return;
-    const parsed = JSON.parse(
-      fs.readFileSync(JOYSOUND_ARTIST_SONG_COUNT_CACHE_PATH, "utf-8"),
-    );
+    const parsed = readJsonFile(JOYSOUND_ARTIST_SONG_COUNT_CACHE_PATH) ?? {};
     for (const [key, value] of Object.entries(parsed)) {
       if (typeof value === "number") {
         joysoundArtistSongCountCache.set(key, value);
@@ -353,11 +352,9 @@ function scheduleJoysoundArtistSongCountCacheSave(): void {
   joysoundArtistSongCountSaveTimer = setTimeout(() => {
     joysoundArtistSongCountSaveTimer = null;
     try {
-      if (!fs.existsSync(TEMP_FOLDER)) fs.mkdirSync(TEMP_FOLDER);
-      fs.writeFileSync(
+      writeFileAtomic(
         JOYSOUND_ARTIST_SONG_COUNT_CACHE_PATH,
         JSON.stringify(Object.fromEntries(joysoundArtistSongCountCache)),
-        "utf-8",
       );
     } catch (e) {
       console.error("[joysound] failed to save artist song count cache", e);
@@ -416,9 +413,8 @@ function getJoysoundTelopBuffer(
 
     // Best-effort: a failed cache write costs a re-fetch, not the request.
     try {
-      if (!fs.existsSync(TEMP_FOLDER)) fs.mkdirSync(TEMP_FOLDER);
       if (!fs.existsSync(telopFilename)) {
-        fs.writeFileSync(telopFilename, telopBuffer);
+        writeFileAtomic(telopFilename, telopBuffer);
       }
     } catch (e) {
       console.warn(`[joysound] failed to cache telop for ${songId}: ${e}`);
@@ -546,8 +542,7 @@ function damPrimeMarkerKey(mode: "song" | "artist", name: string): string {
 
 function loadDamPrimeMarkers(): void {
   try {
-    if (!fs.existsSync(DAM_PRIME_MARKER_PATH)) return;
-    const parsed = JSON.parse(fs.readFileSync(DAM_PRIME_MARKER_PATH, "utf-8"));
+    const parsed = readJsonFile(DAM_PRIME_MARKER_PATH) ?? {};
     const cutoff = Date.now() - DAM_PRIME_MARKER_TTL_MS;
     for (const [key, value] of Object.entries(parsed)) {
       if (typeof value === "number" && value > cutoff) {
@@ -562,11 +557,9 @@ function loadDamPrimeMarkers(): void {
 let damPrimeMarkerSaveTimer: ReturnType<typeof setTimeout> | null = null;
 function writeDamPrimeMarkersToDisk(): void {
   try {
-    if (!fs.existsSync(TEMP_FOLDER)) fs.mkdirSync(TEMP_FOLDER);
-    fs.writeFileSync(
+    writeFileAtomic(
       DAM_PRIME_MARKER_PATH,
       JSON.stringify(Object.fromEntries(damPrimeMarkers)),
-      "utf-8",
     );
   } catch (e) {
     console.error("[yomi] failed to save DAM prime markers", e);
@@ -2222,13 +2215,12 @@ function writeHistoryMirror(): void {
   if (fingerprint === lastMirroredHistory) return;
 
   try {
-    fs.writeFileSync(
+    writeFileAtomic(
       HISTORY_MIRROR_PATH,
       JSON.stringify({
         version: HISTORY_MIRROR_VERSION,
         songHistory: db.songHistory,
       }),
-      "utf-8",
     );
     lastMirroredHistory = fingerprint;
   } catch (e) {
@@ -2237,14 +2229,8 @@ function writeHistoryMirror(): void {
 }
 
 function readHistoryMirror(): SongHistoryItem[] {
-  try {
-    if (!fs.existsSync(HISTORY_MIRROR_PATH)) return [];
-    const parsed = JSON.parse(fs.readFileSync(HISTORY_MIRROR_PATH, "utf-8"));
-    return Array.isArray(parsed?.songHistory) ? parsed.songHistory : [];
-  } catch (e) {
-    console.error("[history] failed to read mirror", e);
-    return [];
-  }
+  const parsed = readJsonFile(HISTORY_MIRROR_PATH);
+  return Array.isArray(parsed?.songHistory) ? parsed.songHistory : [];
 }
 
 // A union rather than "fall back to the mirror when queue.json is empty":
@@ -2270,14 +2256,8 @@ function saveDb() {
   // (moveSong, clearQueue, ...) must not fail outright over a transient
   // write error.
   try {
-    if (!fs.existsSync(TEMP_FOLDER)) {
-      fs.mkdirSync(TEMP_FOLDER, { recursive: true });
-    }
-    // Written beside the real file and renamed into place, so a crash or power
-    // cut mid-write can never leave a half-written queue.json.
-    const partialPath = `${DB_PATH}.tmp`;
-    fs.writeFileSync(
-      partialPath,
+    writeFileAtomic(
+      DB_PATH,
       JSON.stringify({
         ...db,
         pitchShiftSemis: 0,
@@ -2296,31 +2276,11 @@ function saveDb() {
         // idle screen) for a song that isn't there.
         playbackState: PlaybackState.WAITING,
       }),
-      "utf-8",
     );
-    fs.renameSync(partialPath, DB_PATH);
   } catch (e) {
     console.error("[db] failed to save queue.json", e);
   }
   writeHistoryMirror();
-}
-
-// A corrupt queue.json used to throw out of loadDb at startup and so brick
-// every launch until someone deleted it by hand. Set it aside and start clean;
-// the song history still comes back from its own mirror.
-function readPersistedDb(): Partial<NotARealDb> {
-  if (!fs.existsSync(DB_PATH)) return {};
-  try {
-    return JSON.parse(fs.readFileSync(DB_PATH, "utf-8"));
-  } catch (e) {
-    console.error(`[db] ignoring unreadable ${DB_PATH}`, e);
-    try {
-      fs.renameSync(DB_PATH, `${DB_PATH}.corrupt`);
-    } catch (renameError) {
-      console.error("[db] failed to set it aside", renameError);
-    }
-    return {};
-  }
 }
 
 function loadDb(): NotARealDb {
@@ -2357,7 +2317,10 @@ function loadDb(): NotARealDb {
     songHistory: [],
     lastKnownGoodDamSongId: null,
     joysoundYoutubeVideos: {},
-    ...readPersistedDb(),
+    // An unreadable queue.json used to throw out of here and so stop every
+    // launch until someone deleted it by hand. readJsonFile sets it aside, and
+    // the song history still comes back from its mirror below.
+    ...readJsonFile(DB_PATH),
   };
   // Heal artifacts written by older saveDb versions: stray nulls in
   // songQueue (from the unconditional currentSong prepend) and a stale

@@ -150,9 +150,12 @@ jobs:
           key: ${{ runner.os }}-resources-${{ hashFiles('scripts/getExternalResources.mjs') }}
       - run: sudo apt-get update && sudo apt-get install -y libasound2-dev
       - run: yarn install --immutable
+      - run: yarn test:unit
       - run: yarn build-dev
         env:
           CARGO_INCREMENTAL: false
+      # After build-dev, so the generated relay artifacts exist.
+      - run: yarn typecheck
       - run: cargo install cargo-careful
         continue-on-error: true
       - run: yarn test:native

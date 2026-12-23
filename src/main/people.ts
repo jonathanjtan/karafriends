@@ -1,7 +1,8 @@
 import { app } from "electron"; // tslint:disable-line:no-implicit-dependencies
-import fs from "fs";
 import path from "path";
 import { v4 as uuidv4 } from "uuid";
+
+import { readJsonFile, writeFileAtomic } from "../common/persistedFile";
 
 // A singer. This, not deviceId, is what songs, and eventually scores, are
 // attributed to. Devices attach to a person (a phone handed around during a
@@ -39,10 +40,9 @@ let touchSaveTimer: ReturnType<typeof setTimeout> | null = null;
 
 function writePeopleToDisk(): void {
   try {
-    fs.writeFileSync(
+    writeFileAtomic(
       PEOPLE_PATH,
       JSON.stringify({ version: FILE_VERSION, people }),
-      "utf-8",
     );
   } catch (e) {
     console.error("[people] failed to save registry", e);
@@ -60,11 +60,12 @@ function scheduleTouchSave(): void {
   }, 2000);
 }
 
+// Writes only what is pending: this runs from shutdown handlers that are live
+// before loadPeople has run, when `people` is still empty.
 export function flushPeople(): void {
-  if (touchSaveTimer) {
-    clearTimeout(touchSaveTimer);
-    touchSaveTimer = null;
-  }
+  if (!touchSaveTimer) return;
+  clearTimeout(touchSaveTimer);
+  touchSaveTimer = null;
   writePeopleToDisk();
 }
 
@@ -77,20 +78,14 @@ function isPerson(value: any): value is Person {
   );
 }
 
-// `bootstrap` runs only when there's no registry on disk yet, synthesizing
+// `bootstrap` runs only when there's no readable registry on disk, synthesizing
 // one person per deviceId seen in the existing song history so the first
 // launch after this feature doesn't turn the whole room into strangers.
 export function loadPeople(bootstrap: () => PersonSeed[]): void {
-  try {
-    if (fs.existsSync(PEOPLE_PATH)) {
-      const parsed = JSON.parse(fs.readFileSync(PEOPLE_PATH, "utf-8"));
-      people = (parsed?.people ?? []).filter(isPerson);
-      console.log(`[people] loaded ${people.length} people`);
-      return;
-    }
-  } catch (e) {
-    console.error("[people] failed to load registry, starting empty", e);
-    people = [];
+  const parsed = readJsonFile(PEOPLE_PATH);
+  if (Array.isArray(parsed?.people)) {
+    people = parsed.people.filter(isPerson);
+    console.log(`[people] loaded ${people.length} people`);
     return;
   }
 
