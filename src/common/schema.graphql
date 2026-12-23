@@ -1218,7 +1218,8 @@ interface VideoInfo {
   lengthSeconds: Int!
   description: String!
   title: String!
-  viewCount: Int!
+  # Float because the biggest videos are past Int's 32-bit limit.
+  viewCount: Float!
 }
 
 type YoutubeVideoInfo implements VideoInfo {
@@ -1229,7 +1230,7 @@ type YoutubeVideoInfo implements VideoInfo {
   lengthSeconds: Int!
   description: String!
   title: String!
-  viewCount: Int!
+  viewCount: Float!
   gainValue: Float!
   # False when YouTube's metadata region-locks the video out of the US, where
   # an embedded preview on a non-VPN phone would show "Video unavailable"
@@ -1289,7 +1290,7 @@ type NicoVideoInfo implements VideoInfo {
   description: String!
   title: String!
   thumbnailUrl: String!
-  viewCount: Int!
+  viewCount: Float!
 }
 
 type NicoVideoInfoError {

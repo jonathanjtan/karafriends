@@ -129,6 +129,10 @@ import {
   SongRangeProvenance,
 } from "./songRanges";
 import {
+  isExcludedMusicVideoTitle,
+  normalizeForTitleMatch,
+} from "./titleMatch";
+import {
   latestVocalRangeFor,
   loadVocalRanges,
   recordVocalRange as persistVocalRange,
@@ -833,19 +837,6 @@ function dedupeBy<Item, Key>(items: Item[], key: (item: Item) => Key): Item[] {
 // "TONIGHT，TONIGHT，TONIGHT" first). Stable-sort by match quality so exact
 // and prefix matches float to the top while otherwise preserving the
 // backend's own ordering within each tier.
-//
-// Titles routinely use full-width commas/spaces as separators (a common
-// convention for repeated-word JP titles) where a typed query would use
-// plain ASCII ones, so normalize punctuation/whitespace before comparing -
-// otherwise an otherwise-exact match never registers as tier 0.
-function normalizeForTitleMatch(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[,，、]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 function titleMatchTier(title: string, keyword: string): number {
   const normalizedTitle = normalizeForTitleMatch(title);
   const normalizedKeyword = normalizeForTitleMatch(keyword);
@@ -1158,47 +1149,6 @@ async function isTopicChannelVideo(videoId: string): Promise<boolean> {
   }
 }
 
-// Titles containing any of these are essentially never the official/full
-// music video we want as a background video, even when duration happens to
-// line up.
-const EXCLUDED_TITLE_KEYWORDS = [
-  "cover",
-  "reaction",
-  "instrumental",
-  "off vocal",
-  "karaoke",
-  "nightcore",
-  "8d audio",
-  "midi",
-  "dance practice",
-  "lyrics",
-  "lyric",
-  "vietsub",
-  "engsub",
-  // Japanese-language equivalents. A huge fraction of covers/karaoke/lyric
-  // videos for JP songs are titled in Japanese, not English.
-  "カラオケ", // karaoke
-  "カバー", // cover
-  "歌ってみた", // "tried singing it" - amateur cover
-  "弾いてみた", // "tried playing it" - amateur instrumental cover
-  "弾き語り", // solo acoustic cover
-  "歌詞付き", // "with lyrics" - lyrics video
-  "歌詞動画", // lyrics video
-  "歌詞あり", // "has lyrics" - lyrics video
-  // JP songs are also heavily reposted with Korean fan subtitles/translations.
-  "가사", // lyrics
-  "번역", // translation
-  "자막", // subtitles
-  "커버", // cover
-  "ซับไทย", // Thai subtitles
-  "ライブ", // live performance
-];
-
-// "live" needs a word-boundary check rather than a plain substring match -
-// unlike the other keywords above, it collides with ordinary words that can
-// legitimately appear in a title ("alive", "delivery", "olive").
-const EXCLUDED_TITLE_WORD_PATTERNS = [/\blive\b/i];
-
 // MVs commonly run longer than the official track length (album-style
 // intros/outros); a much *shorter* result is almost always a TV-size edit
 // or truncated cover, which we want to exclude outright rather than just
@@ -1366,15 +1316,7 @@ async function pickMusicVideoCandidates(
     // A channel whose name itself says "karaoke" is never the source of an
     // official MV, regardless of what any individual title says.
     .filter((v) => !/karaoke|カラオケ/i.test(v.author))
-    .filter((v) => {
-      const lowerTitle = v.title.toLowerCase();
-      return (
-        !EXCLUDED_TITLE_KEYWORDS.some((keyword) =>
-          lowerTitle.includes(keyword),
-        ) &&
-        !EXCLUDED_TITLE_WORD_PATTERNS.some((pattern) => pattern.test(v.title))
-      );
-    })
+    .filter((v) => !isExcludedMusicVideoTitle(v.title, songName))
     // A video whose title doesn't even mention the song is almost certainly
     // a different song entirely (e.g. another upload from the same artist's
     // channel). This must be an outright exclusion rather than a lower tier,
@@ -1578,7 +1520,7 @@ interface YTVideoInfo {
     readonly duration: number;
     readonly short_description: string;
     readonly title: string;
-    readonly view_count: number;
+    readonly view_count?: number;
     readonly keywords: string[];
   };
 }
@@ -3884,7 +3826,8 @@ const resolvers = {
             lengthSeconds: data.basic_info.duration,
             description: data.basic_info.short_description,
             title: data.basic_info.title,
-            viewCount: data.basic_info.view_count,
+            // Not every video reports one.
+            viewCount: data.basic_info.view_count ?? 0,
             gainValue: 10 ** ((-1 * loudnessDb) / 20),
           };
         });
