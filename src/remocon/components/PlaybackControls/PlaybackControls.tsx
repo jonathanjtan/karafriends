@@ -35,6 +35,10 @@ const PlaybackControls = () => {
   }
 
   const disabled = !isPlaybackControllable || !isUserEntitled;
+  // Between songs, and during a break, there's nothing to pause or restart, but
+  // a skip starts the next song right away.
+  const skipDisabled =
+    disabled && !(isUserEntitled && playbackState === "WAITING" && currentSong);
 
   return (
     <>
@@ -57,10 +61,9 @@ const PlaybackControls = () => {
           {Math.round(guideMelodyVolume * 100)}%
         </span>
       </div>
-      <div
-        className={classnames(styles.controls, { [styles.disabled]: disabled })}
-      >
+      <div className={styles.controls}>
         <div
+          className={classnames({ [styles.disabled]: disabled })}
           {...accessibleClick(() => setPlaybackState("RESTARTING"), {
             ariaLabel: "Restart song",
             disabled,
@@ -69,7 +72,9 @@ const PlaybackControls = () => {
           <MdReplay />
         </div>
         <div
-          className={styles.playPause}
+          className={classnames(styles.playPause, {
+            [styles.disabled]: disabled,
+          })}
           {...accessibleClick(
             () =>
               setPlaybackState(
@@ -84,9 +89,10 @@ const PlaybackControls = () => {
           {playbackState === "PLAYING" ? <MdPause /> : <MdPlayArrow />}
         </div>
         <div
+          className={classnames({ [styles.disabled]: skipDisabled })}
           {...accessibleClick(() => setPlaybackState("SKIPPING"), {
             ariaLabel: "Skip song",
-            disabled,
+            disabled: skipDisabled,
           })}
         >
           <MdSkipNext />

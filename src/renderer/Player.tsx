@@ -320,6 +320,8 @@ function Player(props: {
   // update outraces the pop mutation's response.
   const frozenQueueRef = useRef(queue);
   const [popPending, setPopPending] = useState(false);
+  // Written in the same breath as setPopPending, not mirrored from it in an
+  // effect: pollQueue's re-entry guard has to see it before the next render.
   const popPendingRef = useRef(false);
   const intermissionTimerRef = useRef<NodeJS.Timeout | null>(null);
   // The intermission's own minimum hold deadline (epoch ms); the effective
@@ -341,10 +343,6 @@ function Player(props: {
   useEffect(() => {
     playbackStateRef.current = playbackState;
   }, [playbackState]);
-
-  useEffect(() => {
-    popPendingRef.current = popPending;
-  }, [popPending]);
 
   // The renderer is the single authority for expiring a break: clear it
   // server-side the moment it runs out, so every remocon's button flips back
@@ -682,6 +680,11 @@ function Player(props: {
         clearTimeout(pollTimeoutRef.current);
         pollTimeoutRef.current = null;
       }
+      // popSong takes a song off the server's queue the moment it is called, so
+      // a second call while one is out loses a song: both responses start
+      // playing and the slower one wins. DAM pops take seconds, which is ample
+      // time for a skip, a stale "error" or a clear to land here.
+      if (popPendingRef.current) return;
       // On break: don't start anything. Keep checking so playback resumes
       // shortly after the break ends or is cancelled. An explicit skip
       // (force) overrides the break.
@@ -702,11 +705,13 @@ function Player(props: {
       frozenQueueRef.current = queueRef.current;
       // A new song must never come up underneath a lingering score card.
       clearScoreCard();
+      popPendingRef.current = true;
       setPopPending(true);
       commitMutation<PlayerPopSongMutation>(environment, {
         mutation: popSongMutation,
         variables: {},
         onCompleted: ({ popSong }) => {
+          popPendingRef.current = false;
           setPopPending(false);
           if (!videoRef.current) return;
 
@@ -721,10 +726,6 @@ function Player(props: {
             pollTimeoutRef.current = setTimeout(pollQueue, POLL_INTERVAL_MS);
             return;
           }
-
-          // A song is actually starting; take down the intermission screen
-          // (it stays up through empty-queue polls as the idle screen).
-          setIntermissionVisible(false);
 
           if (trackRef?.current) {
             trackRef.current.default = false;
@@ -1089,9 +1090,16 @@ function Player(props: {
               pollQueue();
               return;
           }
+          // A song is actually starting; take down the intermission screen (it
+          // stays up through empty-queue polls as the idle screen) and any hold
+          // still ticking behind it. Not before the switch: an unplayable item
+          // returns out of it, and playbackState never leaving WAITING means
+          // nothing would put the idle screen back.
+          cancelIntermission();
           setPlaybackState("PLAYING");
         },
         onError: (error) => {
+          popPendingRef.current = false;
           setPopPending(false);
           // Without this, any unexpected popSong failure (GraphQL error,
           // dropped connection, etc.) would kill the poll loop for good,
@@ -1220,15 +1228,26 @@ function Player(props: {
         wedgedTicks = 0;
         return;
       }
-      const maybeWedged =
-        (playbackStateRef.current === "PLAYING" ||
-          playbackStateRef.current === "SKIPPING") &&
+      const nothingArmed =
         !popPendingRef.current &&
         pollTimeoutRef.current === null &&
-        intermissionTimerRef.current === null &&
-        (video.paused || video.readyState < HAVE_CURRENT_DATA) &&
-        !video.seeking &&
-        (video.currentTime === 0 || video.ended);
+        intermissionTimerRef.current === null;
+      // An idle room always has a poll or a hold armed, so WAITING without one
+      // is a dead chain (Relay swallows anything thrown out of onCompleted,
+      // before it can reach PLAYING). A video that is playing anyway is left
+      // alone: its "ended" restarts the chain.
+      const idleWedged =
+        nothingArmed &&
+        playbackStateRef.current === "WAITING" &&
+        (video.paused || video.ended || video.readyState < HAVE_CURRENT_DATA);
+      const maybeWedged =
+        idleWedged ||
+        (nothingArmed &&
+          (playbackStateRef.current === "PLAYING" ||
+            playbackStateRef.current === "SKIPPING") &&
+          (video.paused || video.readyState < HAVE_CURRENT_DATA) &&
+          !video.seeking &&
+          (video.currentTime === 0 || video.ended));
       if (!maybeWedged) {
         wedgedTicks = 0;
         return;
@@ -1239,7 +1258,8 @@ function Player(props: {
       // that hasn't produced a frame yet gets a longer leash than a player
       // that's outright paused and stalled.
       if (
-        wedgedTicks < (video.paused ? WEDGE_TICKS_PAUSED : WEDGE_TICKS_NO_DATA)
+        wedgedTicks <
+        (idleWedged || video.paused ? WEDGE_TICKS_PAUSED : WEDGE_TICKS_NO_DATA)
       ) {
         return;
       }
@@ -1295,7 +1315,10 @@ function Player(props: {
         setPlaybackState("PLAYING");
         break;
       case "SKIPPING":
-        if (intermissionTimerRef.current) {
+        // The next song is already on its way; the pop's own callback moves
+        // playbackState on from here.
+        if (popPendingRef.current) break;
+        if (intermissionTimerRef.current || videoRef.current.ended) {
           // Mid-intermission (or mid-break) skip: start the next song right
           // away; an explicit skip overrides an active break.
           cancelIntermission();
