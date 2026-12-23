@@ -8,6 +8,7 @@ import path from "path";
 import process from "process";
 import zlib from "zlib";
 import { exec, execFile } from "child_process";
+import { pipeline } from "stream/promises";
 
 import { ensurePortraits } from "./getPortraits.mjs";
 
@@ -44,17 +45,30 @@ const macFfmpegUrl = `https://github.com/eugeneware/ffmpeg-static/releases/downl
   macTargetArch() === "arm64" ? "arm64" : "x64"
 }.gz`;
 
-// Gunzip a *.gz single-file download straight to its destination.
-function gunzipFile(srcPath, destPath, onDone) {
-  const src = fs.createReadStream(srcPath);
-  const dest = fs.createWriteStream(destPath);
-  src
-    .pipe(zlib.createGunzip())
-    .pipe(dest)
-    .on("finish", onDone)
-    .on("error", (err) => {
-      throw err;
-    });
+// Whether the ffmpeg already here is a macOS binary for the arch being built.
+// Both arches unpack to the same path, so one left by a build for the other
+// would be packaged without complaint. Reads the Mach-O header's CPU type.
+function hasMacFfmpegForTarget(ffmpegPath) {
+  if (!fs.existsSync(ffmpegPath)) return false;
+  const header = Buffer.alloc(8);
+  const fd = fs.openSync(ffmpegPath, "r");
+  fs.readSync(fd, header, 0, 8, 0);
+  fs.closeSync(fd);
+  const cpuType = macTargetArch() === "arm64" ? 0x0100000c : 0x01000007;
+  return (
+    header.readUInt32LE(0) === 0xfeedfacf && header.readUInt32LE(4) === cpuType
+  );
+}
+
+// Gunzip a *.gz single-file executable. Renamed into place when complete, so an
+// interrupted build doesn't leave half a binary that the next one accepts.
+async function gunzipExecutable(srcPath, destPath) {
+  await pipeline(
+    fs.createReadStream(srcPath),
+    zlib.createGunzip(),
+    fs.createWriteStream(`${destPath}.tmp`, { mode: 0o755 }),
+  );
+  fs.renameSync(`${destPath}.tmp`, destPath);
 }
 
 // Retries thrown network errors as well as bad statuses: some of these hosts
@@ -78,12 +92,16 @@ async function fetchWithRetries(url, retries) {
 
 async function downloadFile(url, path) {
   const res = await fetchWithRetries(url, 3);
-  const fileStream = fs.createWriteStream(path);
-  await new Promise((resolve, reject) => {
-    res.body.pipe(fileStream);
-    res.body.on("error", reject);
-    fileStream.on("finish", resolve);
-  });
+  // Renamed into place when complete, so a transfer that breaks off doesn't
+  // take a working copy with it.
+  try {
+    await pipeline(res.body, fs.createWriteStream(`${path}.tmp`));
+    fs.renameSync(`${path}.tmp`, path);
+  } catch (err) {
+    // Everything in extraResources gets packaged, leftovers included.
+    fs.rmSync(`${path}.tmp`, { force: true });
+    throw err;
+  }
 }
 
 const winTasks = {
@@ -166,7 +184,7 @@ const macosTasks = {
   ytdlpPath: `${extraResourcesDir}/ytdlp/yt-dlp_macos`,
   doChecks: () => [
     fs.existsSync(`${extraResourcesDir}/ytdlp/yt-dlp_macos`),
-    fs.existsSync(`${extraResourcesDir}/ffmpeg/macos/ffmpeg`),
+    hasMacFfmpegForTarget(`${extraResourcesDir}/ffmpeg/macos/ffmpeg`),
     fs.existsSync(buildResourcesDir),
   ],
   prepareDirs: async (tmpDir) =>
@@ -189,13 +207,11 @@ const macosTasks = {
       downloadFile(macFfmpegUrl, `${tmpDir}/ffmpeg/macos/ffmpeg.gz`),
     ]),
   extractAssets: async (tmpDir, hasFinishedExtracting) => {
-    gunzipFile(
+    await gunzipExecutable(
       `${tmpDir}/ffmpeg/macos/ffmpeg.gz`,
       `${extraResourcesDir}/ffmpeg/macos/ffmpeg`,
-      () => {
-        hasFinishedExtracting[0] = true;
-      },
     );
+    hasFinishedExtracting[0] = true;
     hasFinishedExtracting[1] = true;
   },
   setPermissions: () => {
@@ -285,7 +301,16 @@ const linuxTasks = {
 // with "Sign in to confirm you're not a bot" until this was added.)
 async function refreshYtdlp(tasks) {
   await fs.promises.mkdir(path.dirname(tasks.ytdlpPath), { recursive: true });
-  await downloadFile(tasks.ytdlpUrl, tasks.ytdlpPath);
+  try {
+    await downloadFile(tasks.ytdlpUrl, tasks.ytdlpPath);
+  } catch (err) {
+    // Offline, a build with the copy already here beats no build.
+    if (!fs.existsSync(tasks.ytdlpPath)) throw err;
+    console.warn(
+      "Could not refresh yt-dlp, building with the copy already here. If it is old, YouTube downloads may fail.",
+      err,
+    );
+  }
   if (process.platform !== "win32") {
     fs.chmodSync(tasks.ytdlpPath, "755");
   }
