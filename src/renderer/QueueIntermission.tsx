@@ -127,6 +127,9 @@ export default function QueueIntermission(props: {
     props.breakEndsAt != null && props.breakEndsAt > Date.now();
   useEffect(() => {
     if (!breakActive) return;
+    // Last set when this screen appeared, which can be an hour ago in an idle
+    // room.
+    setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(timer);
   }, [breakActive]);

@@ -15,6 +15,10 @@ const inputDevices: { [deviceId: number]: any } = {};
 
 let karafriendsConfig: KarafriendsConfig | null = null;
 
+// Memoized because repeatedly asking CPAL for input devices can release the
+// default output device.
+const listInputDevices = memoize(nativeAudio.inputDevices);
+
 contextBridge.exposeInMainWorld("karafriends", {
   ipAddresses,
   karafriendsConfig: () => {
@@ -63,9 +67,17 @@ contextBridge.exposeInMainWorld("karafriends", {
     close: (): void => ipcRenderer.send("close-qr-panel"),
   },
   nativeAudio: {
-    // Memoized because repeatedly asking CPAL for input devices can release
-    // the default output device.
-    inputDevices: memoize(nativeAudio.inputDevices),
+    // Called while rendering, where a throw takes the player down with it, and
+    // one device that won't describe itself (a mic just unplugged) is enough to
+    // fail the whole list. Not remembered then, so the next call asks again.
+    inputDevices: () => {
+      try {
+        return listInputDevices();
+      } catch (e) {
+        console.error("preload: failed to list the input devices:", e);
+        return [];
+      }
+    },
     outputDevices: nativeAudio.outputDevices,
     inputDevice_new(name: string, channelSelection: number) {
       console.debug(

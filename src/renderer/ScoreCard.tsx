@@ -32,18 +32,17 @@ export interface ScoredPerformance {
 // A detail, not a metric: no ranking, nothing comparing one singer to another.
 // Ordinals stop at "4th" and then go plain, because "23rd time" is funnier than
 // a superscript.
+const ORDINAL_SUFFIXES: Partial<Record<Intl.LDMLPluralRule, string>> = {
+  one: "st",
+  two: "nd",
+  few: "rd",
+};
+const ordinalRules = new Intl.PluralRules("en", { type: "ordinal" });
+
 function timesSungLabel(timesSung: number): string {
-  switch (timesSung) {
-    case 0:
-    case 1:
-      return "first time on this one";
-    case 2:
-      return "2nd time you've sung this";
-    case 3:
-      return "3rd time you've sung this";
-    default:
-      return `${timesSung}th time you've sung this`;
-  }
+  if (timesSung <= 1) return "first time on this one";
+  const suffix = ORDINAL_SUFFIXES[ordinalRules.select(timesSung)] ?? "th";
+  return `${timesSung}${suffix} time you've sung this`;
 }
 
 function nicknameBadge(nickname: string) {

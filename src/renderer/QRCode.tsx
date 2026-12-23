@@ -92,6 +92,13 @@ function QRCode(props: {
             console.error(error);
             return;
           }
+          // toCanvas pins the canvas to a pixel size with inline styles, which
+          // would stop it tracking its container (and the observer below from
+          // ever firing again).
+          if (canvasRef.current) {
+            canvasRef.current.style.width = "100%";
+            canvasRef.current.style.height = "auto";
+          }
           logoLoaded.then(drawLogo);
         },
       );

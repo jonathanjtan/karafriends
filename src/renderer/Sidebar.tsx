@@ -24,8 +24,6 @@ import Queue from "./Queue";
 import SettingRow from "./SettingRow";
 import { MicSelection } from "./settingsPanelBus";
 
-const DEFAULT_BREAK_MESSAGE = "⚠️ Don't forget to stay hydrated!";
-
 interface Props {
   // "docked" is the column beside the video in the big-screen window;
   // "window" is the popped-out settings window, which fills its own window
@@ -71,16 +69,8 @@ export default function Sidebar(props: Props) {
   const settingsVisible = props.variant === "window" || !settingsCollapsed;
 
   const actions: SettingsActions = {
-    editBreakMessage: {
-      run: () => {
-        const input = window.prompt("Break message:", DEFAULT_BREAK_MESSAGE);
-        if (input === null) return;
-        const trimmed = input.trim();
-        if (trimmed === "") return;
-        // No nickname on the big screen, so the message shows unattributed.
-        settings.setBreakMessage(trimmed, null);
-      },
-    },
+    // Only the phone lists this one; see the manifest.
+    editBreakMessage: { run: () => undefined },
     recheckServices: {
       run: props.onRecheckServiceHealth,
       disabled: props.isRecheckingServiceHealth,

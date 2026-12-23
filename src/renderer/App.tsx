@@ -69,6 +69,13 @@ function clampSidebarWidth(width: number): number {
   );
 }
 
+function storedSidebarWidth(): number {
+  const stored = Number(localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY));
+  return clampSidebarWidth(
+    Number.isFinite(stored) && stored > 0 ? stored : DEFAULT_SIDEBAR_WIDTH,
+  );
+}
+
 const songAddedSubscription = graphql`
   subscription AppQueueAddedSubscription {
     queueAdded {
@@ -109,12 +116,7 @@ function App(props: {
   const [bgmNowPlaying, setBgmNowPlaying] = useState<string | null>(null);
   // Sidebar width is drag-resizable and persisted locally to each TV. It's a
   // display-fit preference, not a room-wide synced setting.
-  const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
-    const stored = Number(localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY));
-    return clampSidebarWidth(
-      Number.isFinite(stored) && stored > 0 ? stored : DEFAULT_SIDEBAR_WIDTH,
-    );
-  });
+  const [sidebarWidth, setSidebarWidth] = useState<number>(storedSidebarWidth);
   // Width changes from collapse/expand animate; drag-resize must not (a
   // transition would make the sidebar lag behind the cursor), so the
   // transition is suspended while a drag is in progress.
@@ -123,10 +125,10 @@ function App(props: {
   // Shrinking the window re-clamps the sidebar (the stored width is kept, so
   // widening the window restores it).
   useEffect(() => {
-    const onResize = () => setSidebarWidth(clampSidebarWidth(sidebarWidth));
+    const onResize = () => setSidebarWidth(storedSidebarWidth());
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [sidebarWidth]);
+  }, []);
 
   const startSidebarResize = (event: React.MouseEvent) => {
     event.preventDefault();

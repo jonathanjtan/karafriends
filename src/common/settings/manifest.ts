@@ -262,6 +262,8 @@ export const SETTINGS: SettingDef[] = [
     kind: "action",
     section: "session",
     label: "Edit Break Message",
+    // It asks with window.prompt(), which Electron doesn't have.
+    surfaces: ["remocon"],
     id: "editBreakMessage",
   },
   {
