@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
-import { graphql, useLazyLoadQuery } from "react-relay";
+import { graphql } from "react-relay";
 
+import useRetryableLazyLoadQuery from "../../hooks/useRetryableLazyLoadQuery";
 import useYouTubeEmbed, {
   UNEMBEDDABLE_REASON_TEXT,
 } from "../../hooks/useYouTubeEmbed";
@@ -42,10 +43,14 @@ interface Props {
 }
 
 const JoysoundYouTubeInfo = ({ videoId, setYoutubeVideoId }: Props) => {
-  const videoData = useLazyLoadQuery<JoysoundYouTubeInfoVideoInfoQuery>(
-    joysoundYouTubeInfoVideoInfoQuery,
-    { videoId },
-  );
+  const videoData =
+    useRetryableLazyLoadQuery<JoysoundYouTubeInfoVideoInfoQuery>(
+      joysoundYouTubeInfoVideoInfoQuery,
+      { videoId },
+      // A failed lookup comes back as data, so the store would serve it again
+      // when the same video is tried again.
+      { fetchPolicy: "network-only" },
+    );
 
   const videoInfo = videoData.youtubeVideoInfo;
   // An embedded player shows a bare "Video unavailable" when the video is

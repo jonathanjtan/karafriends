@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { graphql, useLazyLoadQuery } from "react-relay";
+import { graphql } from "react-relay";
 
+import useRetryableLazyLoadQuery from "../../hooks/useRetryableLazyLoadQuery";
 import useUserIdentity from "../../hooks/useUserIdentity";
 import useYouTubeEmbed, {
   UNEMBEDDABLE_REASON_TEXT,
@@ -56,9 +57,12 @@ const YouTubeInfo = ({ videoId, songOverride = null }: Props) => {
     undefined,
   );
 
-  const videoData = useLazyLoadQuery<YouTubeInfoVideoInfoQuery>(
+  const videoData = useRetryableLazyLoadQuery<YouTubeInfoVideoInfoQuery>(
     youTubeInfoVideoInfoQuery,
     { videoId },
+    // A failed lookup comes back as data, so the store would serve it again
+    // when the same video is tried again.
+    { fetchPolicy: "network-only" },
   );
 
   const videoInfo = videoData.youtubeVideoInfo;

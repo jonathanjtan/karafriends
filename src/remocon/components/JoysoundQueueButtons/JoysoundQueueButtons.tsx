@@ -12,8 +12,9 @@ import * as styles from "./JoysoundQueueButtons.module.scss";
 
 interface Props {
   song: JoysoundSongPageQuery$data["joysoundSongDetail"];
-  youtubeVideoId: string | null;
-  validatedYoutubeId: string | null;
+  // Both "" when there's no video.
+  youtubeVideoId: string;
+  validatedYoutubeId: string;
   youtubeVideoSyncEnabled: boolean;
 }
 
@@ -51,9 +52,9 @@ const JoysoundQueueButtons = ({
   // the other would change appearance depending on when it came up.
   const annotations = overridden ? { top, bottom } : null;
 
-  // A pasted video that hasn't been validated yet: wait for it rather than
+  // A picked video that hasn't been validated yet: wait for it rather than
   // queue the song without its video.
-  const awaitingVideo = youtubeVideoId !== null && validatedYoutubeId === null;
+  const awaitingVideo = youtubeVideoId !== "" && validatedYoutubeId === "";
 
   return (
     <div className={styles.container}>

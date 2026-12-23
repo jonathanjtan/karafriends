@@ -85,40 +85,35 @@ export function forgetPerson() {
   notifyIdentityChanged();
 }
 
+interface UserIdentity {
+  deviceId: string;
+  nickname: string;
+  profilePictureUrl: string | null;
+  profilePictureFrame: ProfilePictureFrame;
+  personId: string | null;
+}
+
+const readIdentity = (): UserIdentity => ({
+  deviceId: ensureDeviceId(),
+  nickname: localStorage.getItem(NICKNAME_STORAGE_KEY) || "Unknown",
+  profilePictureUrl: localStorage.getItem(PROFILE_PICTURE_STORAGE_KEY),
+  profilePictureFrame:
+    localStorage.getItem(PROFILE_PICTURE_FRAME_STORAGE_KEY) === "female"
+      ? "female"
+      : "male",
+  personId: localStorage.getItem(PERSON_ID_STORAGE_KEY),
+});
+
 const useUserIdentity = () => {
-  const [identity, setIdentity] = useState<{
-    deviceId: string;
-    nickname: string;
-    profilePictureUrl: string | null;
-    profilePictureFrame: ProfilePictureFrame;
-    personId: string | null;
-  }>({
-    deviceId: "Unknown",
-    nickname: "Unknown",
-    profilePictureUrl: null,
-    profilePictureFrame: "male",
-    personId: null,
-  });
+  // Read up front, not in the effect: a first render as "Unknown" sends every
+  // query that takes an identity twice, the first time for the wrong person.
+  const [identity, setIdentity] = useState<UserIdentity>(readIdentity);
 
   useEffect(() => {
-    ensureDeviceId();
-
-    const readIdentity = () =>
-      setIdentity({
-        deviceId: localStorage.getItem(DEVICE_ID_STORAGE_KEY) || "Unknown",
-        nickname: localStorage.getItem(NICKNAME_STORAGE_KEY) || "Unknown",
-        profilePictureUrl: localStorage.getItem(PROFILE_PICTURE_STORAGE_KEY),
-        profilePictureFrame:
-          localStorage.getItem(PROFILE_PICTURE_FRAME_STORAGE_KEY) === "female"
-            ? "female"
-            : "male",
-        personId: localStorage.getItem(PERSON_ID_STORAGE_KEY),
-      });
-
-    readIdentity();
-    window.addEventListener(IDENTITY_CHANGED_EVENT, readIdentity);
+    const onIdentityChanged = () => setIdentity(readIdentity());
+    window.addEventListener(IDENTITY_CHANGED_EVENT, onIdentityChanged);
     return () =>
-      window.removeEventListener(IDENTITY_CHANGED_EVENT, readIdentity);
+      window.removeEventListener(IDENTITY_CHANGED_EVENT, onIdentityChanged);
   }, []);
 
   return identity;

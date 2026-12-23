@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { HashRouter, Route, Routes } from "react-router";
+import { HashRouter, Route, Routes, useParams } from "react-router";
 
 import ControlBar from "./components/ControlBar";
 import IdentityGate from "./components/IdentityGate";
@@ -29,6 +29,16 @@ import YouTubePage from "./pages/YouTubePage";
 import * as styles from "./App.module.scss";
 import useQueueNotifications from "./hooks/useQueueNotifications";
 
+// React Router keeps the same page mounted when only a route param changes, as
+// it does when a song page's now-playing bar links to another song. These pages
+// hold state about the thing they were opened for (the picked video, the open
+// lyrics), and it must not carry over to the next one.
+const KeyedByParams = ({ children }: { children: React.ReactNode }) => (
+  <React.Fragment key={Object.values(useParams()).join("/")}>
+    {children}
+  </React.Fragment>
+);
+
 const App = () => {
   // A first-time device no longer needs a redirect to the profile page: the
   // identity gate below asks who's holding the phone before anything else
@@ -56,16 +66,31 @@ const App = () => {
             </header>
             <main>
               <Routes>
-                <Route path="/song/:id" element={<SongPage />} />
+                <Route
+                  path="/song/:id"
+                  element={
+                    <KeyedByParams>
+                      <SongPage />
+                    </KeyedByParams>
+                  }
+                />
                 <Route path="/artist/:id" element={<ArtistPage />} />
                 <Route path="/adhocLyrics/:id" element={<AdhocLyricsPage />} />
                 <Route
                   path="/joysoundSong/:id"
-                  element={<JoysoundSongPage />}
+                  element={
+                    <KeyedByParams>
+                      <JoysoundSongPage />
+                    </KeyedByParams>
+                  }
                 />
                 <Route
                   path="/joysoundSong/:id/:youtubeVideoId"
-                  element={<JoysoundSongPage />}
+                  element={
+                    <KeyedByParams>
+                      <JoysoundSongPage />
+                    </KeyedByParams>
+                  }
                 />
                 <Route
                   path="/joysoundArtist/:id"
@@ -85,11 +110,19 @@ const App = () => {
                 />
                 <Route
                   path="/search/youtube/:videoId?"
-                  element={<YouTubePage />}
+                  element={
+                    <KeyedByParams>
+                      <YouTubePage />
+                    </KeyedByParams>
+                  }
                 />
                 <Route
                   path="/search/niconico/:videoId?"
-                  element={<NiconicoPage />}
+                  element={
+                    <KeyedByParams>
+                      <NiconicoPage />
+                    </KeyedByParams>
+                  }
                 />
                 {/* The service-specific search routes now open the merged
                     search with that catalog preselected, so old links, the

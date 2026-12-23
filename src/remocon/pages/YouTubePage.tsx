@@ -13,19 +13,32 @@ import YouTubeInfo from "../components/YouTubeInfo";
 
 import { useNowPlayingQuery$data } from "../hooks/__generated__/useNowPlayingQuery.graphql";
 
+const VIDEO_ID_RE = /^[\w-]{11}$/;
+
+// Null for anything that isn't a video id or a link to one.
 export function getVideoId(videoQuery: string): string | null {
+  const trimmed = videoQuery.trim();
+  if (VIDEO_ID_RE.test(trimmed)) return trimmed;
+
+  let url: URL;
   try {
-    const url = new URL(videoQuery);
-    return url.hostname === "youtu.be"
-      ? url.pathname.replace("/", "")
-      : url.searchParams.get("v");
-  } catch (e) {
-    if (e instanceof Error && e.name !== "TypeError") {
-      throw e;
-    }
+    // Phones copy links without the scheme often enough.
+    url = new URL(
+      /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`,
+    );
+  } catch {
+    return null;
   }
-  return videoQuery;
+
+  const videoId =
+    url.hostname === "youtu.be"
+      ? url.pathname.split("/")[1]
+      : (url.searchParams.get("v") ??
+        url.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/)?.[1]);
+  return videoId && VIDEO_ID_RE.test(videoId) ? videoId : null;
 }
+
+export const NOT_A_VIDEO_MESSAGE = "That isn't a YouTube link or video ID";
 
 export function isYouTubeVideoWithLyricsPlaying(
   currentSong: useNowPlayingQuery$data["currentSong"] | null | undefined,
@@ -86,6 +99,9 @@ const YouTubePage = () => {
       setVideoId(newVideoId);
       setSongOverride(null);
       history.replaceState({}, "", `#/search/youtube/${newVideoId}`);
+    } else {
+      inputRef.current.setCustomValidity(NOT_A_VIDEO_MESSAGE);
+      inputRef.current.reportValidity();
     }
   };
 
@@ -108,6 +124,7 @@ const YouTubePage = () => {
         <input
           ref={inputRef}
           placeholder="YouTube video URL or ID"
+          onInput={(e) => e.currentTarget.setCustomValidity("")}
           defaultValue={videoId}
         />
         <Button type="submit">Get Video Info</Button>

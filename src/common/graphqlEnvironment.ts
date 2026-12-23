@@ -53,7 +53,16 @@ function getSubscriptionUrl(): string {
 // displayed stale state until a manual reload.
 export const WS_RECONNECTED_EVENT = "karafriends:ws-reconnected";
 
+// A phone that slept through its WiFi dropping can wake up holding a socket the
+// server gave up on long ago, with nothing to tell it so. Ping, and treat no
+// answer as a disconnect. This is graphql-ws's documented recipe.
+const PING_INTERVAL_MS = 10 * 1000;
+const PONG_TIMEOUT_MS = 5 * 1000;
+let activeSocket: WebSocket | undefined;
+let pongTimer: ReturnType<typeof setTimeout> | undefined;
+
 const subscriptionClient = createClient({
+  keepAlive: PING_INTERVAL_MS,
   url: getSubscriptionUrl(),
   retryAttempts: Infinity,
   shouldRetry: () => true,
@@ -70,7 +79,20 @@ const subscriptionClient = createClient({
     );
   },
   on: {
+    opened: (socket) => (activeSocket = socket as WebSocket),
     connected: () => window.dispatchEvent(new Event(WS_RECONNECTED_EVENT)),
+    ping: (received) => {
+      if (received) return;
+      clearTimeout(pongTimer);
+      pongTimer = setTimeout(() => {
+        if (activeSocket?.readyState === WebSocket.OPEN) {
+          activeSocket.close(4408, "Request Timeout");
+        }
+      }, PONG_TIMEOUT_MS);
+    },
+    pong: (received) => {
+      if (received) clearTimeout(pongTimer);
+    },
   },
 });
 
@@ -89,7 +111,18 @@ const subscribe = (operation: RequestParameters, variables: Variables) => {
   });
 };
 
+// Relay files a record under its bare id by default. DAM's and JOYSOUND's
+// catalog ids are both plain numbers, so an artist in one and a song in the
+// other can share one and overwrite each other. The type keeps them apart.
+export function recordId(typename: string, id: string): string {
+  return `${typename}:${id}`;
+}
+
 const environment = new Environment({
+  getDataID: (fieldValue: { id?: string }, typename: string) =>
+    fieldValue.id === undefined || fieldValue.id === null
+      ? null
+      : recordId(typename, fieldValue.id),
   // @ts-ignore: the relay type stubs are pitifully broken
   network: Network.create(fetchQuery, subscribe),
   store: new Store(new RecordSource()),

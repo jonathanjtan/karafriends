@@ -3,7 +3,7 @@ import { fetchQuery, graphql, useMutation } from "react-relay";
 import { Subscription } from "relay-runtime";
 import { invariant } from "ts-invariant";
 
-import environment from "../../../common/graphqlEnvironment";
+import environment, { recordId } from "../../../common/graphqlEnvironment";
 import { TelopAnnotations } from "../../../common/telopLayout";
 import Button from "../Button";
 import * as buttonStyles from "../Button/Button.module.scss";
@@ -176,6 +176,18 @@ const JoysoundQueueButton = ({
           pitchShiftSemis,
         },
         tryHeadOfQueue: e.shiftKey,
+      },
+      // Main remembers the video a song was queued with. The song page reads
+      // that off the store when it's opened again, so record it there too.
+      updater: (store, response) => {
+        if (response?.queueJoysoundSong?.__typename !== "QueueSongInfo") return;
+        store
+          .get(recordId("JoysoundSong", song.id))
+          ?.setValue(youtubeVideoId || null, "lastYoutubeVideoId")
+          .setValue(
+            youtubeVideoId ? youtubeVideoSyncEnabled : null,
+            "lastYoutubeVideoSyncEnabled",
+          );
       },
       onCompleted: (response) => {
         // A resolver error nulls out the whole payload while onCompleted

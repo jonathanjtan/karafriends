@@ -1,7 +1,9 @@
 import formatDuration from "format-duration";
 import React, { useRef, useState } from "react";
-import { fetchQuery, graphql, useLazyLoadQuery } from "react-relay";
+import { fetchQuery, graphql } from "react-relay";
+
 import { Link, useParams } from "react-router";
+import useRetryableLazyLoadQuery from "../hooks/useRetryableLazyLoadQuery";
 
 import environment from "../../common/graphqlEnvironment";
 import Button from "../components/Button";
@@ -15,7 +17,10 @@ import WeebText from "../components/WeebText";
 import { JoysoundSongPageQuery } from "./__generated__/JoysoundSongPageQuery.graphql";
 import { JoysoundSongPageSuggestedYoutubeVideosQuery } from "./__generated__/JoysoundSongPageSuggestedYoutubeVideosQuery.graphql";
 
-import { getVideoId as getYoutubeVideoId } from "./YouTubePage";
+import {
+  getVideoId as getYoutubeVideoId,
+  NOT_A_VIDEO_MESSAGE,
+} from "./YouTubePage";
 
 const joysoundSongPageQuery = graphql`
   query JoysoundSongPageQuery($id: String!) {
@@ -75,9 +80,12 @@ const JoysoundSongPage = () => {
   const params = useParams<RouteParams>();
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const data = useLazyLoadQuery<JoysoundSongPageQuery>(joysoundSongPageQuery, {
-    id: params.id!,
-  });
+  const data = useRetryableLazyLoadQuery<JoysoundSongPageQuery>(
+    joysoundSongPageQuery,
+    {
+      id: params.id!,
+    },
+  );
 
   const song = data.joysoundSongDetail;
 
@@ -173,6 +181,9 @@ const JoysoundSongPage = () => {
         "",
         `#/joysoundSong/${song.id}/${newYoutubeVideoId}`,
       );
+    } else {
+      inputRef.current.setCustomValidity(NOT_A_VIDEO_MESSAGE);
+      inputRef.current.reportValidity();
     }
   };
 
@@ -197,7 +208,7 @@ const JoysoundSongPage = () => {
       <h2 data-subject>
         <WeebText bold text={song.name} yomi={song.nameYomi} />
       </h2>
-      <Link to={`/search/artist/${song.artistName}`}>
+      <Link to={`/search/artist/${encodeURIComponent(song.artistName)}`}>
         <WeebText text={song.artistName} yomi={song.artistNameYomi} />
       </Link>
       {!!song.tieUp && <span> • {song.tieUp}</span>}
@@ -291,6 +302,7 @@ const JoysoundSongPage = () => {
             <input
               ref={inputRef}
               placeholder="Youtube video URL or ID"
+              onInput={(e) => e.currentTarget.setCustomValidity("")}
               defaultValue={youtubeVideoId}
             />
             <Button full type="submit">

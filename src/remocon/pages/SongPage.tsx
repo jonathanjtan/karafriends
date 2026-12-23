@@ -1,6 +1,8 @@
 import React from "react";
-import { graphql, useLazyLoadQuery } from "react-relay";
+import { graphql } from "react-relay";
+
 import { Link, useParams } from "react-router";
+import useRetryableLazyLoadQuery from "../hooks/useRetryableLazyLoadQuery";
 
 import DamQueueButtons from "../components/DamQueueButtons";
 import { withLoader } from "../components/Loader";
@@ -29,7 +31,7 @@ type RouteParams = {
 
 const SongPage = () => {
   const params = useParams<RouteParams>();
-  const data = useLazyLoadQuery<SongPageQuery>(songPageQuery, {
+  const data = useRetryableLazyLoadQuery<SongPageQuery>(songPageQuery, {
     id: params.id!,
   });
   const song = data.songById;
@@ -37,7 +39,9 @@ const SongPage = () => {
   return (
     <div>
       <h2 data-subject>{song.name}</h2>
-      <Link to={`/search/artist/${song.artistName}`}>{song.artistName}</Link>
+      <Link to={`/search/artist/${encodeURIComponent(song.artistName)}`}>
+        {song.artistName}
+      </Link>
       {!!song.tieUp && <span> • {song.tieUp}</span>}
       <SongLyrics
         source="DAM"

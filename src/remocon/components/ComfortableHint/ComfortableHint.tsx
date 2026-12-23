@@ -1,7 +1,9 @@
-import React from "react";
-import { graphql, useLazyLoadQuery } from "react-relay";
+import React, { Suspense } from "react";
+import { graphql } from "react-relay";
 
+import useRetryableLazyLoadQuery from "../../hooks/useRetryableLazyLoadQuery";
 import useUserIdentity from "../../hooks/useUserIdentity";
+import { QueryErrorBoundary } from "../Loader";
 import * as styles from "./ComfortableHint.module.scss";
 import { ComfortableHintQuery } from "./__generated__/ComfortableHintQuery.graphql";
 
@@ -49,14 +51,14 @@ interface Props {
   renderShiftAction?: (semis: number) => React.ReactNode;
 }
 
-const ComfortableHint = ({
+const ComfortableHintForSong = ({
   source,
   songId,
   allowFetch,
   renderShiftAction,
 }: Props) => {
   const identity = useUserIdentity();
-  const data = useLazyLoadQuery<ComfortableHintQuery>(
+  const data = useRetryableLazyLoadQuery<ComfortableHintQuery>(
     comfortableHintQuery,
     {
       source,
@@ -91,5 +93,16 @@ const ComfortableHint = ({
     </div>
   );
 };
+
+// Loads, and fails, on its own. DAM's answer can take a while (a range nobody
+// has asked about yet means fetching the song's scoring data first), and
+// without this the whole song page, queue button included, waits for it.
+const ComfortableHint = (props: Props) => (
+  <QueryErrorBoundary fallback={null} resetKeys={[props.source, props.songId]}>
+    <Suspense fallback={null}>
+      <ComfortableHintForSong {...props} />
+    </Suspense>
+  </QueryErrorBoundary>
+);
 
 export default ComfortableHint;
