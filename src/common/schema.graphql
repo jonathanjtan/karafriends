@@ -104,7 +104,7 @@ type Query {
   songsByName(name: String, first: Int, after: String): SongConnection!
   # Both catalogs in one list, ranked together by how well each title matches
   # the keyword. The per-service `songsByName`/`joysoundSongsByKeyword` above
-  # still back the Oricon lookup and anything that wants one catalog only.
+  # have no caller in the app. They are kept for asking one catalog on its own.
   searchSongs(
     keyword: String
     first: Int
@@ -533,7 +533,8 @@ type JoysoundArtist {
   id: ID!
   name: String!
   nameYomi: String!
-  songCount: Int!
+  # Null when it couldn't be fetched in time, as in SearchedArtist.
+  songCount: Int
 }
 
 type JoysoundArtistConnection {
@@ -1052,7 +1053,9 @@ type SearchedArtist {
   source: SongSource!
   name: String!
   nameYomi: String!
-  songCount: Int!
+  # Null when it couldn't be fetched in time. JOYSOUND's takes a request per
+  # artist, and one of those failing must not fail the search.
+  songCount: Int
 }
 
 type SearchedArtistEdge {

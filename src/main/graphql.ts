@@ -76,6 +76,7 @@ import {
   getVideoDownloadProgress,
   TEMP_FOLDER,
 } from "./../common/videoDownloader";
+import concurrencyLimit from "./concurrencyLimit";
 import { DkwebsysAPI, MinseiAPI, MinseiCredentialsProvider } from "./damApi";
 import { JoysoundAPI, JoysoundCredentialsProvider } from "./joysoundApi";
 import {
@@ -117,6 +118,7 @@ import {
   RankingPeriod,
   RankingSongEntry,
 } from "./rankings";
+import { mergeReadings, RomajiSearch } from "./romajiSearch";
 import {
   loadScores,
   recordScore as persistScore,
@@ -366,25 +368,52 @@ function scheduleJoysoundArtistSongCountCacheSave(): void {
   }, 2000);
 }
 
-const joysoundArtistSongCountInFlight = new Map<string, Promise<number>>();
+const joysoundArtistSongCountInFlight = new Map<
+  string,
+  Promise<number | null>
+>();
 
+// A page of artists asks for 30 or more of these at once, each a 200-row
+// request.
+const limitArtistSongCounts = concurrencyLimit(8);
+
+// The search response waits for every row's count, so one that is still queued
+// or hanging by now is left out. It keeps going, for the next search to use.
+const JOYSOUND_ARTIST_SONG_COUNT_TIMEOUT_MS = 4000;
+
+// Null when the count failed or didn't arrive in time. It only decorates a
+// search result, so losing one must not take the search down with it.
 function getJoysoundArtistSongCount(
   artistId: string,
   joysound: JoysoundAPI,
-): Promise<number> {
+): Promise<number | null> {
   const cached = joysoundArtistSongCountCache.get(artistId);
   if (cached !== undefined) return Promise.resolve(cached);
 
-  const inFlight = joysoundArtistSongCountInFlight.get(artistId);
-  if (inFlight) return inFlight;
+  return withTimeout(
+    joysoundArtistSongCountInFlight.get(artistId) ??
+      fetchJoysoundArtistSongCount(artistId, joysound),
+    JOYSOUND_ARTIST_SONG_COUNT_TIMEOUT_MS,
+    null,
+  );
+}
 
-  const promise = joysound
-    .getSongListByArtist(artistId, 1, JOYSOUND_ARTIST_SONG_COUNT_CAP)
+function fetchJoysoundArtistSongCount(
+  artistId: string,
+  joysound: JoysoundAPI,
+): Promise<number | null> {
+  const promise = limitArtistSongCounts(() =>
+    joysound.getSongListByArtist(artistId, 1, JOYSOUND_ARTIST_SONG_COUNT_CAP),
+  )
     .then((result) => {
       const count = result.length;
       joysoundArtistSongCountCache.set(artistId, count);
       scheduleJoysoundArtistSongCountCacheSave();
       return count;
+    })
+    .catch((e) => {
+      console.error(`[joysound] failed to count songs of ${artistId}`, e);
+      return null;
     })
     .finally(() => {
       joysoundArtistSongCountInFlight.delete(artistId);
@@ -860,9 +889,10 @@ function sortByTitleMatchTier<Item>(
 }
 
 // Rows fetched per catalog per page of a merged search, so a page holds up
-// to twice this many rows. Equal shares matter: JOYSOUND's own default was
-// 100 against DAM's 30, which in one list reads as "JOYSOUND with a few DAM
-// rows mixed in" rather than a merge.
+// to twice this many rows (more on the first page of a romaji search, which
+// asks each catalog for several readings). Equal shares matter: JOYSOUND's own
+// default was 100 against DAM's 30, which in one list reads as "JOYSOUND with
+// a few DAM rows mixed in" rather than a merge.
 const SEARCH_PAGE_SIZE = 30;
 
 // Where one catalog's search is up to. It carries a keyword as well as an
@@ -1050,17 +1080,6 @@ function failedSources(
 // "aidoru" re-ran the *literal* search, which is exactly the search that
 // found nothing in the first place, so a full first page was followed by an
 // empty second one and a "More" button that loaded nothing.
-interface RomajiSearch<T> {
-  readonly result: T;
-  // The keyword these rows actually came from: the literal one, or the kana
-  // reading that produced the most of them. When several readings contribute
-  // (uncommon: DAM and JOYSOUND both match by reading, so あいどる and
-  // アイドル usually return the same rows and dedupe into one set), paging
-  // follows the dominant one and the stragglers are dropped rather than
-  // repeated.
-  readonly effectiveKeyword: string;
-}
-
 async function searchWithRomajiFallback<T>(
   keyword: string,
   isFirstPage: boolean,
@@ -1069,7 +1088,8 @@ async function searchWithRomajiFallback<T>(
   search: (keyword: string) => Promise<T>,
 ): Promise<RomajiSearch<Awaited<T>>> {
   if (!isFirstPage || !keyword || !isRomaji(keyword)) {
-    return { result: await search(keyword), effectiveKeyword: keyword };
+    const result = await search(keyword);
+    return { result, effectiveKeyword: keyword, effectiveResult: result };
   }
 
   // A romaji query is ambiguous about which mora should land in which kana
@@ -1098,23 +1118,15 @@ async function searchWithRomajiFallback<T>(
     ...candidates.map(search),
   ]);
 
-  let result = literalResult;
-  let effectiveKeyword = keyword;
-  let bestCount = count(literalResult);
-
-  candidates.forEach((candidate, i) => {
-    const candidateResult = candidateResults[i];
-    const candidateCount = count(candidateResult);
-    if (candidateCount === 0) return;
-
-    result =
-      count(result) === 0 ? candidateResult : merge(result, candidateResult);
-    if (candidateCount > bestCount) {
-      effectiveKeyword = candidate;
-      bestCount = candidateCount;
-    }
-  });
-  return { result, effectiveKeyword };
+  return mergeReadings(
+    { keyword, result: literalResult },
+    candidates.map((candidate, i) => ({
+      keyword: candidate,
+      result: candidateResults[i],
+    })),
+    count,
+    merge,
+  );
 }
 
 // Auto-generated "- Topic" uploads are audio-only (album art, no MV) and
@@ -2687,7 +2699,7 @@ const resolvers = {
     ) {
       return parent.source === "JOYSOUND"
         ? getJoysoundArtistSongCount(parent.artistId, dataSources.joysound)
-        : (parent.songCount ?? 0);
+        : (parent.songCount ?? null);
     },
   },
   DamQueueItem: {
@@ -2897,15 +2909,14 @@ const resolvers = {
         position.keyword,
         position.offset === JOYSOUND_FIRST_OFFSET,
         (result) => result.length,
-        (a, b) =>
-          dedupeBy([...a, ...b], (song) => song.selSongNo).slice(0, firstInt),
+        (a, b) => dedupeBy([...a, ...b], (song) => song.selSongNo),
         (keyword) =>
           dataSources.joysound.getSongListByKeyword(
             keyword,
             position.offset,
             firstInt,
           ),
-      ).then(async ({ result, effectiveKeyword }) => {
+      ).then(async ({ result, effectiveKeyword, effectiveResult }) => {
         const sorted = sortByTitleMatchTier(
           result as any[],
           args.keyword,
@@ -2932,7 +2943,7 @@ const resolvers = {
           })),
           pageInfo: {
             hasPreviousPage: false,
-            hasNextPage: result.length === firstInt,
+            hasNextPage: effectiveResult.length === firstInt,
             startCursor: formatPositionCursor({
               keyword: args.keyword,
               offset: JOYSOUND_FIRST_OFFSET,
@@ -2966,18 +2977,14 @@ const resolvers = {
         position.keyword,
         position.offset === JOYSOUND_FIRST_OFFSET,
         (result) => result.length,
-        (a, b) =>
-          dedupeBy([...a, ...b], (artist) => artist.artistId_digi).slice(
-            0,
-            firstInt,
-          ),
+        (a, b) => dedupeBy([...a, ...b], (artist) => artist.artistId_digi),
         (keyword) =>
           dataSources.joysound.getArtistListByKeyword(
             keyword,
             position.offset,
             firstInt,
           ),
-      ).then(async ({ result, effectiveKeyword }) => {
+      ).then(async ({ result, effectiveKeyword, effectiveResult }) => {
         // Ensure DAM's readings are cached before the per-row nameYomi field
         // resolvers run; time-boxed so a slow DAM can't stall the response.
         await withTimeout(damPrimePromise, DAM_YOMI_TIMEOUT_MS, undefined);
@@ -2997,7 +3004,7 @@ const resolvers = {
           })),
           pageInfo: {
             hasPreviousPage: false,
-            hasNextPage: result.length === firstInt,
+            hasNextPage: effectiveResult.length === firstInt,
             startCursor: formatPositionCursor({
               keyword: args.keyword,
               offset: JOYSOUND_FIRST_OFFSET,
@@ -3029,10 +3036,7 @@ const resolvers = {
           data: {
             totalCount: Math.max(a.data.totalCount, b.data.totalCount),
           },
-          list: dedupeBy(
-            [...a.list, ...b.list],
-            (song) => song.requestNo,
-          ).slice(0, firstInt),
+          list: dedupeBy([...a.list, ...b.list], (song) => song.requestNo),
         }),
         (keyword) =>
           dataSources.dkwebsys.getMusicByKeyword(
@@ -3040,7 +3044,7 @@ const resolvers = {
             firstInt,
             position.offset,
           ),
-      ).then(({ result, effectiveKeyword }) => {
+      ).then(({ result, effectiveKeyword, effectiveResult }) => {
         const sorted = sortByTitleMatchTier(
           result.list,
           args.name,
@@ -3065,7 +3069,8 @@ const resolvers = {
           })),
           pageInfo: {
             hasPreviousPage: false, // We can always do this because we don't support backward pagination
-            hasNextPage: position.offset + firstInt < result.data.totalCount,
+            hasNextPage:
+              position.offset + firstInt < effectiveResult.data.totalCount,
             startCursor: formatPositionCursor({
               keyword: args.name,
               offset: DAM_FIRST_OFFSET,
@@ -3099,10 +3104,7 @@ const resolvers = {
             data: {
               totalCount: Math.max(a.data.totalCount, b.data.totalCount),
             },
-            list: dedupeBy(
-              [...a.list, ...b.list],
-              (song) => song.requestNo,
-            ).slice(0, first),
+            list: dedupeBy([...a.list, ...b.list], (song) => song.requestNo),
           }),
           (candidate) =>
             dataSources.dkwebsys.getMusicByKeyword(
@@ -3117,8 +3119,7 @@ const resolvers = {
           cursor.joysound.keyword,
           cursor.joysound.offset === JOYSOUND_FIRST_OFFSET,
           (result) => result.length,
-          (a, b) =>
-            dedupeBy([...a, ...b], (song) => song.selSongNo).slice(0, first),
+          (a, b) => dedupeBy([...a, ...b], (song) => song.selSongNo),
           (candidate) =>
             dataSources.joysound.getSongListByKeyword(
               candidate,
@@ -3196,9 +3197,9 @@ const resolvers = {
         const hasNextPage =
           (damResult.status === "fulfilled" &&
             cursor.dam.offset + first <
-              damResult.value.result.data.totalCount) ||
+              damResult.value.effectiveResult.data.totalCount) ||
           (joysoundResult.status === "fulfilled" &&
-            joysoundResult.value.result.length === first);
+            joysoundResult.value.effectiveResult.length === first);
 
         return {
           edges: merged.map((node, i) => ({
@@ -3288,7 +3289,7 @@ const resolvers = {
             list: dedupeBy(
               [...a.list, ...b.list],
               (artist) => artist.artistCode,
-            ).slice(0, first),
+            ),
           }),
           (candidate) =>
             dataSources.dkwebsys.getArtistByKeyword(
@@ -3303,11 +3304,7 @@ const resolvers = {
           cursor.joysound.keyword,
           cursor.joysound.offset === JOYSOUND_FIRST_OFFSET,
           (result) => result.length,
-          (a, b) =>
-            dedupeBy([...a, ...b], (artist) => artist.artistId_digi).slice(
-              0,
-              first,
-            ),
+          (a, b) => dedupeBy([...a, ...b], (artist) => artist.artistId_digi),
           (candidate) =>
             dataSources.joysound.getArtistListByKeyword(
               candidate,
@@ -3377,9 +3374,9 @@ const resolvers = {
         const hasNextPage =
           (damResult.status === "fulfilled" &&
             cursor.dam.offset + first <
-              damResult.value.result.data.totalCount) ||
+              damResult.value.effectiveResult.data.totalCount) ||
           (joysoundResult.status === "fulfilled" &&
-            joysoundResult.value.result.length === first);
+            joysoundResult.value.effectiveResult.length === first);
 
         return {
           edges: merged.map((node, i) => ({
@@ -3451,10 +3448,7 @@ const resolvers = {
           data: {
             totalCount: Math.max(a.data.totalCount, b.data.totalCount),
           },
-          list: dedupeBy(
-            [...a.list, ...b.list],
-            (artist) => artist.artistCode,
-          ).slice(0, firstInt),
+          list: dedupeBy([...a.list, ...b.list], (artist) => artist.artistCode),
         }),
         (keyword) =>
           dataSources.dkwebsys.getArtistByKeyword(
@@ -3462,7 +3456,7 @@ const resolvers = {
             firstInt,
             position.offset,
           ),
-      ).then(({ result, effectiveKeyword }) => {
+      ).then(({ result, effectiveKeyword, effectiveResult }) => {
         const endCursor = formatPositionCursor({
           keyword: effectiveKeyword,
           offset: position.offset + firstInt,
@@ -3480,7 +3474,8 @@ const resolvers = {
           })),
           pageInfo: {
             hasPreviousPage: false, // We can always do this because we don't support backward pagination
-            hasNextPage: position.offset + firstInt < result.data.totalCount,
+            hasNextPage:
+              position.offset + firstInt < effectiveResult.data.totalCount,
             startCursor: formatPositionCursor({
               keyword: args.name,
               offset: DAM_FIRST_OFFSET,

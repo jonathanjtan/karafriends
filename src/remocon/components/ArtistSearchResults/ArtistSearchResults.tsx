@@ -45,7 +45,8 @@ const artistSearchResultsPaginationQuery = graphql`
   }
 `;
 
-// `count` is per catalog server-side, so a page is up to twice this many rows.
+// `count` is per catalog server-side, so a page is up to twice this many rows,
+// or more on the first page of a romaji search.
 const PAGE_SIZE = 30;
 
 interface Props {

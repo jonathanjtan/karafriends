@@ -47,7 +47,8 @@ const songSearchResultsPaginationQuery = graphql`
   }
 `;
 
-// `count` is per catalog server-side, so a page is up to twice this many rows.
+// `count` is per catalog server-side, so a page is usually up to twice this many
+// rows. The first page of a romaji search can hold more: it merges two searches.
 const PAGE_SIZE = 30;
 
 interface Props {

@@ -14,6 +14,7 @@ type Props =
 // artist's song list (see getJoysoundArtistSongCount in main/graphql.ts) and
 // a count that hit the cap is shown as an underestimate. DAM reports a real
 // total, so it never wears the "+".
+// A count that couldn't be fetched is null and shown as nothing.
 const JOYSOUND_SONG_COUNT_CAP = 200;
 
 const ArtistSearchResultsItem = ({
@@ -34,13 +35,15 @@ const ArtistSearchResultsItem = ({
       <div className={styles.item}>
         <div className={styles.text}>
           <WeebText bold text={name} yomi={nameYomi} />
-          <span className={styles.songCount}>
-            {songCount}
-            {source === "JOYSOUND" && songCount === JOYSOUND_SONG_COUNT_CAP
-              ? "+"
-              : ""}{" "}
-            {songCount === 1 ? "song" : "songs"}
-          </span>
+          {songCount != null && (
+            <span className={styles.songCount}>
+              {songCount}
+              {source === "JOYSOUND" && songCount === JOYSOUND_SONG_COUNT_CAP
+                ? "+"
+                : ""}{" "}
+              {songCount === 1 ? "song" : "songs"}
+            </span>
+          )}
         </div>
         <SourceBadge typename={source} fontSize="11px" />
       </div>
