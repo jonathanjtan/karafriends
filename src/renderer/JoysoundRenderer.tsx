@@ -14,6 +14,7 @@ import {
   PIANO_ROLL_LOOKAHEAD_SECS,
   PIANO_ROLL_TOP_FRACTION,
 } from "../common/constants";
+import useGlContextEpoch from "../common/hooks/useGlContextEpoch";
 import useJoysoundBottomAnnotation from "../common/hooks/useJoysoundBottomAnnotation";
 import useJoysoundRomajiWordSegmentation from "../common/hooks/useJoysoundRomajiWordSegmentation";
 import useJoysoundTopAnnotation from "../common/hooks/useJoysoundTopAnnotation";
@@ -441,6 +442,7 @@ export default function JoysoundRenderer(props: {
   onLayout?: (songKey: string, layout: TelopLayout | null) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const glContextEpoch = useGlContextEpoch(canvasRef);
 
   // In telop coordinates, the y below which lyrics rows must stay so they
   // don't hide behind the piano roll. Held in a ref so the draw loop (which
@@ -561,7 +563,18 @@ export default function JoysoundRenderer(props: {
         return;
       }
 
-      if (joysoundData === null) {
+      // A malformed file can parse and still not lay out (a color index past
+      // the end of its palette), and that has to end the same way.
+      let parsedLayout: TelopLayout | null = null;
+      try {
+        parsedLayout =
+          joysoundData &&
+          toTelopLayout(joysoundData, annotations, props.breaks);
+      } catch (e) {
+        console.error("Failed to lay out the lyrics:", e);
+      }
+
+      if (parsedLayout === null) {
         // Not worth keeping: the toast below would repeat on every
         // reading-guide change for the rest of the song.
         if (parseCacheRef.current?.result === parse) {
@@ -588,7 +601,7 @@ export default function JoysoundRenderer(props: {
         return;
       }
 
-      const layout = toTelopLayout(joysoundData, annotations, props.breaks);
+      const layout = parsedLayout;
       const lyricsData = layout.blocks;
 
       props.onLayout?.(props.songKey, layout);
@@ -809,6 +822,7 @@ export default function JoysoundRenderer(props: {
     joysoundRomajiWordSegmentation,
     joysoundTopAnnotation,
     joysoundBottomAnnotation,
+    glContextEpoch,
   ]);
 
   return <canvas ref={canvasRef} className="joysoundDisplay"></canvas>;

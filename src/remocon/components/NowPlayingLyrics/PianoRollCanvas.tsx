@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from "react";
 
+import useGlContextEpoch from "../../../common/hooks/useGlContextEpoch";
 import { octaveRails } from "../../../common/pianoRoll/geometry";
 import { PianoRollLayout } from "../../../common/pianoRoll/layout";
 import "../../../common/pianoRoll/pianoRoll.css";
@@ -25,6 +26,7 @@ const PianoRollCanvas = (props: {
   rollTime: () => number | null;
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const glContextEpoch = useGlContextEpoch(canvasRef);
   const sceneRef = useRef<PianoRollScene | null>(null);
   // Which run of the trail the scene holds. The TV bumps this whenever it
   // clears its own (a seek), so a phone that kept appending would stitch the
@@ -80,7 +82,7 @@ const PianoRollCanvas = (props: {
       scene.dispose();
       sceneRef.current = null;
     };
-  }, [props.layout, props.micCount]);
+  }, [props.layout, props.micCount, glContextEpoch]);
 
   const rollStyleVars: RollStyleVars = {
     "--piano-roll-span": props.layout.spanSemis,

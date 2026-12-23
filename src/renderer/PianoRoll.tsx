@@ -7,6 +7,7 @@ import {
   PIANO_ROLL_TIME_WIDTH_SECS as TIME_WIDTH_SECS,
   PIANO_ROLL_TOP_FRACTION,
 } from "../common/constants";
+import useGlContextEpoch from "../common/hooks/useGlContextEpoch";
 import useMicRmsGateEnabled from "../common/hooks/useMicRmsGateEnabled";
 import useMicRmsGateThreshold from "../common/hooks/useMicRmsGateThreshold";
 import usePianoRollOpacity from "../common/hooks/usePianoRollOpacity";
@@ -74,6 +75,7 @@ export default function PianoRoll(props: {
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationFrameRequestRef = useRef<number>(0);
+  const glContextEpoch = useGlContextEpoch(canvasRef);
 
   // Keeps the roll hidden through a long instrumental intro (so the MV plays
   // unobstructed), fading it in as the first note scrolls into the visible
@@ -454,6 +456,7 @@ export default function PianoRoll(props: {
     props.songKeyRef,
     props.scoreAccumulatorRef,
     props.rangeAccumulatorRef,
+    glContextEpoch,
   ]);
 
   const rollOpacity =

@@ -24,17 +24,21 @@ import {
 
 export class PianoRollScene {
   private readonly canvas: HTMLCanvasElement;
-  private readonly gl: WebGL2RenderingContext;
   private readonly layout: PianoRollLayout;
-  private readonly noteProgram: NoteProgram;
-  private readonly seekProgram: SeekProgram;
-  private readonly freeTimeProgram: FreeTimeProgram;
+  // Null when there is no usable WebGL2 context: the browser has none to give,
+  // or this canvas's is currently lost (see useGlContextEpoch). Asking a lost
+  // context for a pipeline throws, and an effect that throws takes the whole
+  // React root with it, so the scene keeps collecting trails and draws nothing.
+  private readonly pipeline: {
+    gl: WebGL2RenderingContext;
+    note: NoteProgram;
+    seek: SeekProgram;
+    freeTime: FreeTimeProgram;
+    pitch: PitchProgram[];
+  } | null;
   private readonly hasNotes: boolean;
   private readonly hasFreeTime: boolean;
-  private readonly pitchTrails: {
-    buffer: PitchDetectionBuffer;
-    program: PitchProgram;
-  }[];
+  private readonly trails: PitchDetectionBuffer[];
   // Where in the guide melody the most recent pitch estimate landed. Shared by
   // every mic (they are all singing the same song) and rewound whenever the
   // trails are cleared.
@@ -51,8 +55,7 @@ export class PianoRollScene {
     const gl = canvas.getContext("webgl2", {
       antialias: true,
       premultipliedAlpha: false,
-    })!;
-    this.gl = gl;
+    });
 
     const { medianMidiNumber, spanSemis } = layout;
 
@@ -76,19 +79,31 @@ export class PianoRollScene {
     this.hasNotes = notePositions.length > 0;
     this.hasFreeTime = freeTimePositions.length > 0;
 
-    this.noteProgram = new NoteProgram(gl, notePositions);
-    this.seekProgram = new SeekProgram(gl);
-    this.freeTimeProgram = new FreeTimeProgram(gl, freeTimePositions);
+    this.trails = Array.from(
+      { length: micCount },
+      () => new PitchDetectionBuffer(spanSemis),
+    );
 
-    this.pitchTrails = Array.from({ length: micCount }, (_, i) => ({
-      buffer: new PitchDetectionBuffer(spanSemis),
-      program: new PitchProgram(
-        gl,
-        convert.hsv
-          .rgb([(360 / micCount) * i, 30, 100])
-          .map((channel) => channel / 255) as [number, number, number],
+    if (gl === null || gl.isContextLost()) {
+      this.pipeline = null;
+      return;
+    }
+
+    this.pipeline = {
+      gl,
+      note: new NoteProgram(gl, notePositions),
+      seek: new SeekProgram(gl),
+      freeTime: new FreeTimeProgram(gl, freeTimePositions),
+      pitch: this.trails.map(
+        (_, i) =>
+          new PitchProgram(
+            gl,
+            convert.hsv
+              .rgb([(360 / micCount) * i, 30, 100])
+              .map((channel) => channel / 255) as [number, number, number],
+          ),
       ),
-    }));
+    };
 
     gl.clearColor(0.0, 0.0, 0.0, 0.0);
     this.resize();
@@ -98,7 +113,7 @@ export class PianoRollScene {
   // octave of the note being sung, and returns the value it plotted so the big
   // screen can mirror exactly that to the phones.
   pushPitch(micIndex: number, pitchMidiNumber: number, time: number): number {
-    const trail = this.pitchTrails[micIndex];
+    const trail = this.trails[micIndex];
     const { notes, medianMidiNumber } = this.layout;
     if (!trail || notes.length === 0) return pitchMidiNumber;
 
@@ -109,7 +124,7 @@ export class PianoRollScene {
       this.currentNoteIndex++;
     }
 
-    return trail.buffer.push(
+    return trail.push(
       pitchMidiNumber,
       medianMidiNumber,
       notes[this.currentNoteIndex].midiNumber,
@@ -119,44 +134,43 @@ export class PianoRollScene {
 
   // A value another process already folded and plotted.
   pushPitchValue(micIndex: number, value: number, time: number) {
-    const trail = this.pitchTrails[micIndex];
+    const trail = this.trails[micIndex];
     if (!trail) return;
-    trail.buffer.pushValue(value, this.layout.medianMidiNumber, time);
+    trail.pushValue(value, this.layout.medianMidiNumber, time);
   }
 
   clearPitch() {
     this.currentNoteIndex = 0;
-    this.pitchTrails.forEach(({ buffer }) => buffer.clear());
+    this.trails.forEach((trail) => trail.clear());
   }
 
   // Matches the backing store to the element's CSS box. Cheap enough to call
   // from a ResizeObserver on every change.
   resize() {
-    if (this.disposed) return;
+    if (this.disposed || this.pipeline === null) return;
     this.canvas.width = this.canvas.clientWidth * window.devicePixelRatio;
     this.canvas.height = this.canvas.clientHeight * window.devicePixelRatio;
-    this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    this.pipeline.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
   }
 
   // Draws the roll at media time `time`. Returns whether that time is inside
   // (or a second ahead of) a "pog" window, which the big screen turns into a
   // glow; the phone ignores it.
   draw(time: number): boolean {
-    if (this.disposed) return false;
+    if (this.disposed || this.pipeline === null) return false;
+    const { gl, note, seek, freeTime, pitch } = this.pipeline;
     const canvasWidth = this.canvas.width;
 
-    this.gl.clear(this.gl.COLOR_BUFFER_BIT);
+    gl.clear(gl.COLOR_BUFFER_BIT);
 
-    if (this.hasFreeTime) this.freeTimeProgram.draw(time, canvasWidth);
-    if (this.hasNotes) this.noteProgram.draw(time, canvasWidth);
+    if (this.hasFreeTime) freeTime.draw(time, canvasWidth);
+    if (this.hasNotes) note.draw(time, canvasWidth);
 
-    this.pitchTrails.forEach(({ buffer, program }) => {
-      if (buffer.positions.length > 0) {
-        program.draw(time, canvasWidth, buffer.positions);
-      }
+    this.trails.forEach(({ positions }, i) => {
+      if (positions.length > 0) pitch[i].draw(time, canvasWidth, positions);
     });
 
-    this.seekProgram.draw();
+    seek.draw();
 
     return this.layout.pogIntervals.some(
       ({ startTime, endTime }) => time >= startTime - 1 && time <= endTime,
@@ -166,9 +180,8 @@ export class PianoRollScene {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
-    this.pitchTrails.forEach(({ program }) => program.dispose());
-    this.noteProgram.dispose();
-    this.seekProgram.dispose();
-    this.freeTimeProgram.dispose();
+    if (this.pipeline === null) return;
+    const { note, seek, freeTime, pitch } = this.pipeline;
+    [note, seek, freeTime, ...pitch].forEach((program) => program.dispose());
   }
 }

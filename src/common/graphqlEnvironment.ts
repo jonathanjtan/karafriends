@@ -118,6 +118,14 @@ export function recordId(typename: string, id: string): string {
   return `${typename}:${id}`;
 }
 
+// Relay only collects garbage when a query that was on screen goes away, and a
+// mutation's or subscription's payload is never on screen. The playback clock
+// and the sung-pitch trail are nothing but those: an hour of them grew a phone
+// by 68MB, and the TV never releases a query at all.
+const STORE_GC_INTERVAL_MS = 60 * 1000;
+const store = new Store(new RecordSource());
+setInterval(() => store.scheduleGC(), STORE_GC_INTERVAL_MS);
+
 const environment = new Environment({
   getDataID: (fieldValue: { id?: string }, typename: string) =>
     fieldValue.id === undefined || fieldValue.id === null
@@ -125,7 +133,7 @@ const environment = new Environment({
       : recordId(typename, fieldValue.id),
   // @ts-ignore: the relay type stubs are pitifully broken
   network: Network.create(fetchQuery, subscribe),
-  store: new Store(new RecordSource()),
+  store,
 });
 
 export default environment;

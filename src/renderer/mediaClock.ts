@@ -46,7 +46,12 @@ export default class MediaClock {
     // Nothing to smooth while the clock isn't running, and a playbackRate other
     // than 1 breaks the constant-offset assumption the filter rests on. Both
     // fall back to the raw clock and re-anchor on the next running frame.
-    if (video.paused || video.seeking || video.playbackRate !== 1) {
+    if (
+      video.paused ||
+      video.seeking ||
+      video.playbackRate !== 1 ||
+      video.readyState < 3
+    ) {
       this.offsetSecs = null;
       this.lastMediaSecs = raw;
       return raw;

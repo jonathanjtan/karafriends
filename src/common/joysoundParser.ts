@@ -215,7 +215,10 @@ function kanaReadingToRomaji(kanaReading: string) {
   // romanizes as two morae, "hi" + "yu", instead of one. Normalize to a
   // single script first so a token-boundary script mismatch can't split a
   // digraph that direct-hiragana or direct-katakana readings render fine.
-  const normalized = toKatakana(kanaReading);
+  //
+  // passRomaji because furigana can already be Latin ("LOVE" over 愛), which
+  // toKatakana would otherwise convert too, and lose letters doing it.
+  const normalized = toKatakana(kanaReading, { passRomaji: true });
 
   if (normalized.slice(-1) === "ッ") {
     return Kuroshiro.Util.kanaToRomaji(normalized.slice(0, -1), "hepburn");
@@ -563,7 +566,10 @@ function getNonKanaRomajiBlocks(
       currPhraseWidth += currGlyph.width;
 
       if (tokenizedLyricsCharIndex === 0) {
-        hiraganaPhrase += tokenizedLyrics[tokenizedLyricsIndex].pronunciation;
+        // No pronunciation means a word kuromoji doesn't know. Leaving the
+        // kanji in the romaji row beats printing "undefined" there.
+        const token = tokenizedLyrics[tokenizedLyricsIndex];
+        hiraganaPhrase += token.pronunciation ?? token.surface_form;
       }
     } else {
       if (currPhrase.length > 0) {

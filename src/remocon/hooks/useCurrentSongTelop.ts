@@ -52,10 +52,14 @@ export default function useCurrentSongTelop(songKey: string): CurrentSongTelop {
     // mustn't be overwritten by a slower one still in flight for the old.
     let latestRequest = 0;
     let cancelled = false;
+    let inFlight: { unsubscribe: () => void } | null = null;
 
     const refetch = () => {
       const request = ++latestRequest;
-      fetchQuery<useCurrentSongTelopQuery>(
+      // Drop the previous request first: relay answers a second identical query
+      // from the one already in flight, which may predate what we refetch for.
+      inFlight?.unsubscribe();
+      inFlight = fetchQuery<useCurrentSongTelopQuery>(
         environment,
         currentSongTelopQuery,
         {},

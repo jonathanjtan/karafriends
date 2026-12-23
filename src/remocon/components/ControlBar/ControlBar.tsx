@@ -10,6 +10,7 @@ import useNowPlaying from "../../hooks/useNowPlaying";
 import accessibleClick from "../accessibleClick";
 import Collapse from "../Collapse";
 import EmoteButtons from "../EmoteButtons";
+import { QueryErrorBoundary } from "../Loader";
 import NowPlayingLyrics, { LyricsToggle } from "../NowPlayingLyrics";
 import PlaybackControls from "../PlaybackControls";
 import Reveal from "../Reveal";
@@ -56,7 +57,16 @@ const ControlBar = () => {
         {lyricsSongKey !== null ? (
           // Keyed by song so a new song starts from a clean panel (no carried
           // over wipe position, full screen, or rasterized blocks).
-          <NowPlayingLyrics key={lyricsSongKey} songKey={lyricsSongKey} />
+          //
+          // Bounded because the panel remembers being open: a browser it can't
+          // draw in would otherwise blank the whole remocon again on every
+          // reload until the song ended.
+          <QueryErrorBoundary
+            key={lyricsSongKey}
+            fallback={<p>Lyrics can't be shown on this phone</p>}
+          >
+            <NowPlayingLyrics songKey={lyricsSongKey} />
+          </QueryErrorBoundary>
         ) : null}
       </Reveal>
       <div className={styles.expander}>
