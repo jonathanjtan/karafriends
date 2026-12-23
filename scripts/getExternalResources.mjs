@@ -12,6 +12,15 @@ import { exec, execFile } from "child_process";
 import { ensurePortraits } from "./getPortraits.mjs";
 
 const pathTo7zip = sevenBin.path7za;
+// 7zip-bin's unix binary comes out of the Yarn cache without its executable
+// bit, so spawning it fails with EACCES.
+if (process.platform !== "win32") {
+  try {
+    fs.chmodSync(pathTo7zip, 0o755);
+  } catch (err) {
+    console.error("Could not make 7za executable", err);
+  }
+}
 const buildResourcesDir = `${process.cwd()}/buildResources`;
 const extraResourcesDir = `${process.cwd()}/extraResources`;
 const maxMsToWaitForExtraction = 20000;
@@ -48,16 +57,23 @@ function gunzipFile(srcPath, destPath, onDone) {
     });
 }
 
+// Retries thrown network errors as well as bad statuses: some of these hosts
+// reset the connection rather than answering when they rate-limit an IP.
 async function fetchWithRetries(url, retries) {
-  return fetch(url).then((res) => {
-    if (res.ok) {
-      return res;
+  let lastError;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    if (attempt > 0) {
+      await new Promise((r) => setTimeout(r, 1000 * 2 ** (attempt - 1)));
     }
-    if (retries > 0) {
-      return fetchWithRetries(url, retries - 1);
+    try {
+      const res = await fetch(url);
+      if (res.ok) return res;
+      lastError = new Error(`${url} answered ${res.status}`);
+    } catch (err) {
+      lastError = err;
     }
-    throw new Error(res.status);
-  });
+  }
+  throw lastError;
 }
 
 async function downloadFile(url, path) {
@@ -214,7 +230,8 @@ const linuxTasks = {
         `${extraResourcesDir}/ytdlp/yt-dlp`,
       ),
       downloadFile(
-        "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz",
+        // GitHub-hosted; johnvansickle.com resets connections from some IPs.
+        "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz",
         `${tmpDir}/ffmpeg/linux/ffmpeg.tar.xz`,
       ),
     ]),

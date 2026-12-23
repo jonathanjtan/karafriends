@@ -1,5 +1,5 @@
 // Aliased: `app` is the express Application in applyGraphQLMiddleware below.
-import { app as electronApp } from "electron"; // tslint:disable-line:no-implicit-dependencies
+import { app as electronApp, dialog } from "electron"; // tslint:disable-line:no-implicit-dependencies
 import fs from "fs";
 import { createServer } from "http";
 import path from "path";
@@ -2271,10 +2271,13 @@ function saveDb() {
   // write error.
   try {
     if (!fs.existsSync(TEMP_FOLDER)) {
-      fs.mkdirSync(TEMP_FOLDER);
+      fs.mkdirSync(TEMP_FOLDER, { recursive: true });
     }
+    // Written beside the real file and renamed into place, so a crash or power
+    // cut mid-write can never leave a half-written queue.json.
+    const partialPath = `${DB_PATH}.tmp`;
     fs.writeFileSync(
-      DB_PATH,
+      partialPath,
       JSON.stringify({
         ...db,
         pitchShiftSemis: 0,
@@ -2295,10 +2298,29 @@ function saveDb() {
       }),
       "utf-8",
     );
+    fs.renameSync(partialPath, DB_PATH);
   } catch (e) {
     console.error("[db] failed to save queue.json", e);
   }
   writeHistoryMirror();
+}
+
+// A corrupt queue.json used to throw out of loadDb at startup and so brick
+// every launch until someone deleted it by hand. Set it aside and start clean;
+// the song history still comes back from its own mirror.
+function readPersistedDb(): Partial<NotARealDb> {
+  if (!fs.existsSync(DB_PATH)) return {};
+  try {
+    return JSON.parse(fs.readFileSync(DB_PATH, "utf-8"));
+  } catch (e) {
+    console.error(`[db] ignoring unreadable ${DB_PATH}`, e);
+    try {
+      fs.renameSync(DB_PATH, `${DB_PATH}.corrupt`);
+    } catch (renameError) {
+      console.error("[db] failed to set it aside", renameError);
+    }
+    return {};
+  }
 }
 
 function loadDb(): NotARealDb {
@@ -2335,8 +2357,7 @@ function loadDb(): NotARealDb {
     songHistory: [],
     lastKnownGoodDamSongId: null,
     joysoundYoutubeVideos: {},
-    ...(fs.existsSync(DB_PATH) &&
-      JSON.parse(fs.readFileSync(DB_PATH, "utf-8"))),
+    ...readPersistedDb(),
   };
   // Heal artifacts written by older saveDb versions: stray nulls in
   // songQueue (from the unconditional currentSong prepend) and a stale
@@ -5416,6 +5437,7 @@ function triggerHealthCheck(force = false): Promise<ServiceHealthState> {
 }
 
 const HEALTH_CHECK_INTERVAL_MS = 3 * 60 * 1000;
+const UPSTREAM_FETCH_TIMEOUT_MS = 30 * 1000;
 
 export function applyGraphQLMiddleware(app: Application) {
   const httpServer = createServer(app);
@@ -5424,6 +5446,22 @@ export function applyGraphQLMiddleware(app: Application) {
     server: httpServer,
     path: "/graphql",
   });
+
+  // Both are EventEmitters, so an unhandled "error" (almost always the remocon
+  // port already being taken) reaches main's uncaughtException handler and
+  // exits with nothing but a stack trace on a terminal nobody is watching. The
+  // app is no use without its server, so say why and quit.
+  httpServer.on("error", (err: NodeJS.ErrnoException) => {
+    console.error("HTTP server error", err);
+    dialog.showErrorBox(
+      "karafriends could not start",
+      err.code === "EADDRINUSE"
+        ? `Port ${karafriendsConfig.remoconPort} is already in use. Is karafriends already running? Close the other copy and relaunch.`
+        : String(err),
+    );
+    electronApp.quit();
+  });
+  wsServer.on("error", (err) => console.error("WebSocket server error", err));
 
   const serverCleanup = useServer({ schema }, wsServer);
 
@@ -5487,8 +5525,25 @@ export function applyGraphQLMiddleware(app: Application) {
       })
     : undefined;
 
+  // Without a timeout a DAM/JOYSOUND connection that hangs, rather than
+  // erroring, stalls its resolver (and the phone's request) for good. Only the
+  // wait for headers is bounded: JOYSOUND's audio comes back as megabytes of
+  // base64, which a slow proxy exit can take longer than this to deliver.
   const fetcher = async (url: string, init?: FetcherRequestInit) => {
-    return nodeFetch(url, { ...init, agent: tunnelAgent });
+    const controller = new AbortController();
+    const timer = setTimeout(
+      () => controller.abort(),
+      UPSTREAM_FETCH_TIMEOUT_MS,
+    );
+    try {
+      return await nodeFetch(url, {
+        ...init,
+        agent: tunnelAgent,
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
   };
 
   runHealthCheckOnce = () => runHealthCheck(server, fetcher);
@@ -5550,9 +5605,9 @@ export function applyGraphQLMiddleware(app: Application) {
       );
     })
     .catch((e) => {
-      // An unhandled rejection here (e.g. httpServer.listen failing on a
-      // port already in use) would otherwise take down the whole app via
-      // main's unhandledRejection handler.
+      // An unhandled rejection here would otherwise take down the whole app
+      // via main's unhandledRejection handler. (A port already in use is not a
+      // rejection: it arrives as httpServer's "error" event, handled above.)
       console.error("Failed to start the GraphQL server", e);
     });
 }

@@ -8,6 +8,7 @@ import { RelayEnvironmentProvider } from "react-relay";
 import environment from "../common/graphqlEnvironment";
 import { KuroshiroSingleton } from "../common/joysoundParser";
 import App from "./App";
+import ErrorBoundary from "./ErrorBoundary";
 import "./index.css";
 import QrPanel from "./QrPanel";
 import SettingsPanel from "./SettingsPanel";
@@ -42,8 +43,10 @@ function root() {
 const container = document.getElementById("root");
 createRoot(container!).render(
   <React.StrictMode>
-    <RelayEnvironmentProvider environment={environment}>
-      {root()}
-    </RelayEnvironmentProvider>
+    <ErrorBoundary>
+      <RelayEnvironmentProvider environment={environment}>
+        {root()}
+      </RelayEnvironmentProvider>
+    </ErrorBoundary>
   </React.StrictMode>,
 );

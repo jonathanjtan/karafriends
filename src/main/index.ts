@@ -85,7 +85,16 @@ protocol.registerSchemesAsPrivileged([
   {
     scheme: "karafriends",
     privileges: {
+      // standard + corsEnabled make this scheme requestable cross-origin from
+      // the file:// renderer; without them Chromium blocks e.g. a <video src>
+      // pointing at karafriends:// with a CORS error. secure keeps it a
+      // trustworthy origin. NB: a standard scheme lowercases the URL host, so
+      // the (case-sensitive) file name must live in the path -- see the handler
+      // and the karafriends://local/<file> URLs in the renderer.
+      standard: true,
+      secure: true,
       supportFetchAPI: true,
+      corsEnabled: true,
       stream: true,
     },
   },
@@ -196,6 +205,15 @@ function createWindow() {
     webPreferences: rendererWebPreferences,
   });
 
+  // A renderer crash (GPU reset, OOM, native fault) would otherwise leave the
+  // karaoke display permanently blank. Reload the window so the show goes on.
+  rendererWindow.webContents.on("render-process-gone", (_event, details) => {
+    console.error(`Renderer process gone (${details.reason})`);
+    if (details.reason !== "clean-exit") {
+      rendererWindow?.reload();
+    }
+  });
+
   // Ignore CORS when fetching ipcasting HLS and when sending requests to remocon
   const session = rendererWindow.webContents.session;
   const ignoreCORSFilter = {
@@ -218,8 +236,10 @@ function createWindow() {
     (details, callback) => {
       // ACAO cannot be set twice; the Express static middleware already
       // sets it.
-      delete details.responseHeaders!["access-control-allow-origin"];
-      details.responseHeaders!["Access-Control-Allow-Origin"] = ["*"];
+      if (details.responseHeaders) {
+        delete details.responseHeaders["access-control-allow-origin"];
+        details.responseHeaders["Access-Control-Allow-Origin"] = ["*"];
+      }
       callback({ responseHeaders: details.responseHeaders });
     },
   );
@@ -247,8 +267,13 @@ function createWindow() {
 
   protocol.registerFileProtocol("karafriends", (request, callback) => {
     console.log(`Got protocol request: ${request.method} ${request.url}`);
-    const url = request.url.substr(14 /* 'karafriends://'.length */);
-    callback({ path: path.normalize(`${TEMP_FOLDER}/${url}`) });
+    // URLs are karafriends://local/<file>; the case-sensitive file name is in
+    // the path (the standard-scheme host is lowercased, so it can't go there).
+    const file = decodeURIComponent(new URL(request.url).pathname).replace(
+      /^\/+/,
+      "",
+    );
+    callback({ path: path.join(TEMP_FOLDER, file) });
   });
 
   const expressApp = express();
@@ -264,7 +289,27 @@ function createWindow() {
   // This middleware terminates the request/response cycle and should be applied last
   expressApp.use(remoconReverseProxy(karafriendsConfig.devPort));
 
-  if (rendererWindow) rendererWindow.loadURL(rendererUrl());
+  // A failed load (dev server not ready, a transient file/protocol error) would
+  // leave the display blank, and the unhandled loadURL rejection would reach
+  // the process-level handler and exit. Catch it and retry a few times.
+  let rendererLoadAttempts = 0;
+  const loadRenderer = () => {
+    rendererWindow
+      ?.loadURL(rendererUrl())
+      .catch((err) => console.error("Failed to load the renderer:", err));
+  };
+  rendererWindow.webContents.on(
+    "did-fail-load",
+    (_event, errorCode, errorDescription, _url, isMainFrame) => {
+      // -3 (ERR_ABORTED) is a benign navigation cancel, not a real failure.
+      if (!isMainFrame || errorCode === -3) return;
+      console.error(
+        `Renderer failed to load (${errorCode} ${errorDescription})`,
+      );
+      if (rendererLoadAttempts++ < 10) setTimeout(loadRenderer, 1000);
+    },
+  );
+  loadRenderer();
 
   // A reloaded big screen has no idea the panel window is still open (it would
   // show its own docked copy of the settings and stop feeding the panel mic
