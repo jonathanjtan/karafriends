@@ -10,10 +10,10 @@ because breaking it wedges the whole app.
 Continuous right-to-left scroll past a fixed "now" cursor at
 `CURSOR_FRACTION=0.3` of canvas width, `TIME_WIDTH_SECS=7`. All shader programs
 take a `cursorFraction` uniform. Opacity/size are synced settings applied as
-plain CSS (the GL effect's deps are `[props]`, so a hook-state change re-renders
+plain CSS (they are not deps of the GL effect, so changing them re-renders
 without rebuilding the GL pipeline; canvas backing-store resize is handled by a
 ResizeObserver). Size `0` = "Off" (hides the canvas). JOYSOUND telop lyrics
-reflow to clear the roll (`remapLyricsYPos` in JoysoundRenderer).
+reflow to clear the roll (`placeTelopRows` in `common/telopLayout.ts`).
 
 **The drawing is not in here.** Geometry, the four GL programs, the shaders and
 the per-song `PianoRollScene` live in **`src/common/pianoRoll/`**, because the

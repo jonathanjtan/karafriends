@@ -91,15 +91,19 @@ Platform notes:
     that waits for the process to exit.
 - `corepack yarn build-relay-dev` / `build-relay-prod`: regenerate Relay
   `__generated__` artifacts. **Required after any change to
-  `src/common/schema.graphql` or any `graphql\`\`` document.** `__generated__`
+  `src/common/schema.graphql` or any `graphql` tagged document.** `__generated__`
   is gitignored.
 
-### Typecheck baseline
+### Typecheck baseline and unit tests
 
 `corepack yarn tsc --noEmit -p tsconfig.json` is **clean**. The baseline was
 cleared to **0 errors** (commit `d5f97f89`). When typechecking a change,
 confirm the count is still 0 and that you haven't introduced any errors in
-files you touched.
+files you touched. `corepack yarn typecheck` is the same thing, and CI runs it.
+
+`corepack yarn test:unit` runs `src/**/*.test.ts` on Node's own test runner,
+with no bundler: a tested module's imports need explicit `.ts` extensions, and
+it can't import Electron or anything that does.
 
 ### Kill / restart
 
@@ -115,21 +119,24 @@ relaunching.
   nonexistent ffmpeg/yt-dlp and every spawn ENOENTs. Fine for hitting pure
   GraphQL resolvers with curl; not fine for anything that shells out. Use the
   real `run-dev` for download/compose work.
-- **First GraphQL request after a fresh launch may throw** a
-  `require-in-the-middle`/Parcel-runtime `TypeError` (Sentry's require-patching
-  racing Parcel's lazy module cache). Harmless, so just retry the request.
-  - **An unhandled promise rejection anywhere in `main` kills the WHOLE app.**
-    `main/index.ts` registers `process.on("unhandledRejection", …)` (and
-    `uncaughtException`) handlers that call `process.exit(1)`. So a rejected
-    promise with no `.catch()`, including one that rejects _after_ a resolver
-    has already returned (fire-and-forget downloads, predownloads,
-    subscriptions), takes down the GraphQL server, the queue, and the
-    renderer, not just the one request. **Every async path in `main` must
-    terminate in a `.catch()`.** The `DamQueueItem.streamingUrls`/`scoringData`
-    read resolvers and the `queueDamSong` queue-time predownload model the
-    guard; e.g. the DAM 403 / streaming-absent conditions under "DAM
-    specifics" below used to crash the app via that predownload before it was
-    guarded. Audit any new fire-and-forget chain for this.
+- **An unhandled promise rejection anywhere in `main` kills the WHOLE app.**
+  `main/index.ts` registers `process.on("unhandledRejection", …)` (and
+  `uncaughtException`) handlers that call `process.exit(1)`. So a rejected
+  promise with no `.catch()`, including one that rejects _after_ a resolver
+  has already returned (fire-and-forget downloads, predownloads,
+  subscriptions), takes down the GraphQL server, the queue, and the
+  renderer, not just the one request. **Every async path in `main` must
+  terminate in a `.catch()`.** The `DamQueueItem.streamingUrls`/`scoringData`
+  read resolvers and the `queueDamSong` queue-time predownload model the
+  guard. A throw inside a child process, stream or timer callback counts too:
+  no `.catch()` covers it, so it needs its own `try`.
+- **Files that must survive go through `src/common/persistedFile.ts`.**
+  `writeFileAtomic` can't leave a half-written file behind, and `readJsonFile`
+  sets an unreadable one aside instead of throwing, which for `queue.json` used
+  to stop every launch.
+- **Renderer file URLs are `karafriends://local/<file>`**, not
+  `karafriends://<file>`. The scheme is a standard one, and Chromium lowercases
+  the host of those, which breaks YouTube ids.
 - **Stray `null` in `queue.json`** (fixed): `saveDb`
   used to prepend `db.currentSong` unconditionally, so every idle-time save
   persisted a leading `null` in `songQueue`, breaking `queue` queries on the
@@ -137,16 +144,20 @@ relaunching.
   it (and resets `playbackState` to WAITING, since a stale persisted PLAYING left
   the renderer BGM-less on relaunch), and `loadDb` heals old files on load,
   so no manual `queue.json` deletion is needed anymore.
-- **The remocon renders a BLANK page in a fresh headless browser.**
-  `useUserIdentity` calls `window.prompt()` when no nickname is stored, which
-  throws in headless contexts and takes the whole `<App>` down.
-  Separately, a **failed `useLazyLoadQuery`** (services unreachable) used to
-  whitescreen the app the same way, an uncaught throw taking down `<App>`.
-  `withLoader` now wraps children in a `QueryErrorBoundary` as well as
-  `Suspense`, so a failed search renders an inline retry message. Route new
-  lazy-loaded queries through `withLoader` (or their own boundary); never
-  leave a raw `useLazyLoadQuery` with no error boundary above it. Pre-seed
-  `localStorage.nickname` + `localStorage.deviceId` before loading the page.
+- **Lazy queries on the phone: `useRetryableLazyLoadQuery` inside
+  `withLoader`.** A failed `useLazyLoadQuery` throws, and with no error
+  boundary above it that blanks the whole remocon. `withLoader` puts a
+  `QueryErrorBoundary` and a `Suspense` around its children, so a failure shows
+  an inline "Try again". That button only works through
+  `useRetryableLazyLoadQuery`: Relay caches the error, and a plain
+  `useLazyLoadQuery` throws it again without sending anything. Something
+  optional on a page (a hint, a badge) needs its own pair, or it holds up or
+  replaces the page.
+- **A route's page is reused when only its param changes** (song A to song B).
+  Any page that keeps state per song needs `KeyedByParams` around it in
+  `remocon/App.tsx`, or B's page still shows, and queues, A's video.
+- **A fresh headless browser gets the "who are you" screen, not the remocon.**
+  Pre-seed `localStorage.nickname` + `localStorage.deviceId`.
 - **Remocon whitescreen with NO console error and NO GraphQL request = a
   serve/proxy bug, not app code.** Before reading a single React file, run the
   30-second check: `curl -s -o /dev/null -w '%{content_type}\n'
@@ -308,7 +319,7 @@ These stay here. The first two are whole-app contracts, the third spans
   (`applyJoysoundAnnotationOverride` / `releaseJoysoundAnnotationOverride`),
   which is why changing them live mid-song still works. Two rules keep that
   honest: a change made during the song is deliberate, so release only
-  restores a room still showing exactly what was lent, and `loadDb` hands
+  restores a row still showing exactly what was lent, and `loadDb` hands
   them back on launch, since a song killed mid-play has no ending left to
   release them.
   The extraction was verified pixel-identical against the pre-refactor
