@@ -17,8 +17,9 @@
 //   corepack yarn run-dev            # in another terminal, app must be running
 //   node scripts/backfillMelodies.mjs
 //
-// By default it takes every JOYSOUND songId that appears in the probe logs and
-// skips the ones already cached. --songs backfills an explicit list instead.
+// By default it takes every JOYSOUND songId that appears in the probe logs.
+// --songs backfills an explicit list instead. Either way it skips the ones
+// already cached by the current version of the extraction.
 //
 //   node scripts/backfillMelodies.mjs --songs 15410,31783
 //   node scripts/backfillMelodies.mjs --port 8099 --dry-run
@@ -98,9 +99,38 @@ function melodyDirs() {
   ];
 }
 
+// The app treats a melody from an older version of the extraction as absent, so
+// this has to as well, or a version bump leaves every take scored against the
+// old one while this reports nothing to do. Read out of the source because the
+// module is TypeScript.
+function currentExtractionVersion() {
+  const source = fs.readFileSync(
+    new URL("../src/common/guideMelody.ts", import.meta.url),
+    "utf8",
+  );
+  const m = source.match(/GUIDE_MELODY_EXTRACTION_VERSION = (\d+);/);
+  if (!m) {
+    throw new Error(
+      "No GUIDE_MELODY_EXTRACTION_VERSION in src/common/guideMelody.ts.",
+    );
+  }
+  return Number(m[1]);
+}
+
+const EXTRACTION_VERSION = currentExtractionVersion();
+
+// The version is the sixth word of the file. See scoringDataExtractionVersion
+// in guideMelody.ts, including for why zero means 1.
+function isCurrentMelody(filename) {
+  if (!fs.existsSync(filename)) return false;
+  const data = fs.readFileSync(filename);
+  if (data.length < 24) return false;
+  return (data.readUInt32LE(20) || 1) === EXTRACTION_VERSION;
+}
+
 const isCached = (songId) =>
   melodyDirs().some((dir) =>
-    fs.existsSync(path.join(dir, `joysound-${songId}-melody.bin`)),
+    isCurrentMelody(path.join(dir, `joysound-${songId}-melody.bin`)),
   );
 
 // songIds in the order they were first sung, so a partial run covers the

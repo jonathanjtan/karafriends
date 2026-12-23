@@ -8,7 +8,7 @@
 # DAM has two independent gates and you must pass BOTH:
 #   1. win10.clubdam.com (CloudFront)  -> geo + anonymizer reputation. Fails closed
 #      with an "Unauthorized access" HTML page instead of JSON.
-#   2. cds1-clubdam...ipcasting.jp     -> datacenter/VPN IP reputation. 403s the m3u8.
+#   2. cds1-clubdam...ipcasting.jp     -> VPN/proxy IP reputation. 403s the m3u8.
 # Gate 2 can only be truly tested by playing a song, but gate 1 is a fast pre-filter:
 # if login is blocked, nothing else matters.
 
@@ -31,8 +31,8 @@ else
   echo "  [ok]   Japan IP."
 fi
 [ "$FLAGGED" = "true" ] && echo "  [WARN] flagged proxy=true. This is what burns DAM exits."
-[ "$HOSTING" = "true" ] && echo "  [WARN] flagged hosting=true. CDN 403s datacenter ranges."
-[ "$FLAGGED" = "false" ] && [ "$HOSTING" = "false" ] && echo "  [ok]   clean (not flagged proxy/hosting). This is what you want."
+[ "$FLAGGED" = "false" ] && echo "  [ok]   not flagged proxy. This is what you want."
+[ "$HOSTING" = "true" ] && echo "  [note] flagged hosting=true. The CDN filters on proxy, so this alone is fine."
 
 echo
 echo "=== 2. DAM auth gate (dummy creds; we only care JSON vs HTML) ==="

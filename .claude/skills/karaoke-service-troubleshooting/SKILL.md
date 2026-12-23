@@ -51,7 +51,7 @@ no-retry-on-429) lives in `src/common/CLAUDE.md`, next to the code it constrains
 
 ## DAM / JOYSOUND network gates
 
-- DAM's `cds1-clubdam...ipcasting.jp` CDN **403s from datacenter/VPN exit
+- DAM's `cds1-clubdam...ipcasting.jp` CDN **403s from VPN and proxy exit
   IPs** (IP-reputation filtering on commercial video), independent of the app
   and the official DAM Windows client fails on the same network state and
   unblocks when the VPN is toggled. This is not a karafriends bug; the service
@@ -65,20 +65,21 @@ no-retry-on-429) lives in `src/common/CLAUDE.md`, next to the code it constrains
   providers use `memoizeWithFailureEviction` so a failed login is retried on
   the next request instead of staying cached until relaunch. **JOYSOUND is
   geo-blocked the same way**: from a non-JP address `sound-cafe.jp` answers
-  403 with no `set-cookie` at all, so `parseCookies`' `invariant` _throws_
-  rather than degrading, and its search APIs 403 identically (measured from a
-  US exit, 2026-07). The manual "check now" health check
-  (`recheckServiceHealth`) is the
+  403 with no `set-cookie` at all, so the login throws rather than degrading.
+  `assertLoginStepStatus` names the step and the status ("JOYSOUND login
+  failed at GET /login (www.sound-cafe.jp): unexpected HTTP status 403"). Its
+  search APIs 403 identically (measured from a US exit, 2026-07). The manual
+  "check now" health check (`recheckServiceHealth`) is the
   recovery path after changing networks: it forces a fresh check (bypassing
   the in-flight dedupe), resets both credential caches for a from-scratch
   re-login, and fails fast (2 attempts + a 30s hang ceiling per service) rather
   than sitting in `getMusicStreamingUrls`'s default ~17-minute
-  `promiseRetry` backoff, which playback paths intentionally keep.
+  `promiseRetry` backoff, which the download path intentionally keeps.
 - **Two independent gates, and conflating them wastes hours.** The auth hosts
   (`win10.clubdam.com`, `sound-cafe.jp`) filter on **geo**; DAM's CDN filters
   on **anonymizer reputation** (`proxy:true` in commercial IP feeds). A
-  datacenter IP can pass the first and fail the second, which is exactly what
-  a VPN looks like. CDN fingerprint: a blocked exit gets `403` with exactly
+  Japanese VPN exit can pass the first and fail the second. CDN fingerprint: a
+  blocked exit gets `403` with exactly
   **992 bytes** and `x-oke-front1-time: 0.000` for _any_ path, rejected at
   the edge before token lookup, while a good exit gets a normal error with
   `X-Oke-Middle-Via` present, i.e. it reached the origin.
