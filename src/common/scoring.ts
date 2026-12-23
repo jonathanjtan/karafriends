@@ -102,6 +102,8 @@ const SUSTAIN_FRACTION = 0.7;
 //
 // Not 1.0, because the slots a singer leaves empty are partly the tracker's
 // doing (see `coverage` on ScoreResult), and a note it heard half of was sung.
+// On 97 recorded takes, 9% of the notes with any reading fall below this, and it
+// moves the median score by -0.6 and the worst-hit take by -5.4.
 const MIN_HEARD_FRACTION = 0.5;
 
 // One accepted mic sample, exactly as the poll loop read it.
@@ -383,7 +385,11 @@ const ONSET_GAP_SECS = 0.08;
 // Measured back from the attack, not from the note's start. Asking for quiet
 // up to the note's start threw out every attack more than a slot early, so only
 // late singing counted: a singer 60ms ahead of the beat got no timing score at
-// all, and a ragged one was scored on the later half of their attacks.
+// all, and a ragged one was scored on the later half of their attacks. On 97
+// recorded takes the change moved the median from 11 onsets to 18 and the takes
+// with too few to score from 24 to 7. The early ones it admits thin out with
+// distance from the note, as real attacks do, rather than arriving at a steady
+// rate.
 //
 // Do not lower this to buy more onsets. Measured across the corpus by how far
 // each take's median attack error moves from its strict-gate value. A real

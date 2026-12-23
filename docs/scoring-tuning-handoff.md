@@ -81,8 +81,9 @@ rules; the formula is entirely ours (`src/common/scoring.ts`).
     pitch axis moves 0.2 points. 15% of the score was noise. Post-fix the same
     sweep is flat from 100–109ms.
 
-    **Sample size is the axis's real weakness.** The corpus median is ~10
-    qualifying onsets from ~400 notes, and takes still go `null` outright. Two
+    **Sample size is the axis's real weakness.** The corpus median is 18
+    qualifying onsets from ~400 notes (11 before v5), and 7 takes of 97 still go
+    `null` outright. Two
     gates control this and they are **not** interchangeable. See
     `ONSET_SILENT_SLOTS` in `scoring.ts` for the test that distinguishes them.
 
@@ -243,7 +244,10 @@ corpus with `replayScoring.mjs --diff`:
   Display −0.04 mean against v1: v2's rise was the grid artifact, v3 returns it.
 
 - **v5**: a floor under the pitch axis's frame average, early attacks counted in
-  timing, and no score for a take that skipped part of the song.
+  timing, and no score for a take that skipped part of the song. Measured on 97
+  takes. The floor moves display -0.6 at the median (-5.4 to +3.2) and the bands
+  from `SS:2 S:8 A:32 B:35 C:14 D:6` to `S:10 A:28 B:37 C:16 D:6`. The timing
+  change moves it 0.0 at the median (-2.4 to +6.6). `DISPLAY_CURVE` is unchanged.
 
 **The one thing still unrendered is the personal-best line.** It needs two takes
 of one song at the same formula version, and the version has moved twice.
@@ -264,8 +268,8 @@ Ordered by what unblocks the most.
    `scoreHistory`) and nothing reads it. The phone is where people actually
    re-read a result; the TV card is gone in nine seconds. No new data needed,
    and this is the biggest thing that can be built today.
-3. **Raise timing's sample size, or stop scoring it.** ~10 qualifying onsets per
-   take from ~400 notes, and takes still go `null`. The confidence ramp keeps a
+3. **Raise timing's sample size, or stop scoring it.** 18 qualifying onsets per
+   take from ~400 notes, and some takes still go `null`. The confidence ramp keeps a
    thin reading from doing much damage but does not make it informative. The
    honest options are a better onset detector or demoting timing to an unscored
    tendency like the median attack error.
