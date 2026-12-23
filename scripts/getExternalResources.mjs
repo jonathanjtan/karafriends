@@ -291,10 +291,33 @@ async function refreshYtdlp(tasks) {
   }
 }
 
+// Current ASIO SDKs include their own headers by path from the SDK's root
+// ("host/pc/asiolist.h"), and asio-sys, up to 0.4.0 at least, only puts the
+// folders inside it on the include path, so an ASIO build stops at the first
+// one. Every header is in one of those folders, so the bare name finds it.
+function flattenAsioIncludes() {
+  const sdkDir = `${buildResourcesDir}/asio/asiosdk`;
+  for (const dir of ["common", "host", "host/pc"]) {
+    if (!fs.existsSync(`${sdkDir}/${dir}`)) continue;
+    for (const name of fs.readdirSync(`${sdkDir}/${dir}`)) {
+      if (!/\.(h|cpp)$/i.test(name)) continue;
+      const file = `${sdkDir}/${dir}/${name}`;
+      // Not every file in the SDK is UTF-8, and latin1 keeps the bytes as is.
+      const source = fs.readFileSync(file, "latin1");
+      const flattened = source.replace(
+        /(#\s*include\s*")(?:common|host|host\/pc)\/([^"/]+")/g,
+        "$1$2",
+      );
+      if (flattened !== source) fs.writeFileSync(file, flattened, "latin1");
+    }
+  }
+}
+
 async function getExternalResources(tasks) {
   await ensurePortraits();
   await refreshYtdlp(tasks);
   if (tasks.doChecks().every((check) => check === true)) {
+    flattenAsioIncludes();
     return;
   }
   const tmpDir = fs.mkdtempSync(
@@ -326,6 +349,7 @@ async function getExternalResources(tasks) {
       process.exit(1);
     }
     tasks.setPermissions();
+    flattenAsioIncludes();
     process.exit(0);
   });
 }
