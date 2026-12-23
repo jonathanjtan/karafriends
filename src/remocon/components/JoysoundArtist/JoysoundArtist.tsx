@@ -1,6 +1,7 @@
 import React from "react";
-import { graphql, useLazyLoadQuery, usePaginationFragment } from "react-relay";
+import { graphql, usePaginationFragment } from "react-relay";
 
+import useRetryableLazyLoadQuery from "../../hooks/useRetryableLazyLoadQuery";
 import Button from "../Button";
 import { List } from "../List";
 import { default as Loader, withLoader } from "../Loader";
@@ -42,7 +43,7 @@ interface Props {
 }
 
 const JoysoundArtist = ({ id }: Props) => {
-  const queryData = useLazyLoadQuery<JoysoundArtistViewQuery>(
+  const queryData = useRetryableLazyLoadQuery<JoysoundArtistViewQuery>(
     joysoundArtistViewQuery,
     {
       artistId: id,

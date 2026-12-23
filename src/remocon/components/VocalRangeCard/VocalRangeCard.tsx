@@ -1,6 +1,8 @@
 import React from "react";
-import { graphql, useLazyLoadQuery } from "react-relay";
+import { graphql } from "react-relay";
+
 import { Link } from "react-router";
+import useRetryableLazyLoadQuery from "../../hooks/useRetryableLazyLoadQuery";
 
 import { midiToNoteName } from "../../../common/tuningExercise";
 import useUserIdentity from "../../hooks/useUserIdentity";
@@ -37,7 +39,7 @@ function whenLabel(timestamp: number): string {
 // offers a re-run, and it makes no claim about what anybody should sing.
 const VocalRangeCard = () => {
   const identity = useUserIdentity();
-  const data = useLazyLoadQuery<VocalRangeCardQuery>(
+  const data = useRetryableLazyLoadQuery<VocalRangeCardQuery>(
     vocalRangeQuery,
     { nickname: identity.nickname, personId: identity.personId },
     { fetchPolicy: "store-and-network" },

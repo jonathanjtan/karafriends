@@ -1,6 +1,8 @@
 import React from "react";
-import { graphql, useLazyLoadQuery } from "react-relay";
+import { graphql } from "react-relay";
+
 import { useNavigate, useParams } from "react-router";
+import useRetryableLazyLoadQuery from "../hooks/useRetryableLazyLoadQuery";
 
 import {
   isOriconChartYear,
@@ -35,7 +37,7 @@ const oriconWeeklyQuery = graphql`
 // Oricon rate-limits, and a failed fetch should degrade to a retry message
 // with the year chips still usable, not blank the page.
 const OriconWeeklyResults = withLoader(() => {
-  const data = useLazyLoadQuery<OriconRankingPageWeeklyQuery>(
+  const data = useRetryableLazyLoadQuery<OriconRankingPageWeeklyQuery>(
     oriconWeeklyQuery,
     {},
   );

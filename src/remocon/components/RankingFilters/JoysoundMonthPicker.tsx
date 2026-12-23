@@ -1,7 +1,8 @@
 import classnames from "classnames";
 import React from "react";
-import { graphql, useLazyLoadQuery } from "react-relay";
+import { graphql } from "react-relay";
 
+import useRetryableLazyLoadQuery from "../../hooks/useRetryableLazyLoadQuery";
 import { withLoader } from "../Loader";
 import * as styles from "./RankingFilters.module.scss";
 import { JoysoundMonthPickerQuery } from "./__generated__/JoysoundMonthPickerQuery.graphql";
@@ -22,7 +23,7 @@ interface Props {
 }
 
 const JoysoundMonthPicker = ({ month, onChange }: Props) => {
-  const data = useLazyLoadQuery<JoysoundMonthPickerQuery>(
+  const data = useRetryableLazyLoadQuery<JoysoundMonthPickerQuery>(
     joysoundMonthPickerQuery,
     {},
   );

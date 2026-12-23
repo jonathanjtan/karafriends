@@ -1,6 +1,8 @@
 import React, { useState } from "react";
-import { graphql, useLazyLoadQuery } from "react-relay";
+import { graphql } from "react-relay";
+
 import { useParams } from "react-router";
+import useRetryableLazyLoadQuery from "../hooks/useRetryableLazyLoadQuery";
 
 import { withLoader } from "../components/Loader";
 import RankingFilters, {
@@ -56,7 +58,7 @@ const JoysoundSongResults = withLoader(
     period: RankingPeriod;
     month: string | null;
   }) => {
-    const data = useLazyLoadQuery<JoysoundRankingPageQuery>(
+    const data = useRetryableLazyLoadQuery<JoysoundRankingPageQuery>(
       joysoundRankingPageQuery,
       { category, period, month },
     );
@@ -68,7 +70,7 @@ const JoysoundSongResults = withLoader(
 
 const JoysoundArtistResults = withLoader(
   ({ period, month }: { period: RankingPeriod; month: string | null }) => {
-    const data = useLazyLoadQuery<JoysoundRankingPageArtistQuery>(
+    const data = useRetryableLazyLoadQuery<JoysoundRankingPageArtistQuery>(
       joysoundArtistRankingPageQuery,
       { period, month },
     );

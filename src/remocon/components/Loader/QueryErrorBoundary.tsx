@@ -1,6 +1,7 @@
 import React from "react";
 
 import * as styles from "./Loader.module.scss";
+import QueryRetryContext from "./QueryRetryContext";
 
 interface Props {
   children: React.ReactNode;
@@ -8,11 +9,19 @@ interface Props {
   // children remount (so e.g. typing a new search term recovers instead of
   // staying stuck on the previous failure). react-error-boundary's pattern.
   resetKeys?: ReadonlyArray<unknown>;
+  // Shown instead of the message and its retry button. Pass null around a
+  // nicety the page should carry on without.
+  fallback?: React.ReactNode;
 }
 
 interface State {
   error: Error | null;
+  retryKey: number;
 }
+
+// Counts every failure the page has seen, across all boundaries: a boundary
+// that mounts after one starts from a key no failed query was asked under.
+let failureCount = 0;
 
 function resetKeysChanged(
   a: ReadonlyArray<unknown> = [],
@@ -25,10 +34,14 @@ function resetKeysChanged(
 // `useLazyLoadQuery` re-throws after Suspense resolves) and renders an inline
 // message instead of letting the throw unmount all of `<App>`.
 class QueryErrorBoundary extends React.Component<Props, State> {
-  state: State = { error: null };
+  state: State = { error: null, retryKey: failureCount };
 
-  static getDerivedStateFromError(error: Error): State {
+  static getDerivedStateFromError(error: Error): Partial<State> {
     return { error };
+  }
+
+  componentDidCatch() {
+    failureCount++;
   }
 
   componentDidUpdate(prevProps: Props) {
@@ -40,10 +53,11 @@ class QueryErrorBoundary extends React.Component<Props, State> {
     }
   }
 
-  private reset = () => this.setState({ error: null });
+  private reset = () => this.setState({ error: null, retryKey: failureCount });
 
   render() {
     if (this.state.error !== null) {
+      if (this.props.fallback !== undefined) return this.props.fallback;
       return (
         <div className={styles.queryError}>
           <p>
@@ -55,7 +69,11 @@ class QueryErrorBoundary extends React.Component<Props, State> {
         </div>
       );
     }
-    return this.props.children;
+    return (
+      <QueryRetryContext.Provider value={this.state.retryKey}>
+        {this.props.children}
+      </QueryRetryContext.Provider>
+    );
   }
 }
 

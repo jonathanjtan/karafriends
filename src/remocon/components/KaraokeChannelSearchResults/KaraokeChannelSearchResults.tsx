@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { graphql, useLazyLoadQuery } from "react-relay";
+import { graphql } from "react-relay";
 
+import useRetryableLazyLoadQuery from "../../hooks/useRetryableLazyLoadQuery";
 import { List } from "../List";
 import { withLoader } from "../Loader";
 import { SourceUnavailableNotice } from "../SearchSourceFilter";
@@ -44,7 +45,7 @@ const KaraokeChannelSearchResultsForQuery = ({ query }: { query: string }) => {
   // only reason to, so the retry goes straight past the store.
   const [retryKey, setRetryKey] = useState(0);
 
-  const data = useLazyLoadQuery<KaraokeChannelSearchResultsQuery>(
+  const data = useRetryableLazyLoadQuery<KaraokeChannelSearchResultsQuery>(
     karaokeChannelSearchResultsQuery,
     { keyword: query },
     // Re-running the whole channel fan-out because the user came back to

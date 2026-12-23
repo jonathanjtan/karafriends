@@ -1,6 +1,8 @@
 import React, { useState } from "react";
-import { graphql, useLazyLoadQuery } from "react-relay";
+import { graphql } from "react-relay";
+
 import { useParams } from "react-router";
+import useRetryableLazyLoadQuery from "../hooks/useRetryableLazyLoadQuery";
 
 import { withLoader } from "../components/Loader";
 import RankingFilters, {
@@ -49,16 +51,19 @@ const DamSongResults = withLoader(
     category: RankingCategory;
     period: RankingPeriod;
   }) => {
-    const data = useLazyLoadQuery<DamRankingPageQuery>(damRankingPageQuery, {
-      category,
-      period,
-    });
+    const data = useRetryableLazyLoadQuery<DamRankingPageQuery>(
+      damRankingPageQuery,
+      {
+        category,
+        period,
+      },
+    );
     return <RankingList songs={data.damRanking} linkBase="/song" />;
   },
 );
 
 const DamArtistResults = withLoader(({ period }: { period: RankingPeriod }) => {
-  const data = useLazyLoadQuery<DamRankingPageArtistQuery>(
+  const data = useRetryableLazyLoadQuery<DamRankingPageArtistQuery>(
     damArtistRankingPageQuery,
     { period },
   );

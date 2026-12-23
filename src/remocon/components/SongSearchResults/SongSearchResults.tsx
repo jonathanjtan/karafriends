@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { graphql, useLazyLoadQuery, usePaginationFragment } from "react-relay";
+import { graphql, usePaginationFragment } from "react-relay";
 
+import useRetryableLazyLoadQuery from "../../hooks/useRetryableLazyLoadQuery";
 import useSongFits from "../../hooks/useSongFits";
 import Button from "../Button";
 import { List } from "../List";
@@ -78,7 +79,7 @@ const SongSearchResultsForQuery = ({
 }) => {
   const [source, setSource] = useState<SearchSource | null>(initialSource);
 
-  const queryData = useLazyLoadQuery<SongSearchResultsViewQuery>(
+  const queryData = useRetryableLazyLoadQuery<SongSearchResultsViewQuery>(
     songSearchResultsViewQuery,
     { keyword: query },
   );

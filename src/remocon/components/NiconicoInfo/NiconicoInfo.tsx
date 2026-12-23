@@ -1,6 +1,7 @@
 import React from "react";
-import { graphql, useLazyLoadQuery } from "react-relay";
+import { graphql } from "react-relay";
 
+import useRetryableLazyLoadQuery from "../../hooks/useRetryableLazyLoadQuery";
 import useUserIdentity from "../../hooks/useUserIdentity";
 import Button from "../Button";
 import { withLoader } from "../Loader";
@@ -36,7 +37,7 @@ interface Props {
 const NiconicoInfo = ({ videoId }: Props) => {
   const userIdentity = useUserIdentity();
 
-  const videoData = useLazyLoadQuery<NiconicoInfoVideoInfoQuery>(
+  const videoData = useRetryableLazyLoadQuery<NiconicoInfoVideoInfoQuery>(
     niconicoInfoVideoInfoQuery,
     { videoId },
   );

@@ -1,6 +1,8 @@
 import React from "react";
-import { graphql, useLazyLoadQuery, usePaginationFragment } from "react-relay";
+import { graphql, usePaginationFragment } from "react-relay";
+
 import { invariant } from "ts-invariant";
+import useRetryableLazyLoadQuery from "../../hooks/useRetryableLazyLoadQuery";
 
 import Button from "../Button";
 import { List } from "../List";
@@ -95,7 +97,7 @@ const historyPaginationQuery = graphql`
 `;
 
 const History = () => {
-  const queryData = useLazyLoadQuery<SongHistoryViewQuery>(
+  const queryData = useRetryableLazyLoadQuery<SongHistoryViewQuery>(
     historyViewQuery,
     {},
     { fetchPolicy: "store-and-network" },
