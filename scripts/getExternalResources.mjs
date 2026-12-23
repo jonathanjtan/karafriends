@@ -314,7 +314,7 @@ async function getExternalResources(tasks) {
       await new Promise((r) => setTimeout(r, 200));
       msToWaitForExtraction -= 200;
     }
-    fs.rmdirSync(tmpDir, { recursive: true });
+    fs.rmSync(tmpDir, { recursive: true, force: true });
     if (!hasFinishedExtracting.every((x) => x)) {
       console.error(
         `Extracting resources did not complete after ${maxMsToWaitForExtraction} ms and was aborted!`,
