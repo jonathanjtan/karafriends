@@ -1,18 +1,32 @@
 name: Build
 on:
   workflow_dispatch:
+    inputs:
+      self_hosted_mac:
+        description: Build for Apple Silicon on your own Mac, and run the browser tests there
+        type: boolean
+        default: false
   pull_request:
   push:
     branches:
       - master
 permissions:
-  pull-requests: write
+  contents: read
+# A newer push replaces the build of an older one, which may still be waiting
+# for a Mac. Runs started by hand are in a group of their own.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build-macos-aarch64:
-    runs-on: [self-hosted, karafriends-integration]
+    # Your own Mac is used only when a run is started by hand and asks for it, so
+    # a pull request can't run its code there. It needs a self-hosted runner with
+    # the label karafriends-integration.
+    runs-on: ${{ inputs.self_hosted_mac && fromJSON('["self-hosted", "karafriends-integration"]') || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7
       - uses: Homebrew/actions/setup-homebrew@master
+        if: inputs.self_hosted_mac
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           toolchain: nightly
@@ -30,13 +44,16 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-          cache: pip
+        if: inputs.self_hosted_mac
       - run: pip install ephemeral-port-reserve
-      - uses: MasterworksIO/action-local-cache@2.1.0
+        if: inputs.self_hosted_mac
+      # The arch is in the key because both Mac jobs run on the same kind of
+      # machine but need a different ffmpeg.
+      - uses: actions/cache@v6
         with:
           path: |
             extraResources
-          key: ${{ runner.os }}-resources-${{ hashFiles('scripts/getExternalResources.mjs') }}
+          key: ${{ runner.os }}-aarch64-resources-${{ hashFiles('scripts/getExternalResources.mjs') }}
       - run: yarn install --immutable
       - run: yarn build-dev
         env:
@@ -46,23 +63,12 @@ jobs:
         continue-on-error: true
       - run: yarn test:native
       - run: yarn test:wdio
-      - run: |
-          echo RENDERER_URL=$(curl -F "reqtype=fileupload" -F "fileToUpload=@renderer.png" https://catbox.moe/user/api.php) >> $GITHUB_ENV
-          echo REMOCON_CHROME_URL=$(curl -F "reqtype=fileupload" -F "fileToUpload=@remocon-chrome.png" https://catbox.moe/user/api.php) >> $GITHUB_ENV
-          echo REMOCON_SAFARI_URL=$(curl -F "reqtype=fileupload" -F "fileToUpload=@remocon-Safari.png" https://catbox.moe/user/api.php) >> $GITHUB_ENV
-        if: github.event_name == 'pull_request'
-      - uses: peter-evans/create-or-update-comment@v5
+        if: inputs.self_hosted_mac
+      - uses: actions/upload-artifact@v7
+        if: inputs.self_hosted_mac && !cancelled()
         with:
-          issue-number: ${{ github.event.pull_request.number }}
-          body: |
-            # WDIO Screenshots
-            ## Renderer (Electron)
-            ![renderer.png](${{ env.RENDERER_URL }})
-            ## Remocon (Chrome / Pixel 6)
-            ![remocon-chrome.png](${{ env.REMOCON_CHROME_URL }})
-            ## Remocon (Safari iPhone 15)
-            ![remocon-Safari.png](${{ env.REMOCON_SAFARI_URL }})
-        if: github.event_name == 'pull_request'
+          name: screenshots-macos-aarch64
+          path: "*.png"
   build-macos-x86_64:
     runs-on: macos-latest
     steps:
@@ -81,11 +87,11 @@ jobs:
         with:
           node-version: lts/*
       - run: npm install -g yarn
-      - uses: MasterworksIO/action-local-cache@2.1.0
+      - uses: actions/cache@v6
         with:
           path: |
             extraResources
-          key: ${{ runner.os }}-resources-${{ hashFiles('scripts/getExternalResources.mjs') }}
+          key: ${{ runner.os }}-x86_64-resources-${{ hashFiles('scripts/getExternalResources.mjs') }}
       - run: yarn install --immutable
       - run: yarn build-dev
         env:
