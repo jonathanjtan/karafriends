@@ -28,6 +28,9 @@ function compile() {
     [
       "yarn",
       "tsc",
+      "--ignoreConfig",
+      "--types",
+      "node",
       "src/common/vocalRange.ts",
       "src/common/tuningExercise.ts",
       "src/common/scoring.ts",

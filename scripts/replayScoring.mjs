@@ -89,6 +89,9 @@ function compileScoring() {
     [
       "yarn",
       "tsc",
+      "--ignoreConfig",
+      "--types",
+      "node",
       "src/common/scoring.ts",
       "src/common/scoringData.ts",
       "--outDir",

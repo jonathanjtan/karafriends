@@ -52,6 +52,9 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // the usual way to get near the top of it), but the curve's shape either side
 // of the peak is what tells you the peak is real rather than noise.
 const MAX_COMPENSATION_MS = 250;
+// Starts below zero, where no real latency is, so the plateau around a small
+// one isn't cut off at one end and its midpoint pushed up.
+const MIN_COMPENSATION_MS = -120;
 const STEP_MS = 2.5;
 
 function parseArgs() {
@@ -81,6 +84,9 @@ function compileScoring() {
     [
       "yarn",
       "tsc",
+      "--ignoreConfig",
+      "--types",
+      "node",
       "src/common/scoring.ts",
       "src/common/scoringData.ts",
       "--outDir",
@@ -143,7 +149,9 @@ function readSamplesBySong(logPath) {
 
 const args = parseArgs();
 const outDir = compileScoring();
-const { ScoreAccumulator } = await import(path.join(outDir, "scoring.mjs"));
+const { pitchScore, placeSamples } = await import(
+  path.join(outDir, "scoring.mjs")
+);
 const { parseScoringData } = await import(path.join(outDir, "scoringData.mjs"));
 
 const bySong = readSamplesBySong(args.log);
@@ -183,9 +191,7 @@ if (shifts.length > 1) {
 }
 const pitchShiftSemis = shifts[0] ?? 0;
 
-const { notes, lyricsIntervals } = parseScoringData(
-  Array.from(fs.readFileSync(args.melody)),
-);
+const { notes } = parseScoringData(Array.from(fs.readFileSync(args.melody)));
 
 console.log(
   `song ${songId || "(untagged)"}: ${samples.length} samples spanning ` +
@@ -195,30 +201,31 @@ console.log(
   `${notes.length} reference notes, pitchShiftSemis=${pitchShiftSemis}\n`,
 );
 
-// The accumulator's own compensation defaults to 0 when unset, so shifting the
-// timestamp here is exactly equivalent to configuring it. This sweeps the
-// total the app would need, whatever the config currently holds.
-function scoreAt(compensationMs) {
-  const accumulator = new ScoreAccumulator(notes, lyricsIntervals);
-  for (const { t, midi } of samples) {
-    accumulator.addSample(t - compensationMs / 1000, midi, pitchShiftSemis);
-  }
-  return accumulator.finalize();
-}
+// The pitch axis alone, not a whole ScoreAccumulator: finalize() fits its own
+// compensation to every take, which undoes whatever offset is being tried and
+// leaves nothing to sweep. This measures the total the app would need, whatever
+// the config currently holds.
+const trace = samples.map(({ t, midi }) => ({
+  timeSecs: t,
+  midiNumber: midi,
+  pitchShiftSemis,
+  rms: null,
+}));
 
 const results = [];
-for (let ms = 0; ms <= MAX_COMPENSATION_MS; ms += STEP_MS) {
-  const r = scoreAt(ms);
-  if (r !== null) results.push({ ms, ...r });
+for (let ms = MIN_COMPENSATION_MS; ms <= MAX_COMPENSATION_MS; ms += STEP_MS) {
+  results.push({
+    ms,
+    pitch: pitchScore(notes, placeSamples(notes, trace, ms)),
+  });
 }
 
-if (results.length === 0) {
-  console.error("Nothing scoreable: too few notes, or no overlap.");
+const argmax = results.reduce((a, b) => (b.pitch > a.pitch ? b : a));
+if (argmax.pitch === 0) {
+  console.error("Nothing scoreable: no sample landed on a note at any offset.");
   process.exit(1);
 }
-
-const argmax = results.reduce((a, b) => (b.overall > a.overall ? b : a));
-const baseline = results[0];
+const baseline = results.find((r) => r.ms === 0);
 
 // Never trust the raw argmax. Once the samples land inside the right notes,
 // shifting further changes nothing until they start falling off the far edge,
@@ -228,7 +235,7 @@ const baseline = results[0];
 // honest uncertainty on the answer.
 const PLATEAU_TOLERANCE = 0.002;
 const plateau = results.filter(
-  (r) => argmax.overall - r.overall <= PLATEAU_TOLERANCE,
+  (r) => argmax.pitch - r.pitch <= PLATEAU_TOLERANCE,
 );
 const plateauLo = plateau[0].ms;
 const plateauHi = plateau[plateau.length - 1].ms;
@@ -238,16 +245,14 @@ const best =
     Math.abs(b.ms - estimateMs) < Math.abs(a.ms - estimateMs) ? b : a,
   ) ?? argmax;
 
-const peak = Math.max(...results.map((r) => r.overall));
-console.log("  comp    overall     pitch  coverage");
+console.log("  comp      pitch");
 for (const r of results) {
   // Coarse rows keep the curve readable; the peak is always shown.
   if (r.ms % 10 !== 0 && r !== best) continue;
-  const bar = "#".repeat(Math.round((r.overall / peak) * 40));
+  const bar = "#".repeat(Math.round((r.pitch / argmax.pitch) * 40));
   const mark = r === best ? " <- best" : "";
   console.log(
-    `  ${String(r.ms).padStart(5)}ms  ${(r.overall * 100).toFixed(1).padStart(5)}%   ` +
-      `${(r.pitch * 100).toFixed(1).padStart(5)}%    ${(r.coverage * 100).toFixed(1).padStart(5)}%  ${bar}${mark}`,
+    `  ${String(r.ms).padStart(5)}ms  ${(r.pitch * 100).toFixed(1).padStart(5)}%  ${bar}${mark}`,
   );
 }
 
@@ -255,16 +260,14 @@ console.log(
   `\nplateau:  ${plateauLo}-${plateauHi}ms (within ${PLATEAU_TOLERANCE * 100} points of peak)`,
 );
 console.log(
-  `estimate: ${estimateMs}ms  -> ${(best.overall * 100).toFixed(1)}% (band ${best.band})`,
+  `estimate: ${estimateMs}ms  -> ${(best.pitch * 100).toFixed(1)}% pitch`,
 );
 console.log(
   `argmax:   ${argmax.ms}ms (unstable on a flat top; shown for reference)`,
 );
+console.log(`at 0ms:   ${(baseline.pitch * 100).toFixed(1)}%`);
 console.log(
-  `at 0ms:   ${(baseline.overall * 100).toFixed(1)}% (band ${baseline.band})`,
-);
-console.log(
-  `gain:     +${((best.overall - baseline.overall) * 100).toFixed(1)} points`,
+  `gain:     +${((best.pitch - baseline.pitch) * 100).toFixed(1)} points`,
 );
 
 if (plateauHi >= MAX_COMPENSATION_MS) {

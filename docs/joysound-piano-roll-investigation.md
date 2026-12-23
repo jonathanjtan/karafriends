@@ -1,5 +1,10 @@
 # Investigation: Joysound piano-roll / pitch-scoring data
 
+> **Superseded.** JOYSOUND songs do have a piano roll and scores now. The guide
+> melody is extracted from the karaoke audio itself (`src/common/guideMelody.ts`,
+> `src/main/joysoundMelody.ts`), which this investigation didn't consider. What
+> follows is kept for what it rules out about JOYSOUND's own APIs.
+
 Status: **parked, not worth the hassle right now** (last touched 2026-07-04).
 This doc records why karafriends currently has no piano-roll target line for
 Joysound songs, what was ruled out, and what the only remaining path would

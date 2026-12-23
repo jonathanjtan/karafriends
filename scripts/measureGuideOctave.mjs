@@ -36,6 +36,9 @@ function compile() {
     [
       "yarn",
       "tsc",
+      "--ignoreConfig",
+      "--types",
+      "node",
       "src/common/scoringData.ts",
       "--outDir",
       outDir,

@@ -223,7 +223,7 @@ hop is confirmed against a real microphone at a 10.00ms median, `scores.json`
 persists with `personId` and formula version, and the latency fit is confirmed
 to identify a real peak.
 
-The formula is at **v3** (`SCORING_FORMULA_VERSION`). Scores are only compared
+The formula is at **v4** (`SCORING_FORMULA_VERSION`). Scores are only compared
 within a version, so the v1 records from 1 Aug do not compete as personal bests.
 
 What changed after the first live takes, all measured against the 54-take
