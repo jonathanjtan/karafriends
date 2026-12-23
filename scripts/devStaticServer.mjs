@@ -47,7 +47,15 @@ const CONTENT_TYPES = {
 
 function resolveWithinRoot(urlPath) {
   // Strip query/hash, decode, and normalize; reject anything that escapes root.
-  const clean = decodeURIComponent(urlPath.split("?")[0].split("#")[0]);
+  // A bad escape or a NUL byte throws from decodeURIComponent or fs, and
+  // nothing catches that: one mistyped URL would end the whole run-dev session.
+  let clean;
+  try {
+    clean = decodeURIComponent(urlPath.split("?")[0].split("#")[0]);
+  } catch {
+    return null;
+  }
+  if (clean.includes("\0")) return null;
   const resolved = path.normalize(path.join(root, clean));
   if (resolved !== root && !resolved.startsWith(root + path.sep)) return null;
   return resolved;

@@ -214,6 +214,14 @@ function createWindow() {
     }
   });
 
+  // Nothing works without the big screen, but a pop-out window left open on
+  // another display would keep the app (and its port) alive with nothing to
+  // show for it, so the next launch couldn't start.
+  rendererWindow.on("closed", () => {
+    rendererWindow = null;
+    app.quit();
+  });
+
   // Ignore CORS when fetching ipcasting HLS and when sending requests to remocon
   const session = rendererWindow.webContents.session;
   const ignoreCORSFilter = {
@@ -424,12 +432,6 @@ app.on("window-all-closed", () => {
 app.on("before-quit", () => {
   flushReadingCacheOnShutdown();
   flushRankingCacheOnShutdown();
-});
-
-app.on("activate", () => {
-  if (rendererWindow === null) {
-    createWindow();
-  }
 });
 
 function refreshRendererWindow() {

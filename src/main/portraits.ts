@@ -60,7 +60,9 @@ export function applyPortraitsMiddleware(app: Application): void {
 
   app.get("/portraits/index.json", (req, res) => {
     res.setHeader("Cache-Control", CACHE_HEADER);
-    res.sendFile(indexPath);
+    // sendFile answers 404 when any folder in the path starts with a dot, which
+    // it does for a checkout under .claude/worktrees or similar.
+    res.sendFile(indexPath, { dotfiles: "allow" });
   });
 
   app.get(/^\/portraits\/(.+\.png)$/, (req, res) => {

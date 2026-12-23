@@ -41,3 +41,18 @@ test("an unparseable file is set aside, not left to be overwritten", () => {
     '{"songHistory":[{"so',
   );
 });
+
+test(
+  "keeps the permissions and the symlink of the file it replaces",
+  { skip: process.platform === "win32" },
+  () => {
+    const real = tmpFile("config.yaml");
+    const link = tmpFile("config.yaml");
+    fs.writeFileSync(real, "old", { mode: 0o600 });
+    fs.symlinkSync(real, link);
+    writeFileAtomic(link, "new");
+    assert.equal(fs.readFileSync(real, "utf-8"), "new");
+    assert.equal(fs.statSync(real).mode % 0o1000, 0o600);
+    assert.equal(fs.lstatSync(link).isSymbolicLink(), true);
+  },
+);

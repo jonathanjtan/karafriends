@@ -7,14 +7,19 @@ import path from "path";
 // Written beside the real file and renamed into place. A plain writeFileSync
 // truncates first, so a full disk, a power cut or a kill mid-write used to
 // leave a half-written file where a good one had been.
+//
+// An existing file keeps its permissions, and a symlink stays one: config.yaml
+// holds passwords, and people keep it with their dotfiles.
 export function writeFileAtomic(
   filename: string,
   data: string | Uint8Array,
 ): void {
   fs.mkdirSync(path.dirname(filename), { recursive: true });
-  const partial = `${filename}.partial`;
-  fs.writeFileSync(partial, data);
-  fs.renameSync(partial, filename);
+  const target = fs.existsSync(filename) ? fs.realpathSync(filename) : filename;
+  const mode = fs.existsSync(target) ? fs.statSync(target).mode : undefined;
+  const partial = `${target}.partial`;
+  fs.writeFileSync(partial, data, { mode });
+  fs.renameSync(partial, target);
 }
 
 // The parsed file, or null when there isn't one. A file that won't parse is

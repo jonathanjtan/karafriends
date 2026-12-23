@@ -24,13 +24,13 @@ const BASE_MINSEI_REQUEST = {
   contractId: "1",
 };
 
-// Structurally matches promise-retry's OperationOptions (from the "retry"
-// package, which PnP does not allow importing directly since it is not a
-// declared dependency).
 // The login is memoized, so one that never settles would hang every DAM request
 // after it, not only its own.
 const LOGIN_TIMEOUT_MS = 20 * 1000;
 
+// Structurally matches promise-retry's OperationOptions (from the "retry"
+// package, which PnP does not allow importing directly since it is not a
+// declared dependency).
 export type RetryOptions = {
   retries?: number;
   factor?: number;
