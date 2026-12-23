@@ -1,16 +1,19 @@
-import React, { useEffect, useState } from "react";
-import { graphql, useMutation } from "react-relay";
+import React, { useEffect, useRef, useState } from "react";
+import { fetchQuery, graphql, useMutation } from "react-relay";
 
+import environment from "../../common/graphqlEnvironment";
 import { cyrb53 } from "../../common/hash";
 import Button from "../components/Button";
 import PmdPortraitPicker from "../components/PmdPortraitPicker";
 import VocalRangeCard from "../components/VocalRangeCard";
 import useUserIdentity, {
+  adoptPerson,
   setNickname,
   setProfilePictureFrame,
   setProfilePictureUrl,
 } from "../hooks/useUserIdentity";
 import * as styles from "./ProfilePage.module.scss";
+import { ProfilePagePersonByDeviceQuery } from "./__generated__/ProfilePagePersonByDeviceQuery.graphql";
 import { ProfilePageUpdateUserIdentityMutation } from "./__generated__/ProfilePageUpdateUserIdentityMutation.graphql";
 
 // Rewrites the identity on this device's already-queued songs so profile
@@ -23,6 +26,17 @@ const updateUserIdentityMutation = graphql`
   }
 `;
 
+const personByDeviceQuery = graphql`
+  query ProfilePagePersonByDeviceQuery($deviceId: String!) {
+    personByDevice(deviceId: $deviceId) {
+      personId
+      displayName
+      profilePictureUrl
+      profilePictureFrame
+    }
+  }
+`;
+
 const ProfilePage = () => {
   const identity = useUserIdentity();
   // null = untouched; the input shows the stored nickname until edited.
@@ -32,11 +46,40 @@ const ProfilePage = () => {
       updateUserIdentityMutation,
     );
 
-  // Push every identity change (and the current identity on mount, which
-  // heals queue items from before this page was opened) to the server so
-  // already-queued songs pick it up.
+  // Set by the edit handlers below. An identity this phone merely has stored
+  // must never be pushed: the same person's other phone may have changed it
+  // since, and pushing would undo that for everyone.
+  const hasEdits = useRef(false);
+  const hasUnsentEdits = useRef(false);
+  const edit = (change: () => void) => {
+    hasEdits.current = true;
+    hasUnsentEdits.current = true;
+    change();
+  };
+
+  // Start from the server's copy for the same reason. An edit sends the whole
+  // identity, stale parts included.
   useEffect(() => {
-    if (identity.deviceId === "Unknown") return;
+    const subscription = fetchQuery<ProfilePagePersonByDeviceQuery>(
+      environment,
+      personByDeviceQuery,
+      { deviceId: identity.deviceId },
+    ).subscribe({
+      next: (response) => {
+        if (response.personByDevice && !hasEdits.current) {
+          adoptPerson(response.personByDevice);
+        }
+      },
+      error: (error: Error) =>
+        console.error("Failed to refresh the profile:", error),
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  // Push every edit to the server so already-queued songs pick it up.
+  useEffect(() => {
+    if (!hasUnsentEdits.current) return;
+    hasUnsentEdits.current = false;
     commitIdentityUpdate({
       variables: {
         identity: {
@@ -61,7 +104,7 @@ const ProfilePage = () => {
 
   const saveNickname = () => {
     if (!canSaveNickname) return;
-    setNickname(trimmedDraft);
+    edit(() => setNickname(trimmedDraft));
     setNicknameDraft(null);
   };
 
@@ -115,7 +158,7 @@ const ProfilePage = () => {
 
       <h3>Avatar</h3>
       {identity.profilePictureUrl && (
-        <Button onClick={() => setProfilePictureUrl(null)}>
+        <Button onClick={() => edit(() => setProfilePictureUrl(null))}>
           Remove avatar
         </Button>
       )}
@@ -137,7 +180,7 @@ const ProfilePage = () => {
                   ? ` ${styles.frameChoiceSelected}`
                   : ""
               }`}
-              onClick={() => setProfilePictureFrame(frame)}
+              onClick={() => edit(() => setProfilePictureFrame(frame))}
             >
               {identity.profilePictureUrl ? (
                 <img
@@ -156,7 +199,7 @@ const ProfilePage = () => {
       <h4 className={styles.collectionName}>Pokémon Mystery Dungeon</h4>
       <PmdPortraitPicker
         selectedUrl={identity.profilePictureUrl}
-        onSelect={(url) => setProfilePictureUrl(url)}
+        onSelect={(url) => edit(() => setProfilePictureUrl(url))}
       />
     </div>
   );

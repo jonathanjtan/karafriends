@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { graphql, useMutation } from "react-relay";
 
 import {
@@ -43,6 +43,13 @@ const TuningPage = () => {
   );
   const { showToast } = useToast();
   const { processing, displayText } = useProcessingLabel(text, DEFAULT_TEXT);
+
+  // Show an error for a moment, then offer the button again.
+  useEffect(() => {
+    if (!text.startsWith("Error")) return;
+    const timeoutId = window.setTimeout(() => setText(DEFAULT_TEXT), 2500);
+    return () => window.clearTimeout(timeoutId);
+  }, [text]);
 
   const onClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     setText("Queueing");

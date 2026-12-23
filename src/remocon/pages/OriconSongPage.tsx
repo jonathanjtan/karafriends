@@ -23,8 +23,10 @@ type OriconSongParams = {
 // through its unavailableSources notice.
 const OriconSongPage = () => {
   const params = useParams<OriconSongParams>();
-  const charted = params.query ? decodeURIComponent(params.query) : null;
-  const artist = params.artist ? decodeURIComponent(params.artist) : null;
+  // Already decoded by the router. Decoding again throws on a title with a
+  // literal % in it.
+  const charted = params.query || null;
+  const artist = params.artist || null;
   // The charted title is what's shown; the catalogs are searched for a
   // de-annotated form of it.
   const query = charted === null ? null : oriconSearchQuery(charted);

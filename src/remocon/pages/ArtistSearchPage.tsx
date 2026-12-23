@@ -33,7 +33,11 @@ const ArtistSearchPage = ({
         placeholder="Start typing..."
         onChange={(e) => {
           setQuery(e.target.value === "" ? null : e.target.value);
-          history.replaceState({}, "", `#${routeBase}/${e.target.value}`);
+          history.replaceState(
+            {},
+            "",
+            `#${routeBase}/${encodeURIComponent(e.target.value)}`,
+          );
         }}
         defaultValue={params.query}
       />

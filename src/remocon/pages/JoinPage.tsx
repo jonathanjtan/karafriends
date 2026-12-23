@@ -3,6 +3,22 @@ import React, { useEffect, useState } from "react";
 
 import * as styles from "./JoinPage.module.scss";
 
+async function copyText(text: string): Promise<void> {
+  // Absent on an insecure origin, which is how phones reach this page.
+  if (navigator.clipboard) return navigator.clipboard.writeText(text);
+
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.readOnly = true;
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+  const copied = document.execCommand("copy");
+  textarea.remove();
+  if (!copied) throw new Error("The browser refused to copy");
+}
+
 // Hand the app to someone else's phone: show a QR of *this* phone's own
 // address so they can scan it off the screen.
 //
@@ -44,11 +60,9 @@ export default function JoinPage() {
       <button
         className={styles.copyButton}
         onClick={() => {
-          navigator.clipboard
-            .writeText(joinUrl)
+          copyText(joinUrl)
             .then(() => setCopied(true))
-            // Clipboard access can be denied (or absent on an insecure
-            // origin, which this is); the address is on screen either way.
+            // Copying can be denied; the address is on screen either way.
             .catch(() => setCopied(false));
         }}
       >

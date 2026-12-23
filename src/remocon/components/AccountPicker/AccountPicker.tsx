@@ -126,6 +126,8 @@ const AccountPicker = ({
     null,
   );
 
+  const [error, setError] = useState<string | null>(null);
+
   const [commitClaim, claimInFlight] =
     useMutation<AccountPickerClaimPersonMutation>(claimPersonMutation);
   const [commitCreate, createInFlight] =
@@ -143,9 +145,21 @@ const AccountPicker = ({
     (config.adminNicks.includes(identity.nickname) ||
       config.adminDeviceIds.includes(identity.deviceId));
 
+  // Shown under the grid or the form. Without it a tap that didn't go through,
+  // because the network dropped or another phone just removed that account,
+  // looks like a tap that didn't register.
+  const showError = (message: string) => (e: Error) => {
+    console.error(e);
+    setError(message);
+  };
+
   const claim = (person: PersonSummary) => {
     if (claimInFlight) return;
+    setError(null);
     commitClaim({
+      onError: showError(
+        `Couldn't switch to ${person.displayName}. Try again?`,
+      ),
       variables: { personId: person.personId, deviceId },
       onCompleted: (response) => {
         adoptPerson(response.claimPerson);
@@ -157,7 +171,9 @@ const AccountPicker = ({
   const create = () => {
     const trimmed = displayName.trim();
     if (!trimmed || createInFlight) return;
+    setError(null);
     commitCreate({
+      onError: showError("Couldn't create the account. Try again?"),
       variables: {
         input: {
           displayName: trimmed,
@@ -176,7 +192,9 @@ const AccountPicker = ({
   const confirmDelete = () => {
     if (!pendingDelete) return;
     const deletedPersonId = pendingDelete.personId;
+    setError(null);
     commitDelete({
+      onError: showError(`Couldn't remove ${pendingDelete.displayName}.`),
       variables: { personId: deletedPersonId },
       onCompleted: () => {
         setPendingDelete(null);
@@ -218,6 +236,16 @@ const AccountPicker = ({
             Start singing
           </Button>
         </form>
+        {error && <p role="alert">{error}</p>}
+        <button
+          className={styles.showAll}
+          onClick={() => {
+            setCreating(false);
+            setError(null);
+          }}
+        >
+          Back
+        </button>
         <p className={styles.label}>Avatar</p>
         <PmdPortraitPicker
           selectedUrl={profilePictureUrl}
@@ -286,6 +314,7 @@ const AccountPicker = ({
           </div>
         ))}
       </div>
+      {error && <p role="alert">{error}</p>}
       {pendingDelete && (
         <div className={styles.confirmRow}>
           <span>Remove {pendingDelete.displayName}?</span>

@@ -25,7 +25,11 @@ function KaraokeChannelSearchPage() {
         placeholder="Start typing..."
         onChange={(e) => {
           setQuery(e.target.value === "" ? null : e.target.value);
-          history.replaceState({}, "", `#/search/karaoke/${e.target.value}`);
+          history.replaceState(
+            {},
+            "",
+            `#/search/karaoke/${encodeURIComponent(e.target.value)}`,
+          );
         }}
         defaultValue={params.query}
       />
