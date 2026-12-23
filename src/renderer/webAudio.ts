@@ -104,4 +104,10 @@ export default class KarafriendsAudio {
   guideMelodySynthSink(): AudioNode {
     return this.guideMelodySynthGainNode;
   }
+
+  // Entry point for the vocal warm-up's tones: the same chain, minus the guide
+  // melody knob, so they play at full level wherever the room left it.
+  warmupSynthSink(): AudioNode {
+    return this.gainNode;
+  }
 }

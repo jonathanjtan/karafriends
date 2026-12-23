@@ -139,8 +139,10 @@ export function presetById(id: string): TuningPreset {
 export function buildTuningExercise(
   options: TuningExerciseOptions = {},
 ): TuningExercise {
-  const centreMidi = Math.round(
-    options.centreMidi ?? presetById(DEFAULT_PRESET_ID).centreMidi,
+  // Clamped like the other two. The walk below is linear in it, so a huge value
+  // from a hand-written request would hang the main process.
+  const centreMidi = clampToVocalRange(
+    Math.round(options.centreMidi ?? presetById(DEFAULT_PRESET_ID).centreMidi),
   );
   const floorMidi = clampToVocalRange(options.floorMidi ?? VOCAL_FLOOR_MIDI);
   const ceilingMidi = clampToVocalRange(

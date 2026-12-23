@@ -2934,6 +2934,8 @@ export function downloadNicoVideo(
 // Cached per duration in the temp dir like everything else, and served through
 // the karafriends:// protocol. Encoding 60s of static black at 10fps takes well
 // under a second, and the same exercise length reuses the file thereafter.
+const tuningVideosInFlight = new Map<string, Promise<string>>();
+
 export function ensureTuningVideo(durationSecs: number): Promise<string> {
   // Whole tenths, so two exercises of near-identical length share a file rather
   // than each encoding their own.
@@ -2945,6 +2947,11 @@ export function ensureTuningVideo(durationSecs: number): Promise<string> {
     return Promise.resolve(filename);
   }
 
+  // Two people queueing the same warm-up at once share the encode. Two of them
+  // would write to the same partial file.
+  const inFlight = tuningVideosInFlight.get(filename);
+  if (inFlight) return inFlight;
+
   const logFilename = `${TEMP_FOLDER}/tuning-${rounded}.log`;
   // Written to a temp name and renamed on success, so a killed encode can't
   // leave a truncated file that every later run treats as a cache hit.
@@ -2954,7 +2961,7 @@ export function ensureTuningVideo(durationSecs: number): Promise<string> {
   // output format".
   const tempPath = `${TEMP_FOLDER}/tuning-${rounded}.partial.mp4`;
 
-  return new Promise((resolve, reject) => {
+  const encode = new Promise<string>((resolve, reject) => {
     makeJoysoundFFmpegCall(
       `tuning-${rounded}`,
       [
@@ -2986,12 +2993,19 @@ export function ensureTuningVideo(durationSecs: number): Promise<string> {
       logFilename,
       null,
       (code, signal) => {
-        if (code === 0 && fs.existsSync(tempPath)) {
-          fs.renameSync(tempPath, outputPath);
-          resolve(filename);
+        // This runs from a child process event, where a throw is an uncaught
+        // exception and exits the app.
+        try {
+          if (code === 0 && fs.existsSync(tempPath)) {
+            fs.renameSync(tempPath, outputPath);
+            resolve(filename);
+            return;
+          }
+          fs.rmSync(tempPath, { force: true });
+        } catch (e) {
+          reject(e);
           return;
         }
-        if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath);
         reject(
           new Error(
             `ffmpeg failed generating the warm-up video: code=${code}, signal=${signal}, log=${logFilename}`,
@@ -3000,5 +3014,7 @@ export function ensureTuningVideo(durationSecs: number): Promise<string> {
       },
       null,
     );
-  });
+  }).finally(() => tuningVideosInFlight.delete(filename));
+  tuningVideosInFlight.set(filename, encode);
+  return encode;
 }
