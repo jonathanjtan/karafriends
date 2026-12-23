@@ -2028,15 +2028,12 @@ function releaseJoysoundAnnotationOverride(): void {
 
   db.joysoundAnnotationOverride = null;
 
-  if (
-    db.joysoundTopAnnotation !== held.appliedTop ||
-    db.joysoundBottomAnnotation !== held.appliedBottom
-  ) {
-    return;
+  if (db.joysoundTopAnnotation === held.appliedTop) {
+    db.joysoundTopAnnotation = held.restoreTop;
   }
-
-  db.joysoundTopAnnotation = held.restoreTop;
-  db.joysoundBottomAnnotation = held.restoreBottom;
+  if (db.joysoundBottomAnnotation === held.appliedBottom) {
+    db.joysoundBottomAnnotation = held.restoreBottom;
+  }
   publishJoysoundAnnotations();
 }
 
@@ -2126,6 +2123,12 @@ function defaultHostname(): string {
 }
 
 function currentHostname(): string {
+  // A picked address stops counting on a network where this machine doesn't
+  // have it, or the QR code would send phones to the last venue's.
+  const pickedIpv4 = db.hostname?.match(/^\d{1,3}(\.\d{1,3}){3}(?=:|$)/)?.[0];
+  if (pickedIpv4 && !ipAddresses().includes(pickedIpv4)) {
+    return defaultHostname();
+  }
   return db.hostname ?? defaultHostname();
 }
 
@@ -2295,14 +2298,13 @@ function loadDb(): NotARealDb {
   // setting nobody chose, with no song left to end and release it.
   const heldAnnotations = loaded.joysoundAnnotationOverride;
   if (heldAnnotations) {
-    if (
-      loaded.joysoundTopAnnotation === heldAnnotations.appliedTop &&
-      loaded.joysoundBottomAnnotation === heldAnnotations.appliedBottom
-    ) {
+    if (loaded.joysoundTopAnnotation === heldAnnotations.appliedTop) {
       loaded.joysoundTopAnnotation = asTelopAnnotation(
         heldAnnotations.restoreTop,
         DEFAULT_TELOP_ANNOTATIONS.top,
       );
+    }
+    if (loaded.joysoundBottomAnnotation === heldAnnotations.appliedBottom) {
       loaded.joysoundBottomAnnotation = asTelopAnnotation(
         heldAnnotations.restoreBottom,
         DEFAULT_TELOP_ANNOTATIONS.bottom,
@@ -2759,7 +2761,13 @@ const resolvers = {
   },
   JoysoundQueueItem: {
     async scoringData(parent: JoysoundQueueItem) {
-      const scoringData = await getJoysoundScoringData(parent.songId);
+      // Waits for the extraction if it's still running, but not forever: the
+      // player can't skip past a pop that never answers.
+      const scoringData = await withTimeout(
+        getJoysoundScoringData(parent.songId),
+        POP_TIMEOUT_MS,
+        null,
+      );
       // Same idea as the DAM path above, and free here too: the melody is
       // already extracted and cached on disk by the time a song pops. Null is
       // routine: a song whose guide-melody channel yielded nothing.
@@ -3739,28 +3747,33 @@ const resolvers = {
       args: { first: number | null; after: string | null },
     ): Connection<SongHistoryItem, string> => {
       const firstInt = args.first || 0;
-      const afterInt = args.after ? parseInt(args.after, 10) : 0;
+      // A cursor names the row it came from rather than its position. Songs
+      // are added at the front, so one starting between two page loads moves
+      // every position, and "More" would repeat the last row. A cursor that
+      // matches nothing starts over from the top.
+      const start = args.after
+        ? db.songHistory.findIndex((item) => historyKey(item) === args.after) +
+          1
+        : 0;
 
-      // `first` is a count, not an end index: slice(afterInt, firstInt) made
+      // `first` is a count, not an end index: slice(start, firstInt) made
       // every page after the first empty (page 2 is slice(30, 30)), so the
       // remocon's "More" fetched nothing and then hid itself, capping the
       // visible history at 30 no matter how much of it we'd kept.
       const edges = db.songHistory
-        .slice(afterInt, afterInt + firstInt)
-        .map((songHistoryItem, i) => ({
+        .slice(start, start + firstInt)
+        .map((songHistoryItem) => ({
           node: songHistoryItem,
-          // Cursors are "resume from here", so the next page's `after` is
-          // one past this row.
-          cursor: (afterInt + i + 1).toString(),
+          cursor: historyKey(songHistoryItem),
         }));
 
       return {
         edges,
         pageInfo: {
-          hasPreviousPage: afterInt > 0,
-          hasNextPage: afterInt + edges.length < db.songHistory.length,
-          startCursor: (afterInt + 1).toString(),
-          endCursor: (afterInt + edges.length).toString(),
+          hasPreviousPage: start > 0,
+          hasNextPage: start + edges.length < db.songHistory.length,
+          startCursor: edges[0]?.cursor ?? "",
+          endCursor: edges[edges.length - 1]?.cursor ?? "",
         },
       };
     },
@@ -4428,15 +4441,12 @@ const resolvers = {
         db.historyRecordingEnabled &&
         db.currentSong.__typename !== "TuningQueueItem"
       ) {
-        const prevSong: QueueItem | null = db.songHistory[0]?.song || null;
-
-        if (
-          !prevSong ||
-          db.currentSong.__typename !== prevSong.__typename ||
-          db.currentSong.songId !== prevSong.songId ||
-          db.currentSong.timestamp !== prevSong.timestamp
-        ) {
-          db.songHistory.unshift({ song: db.currentSong });
+        // A song that was playing when the app went down is played again, and
+        // may not be the newest entry: loadDb sorts by when songs were queued.
+        const entry: SongHistoryItem = { song: db.currentSong };
+        const key = historyKey(entry);
+        if (!db.songHistory.some((item) => historyKey(item) === key)) {
+          db.songHistory.unshift(entry);
         }
       }
 
@@ -4664,11 +4674,6 @@ const resolvers = {
       saveDb();
       return true;
     },
-    // Rebuilds one song's guide melody without downloading a video or touching
-    // the queue. The melody cache used to live only in the temp dir, which
-    // macOS sweeps by age, and losing it strands every recorded performance in
-    // probe-logs/: a sung take can't be scored without the melody it was sung
-    // against. This is how a lost cache is rebuilt from a list of songIds.
     recordScore: (
       _: any,
       args: {
@@ -4724,6 +4729,11 @@ const resolvers = {
       persistVocalRange({ ...args.input, timestamp: Date.now() });
       return true;
     },
+    // Rebuilds one song's guide melody without downloading a video or touching
+    // the queue. The melody cache used to live only in the temp dir, which
+    // macOS sweeps by age, and losing it strands every recorded performance in
+    // probe-logs/: a sung take can't be scored without the melody it was sung
+    // against. This is how a lost cache is rebuilt from a list of songIds.
     backfillGuideMelody: async (
       _: any,
       args: { songId: string },

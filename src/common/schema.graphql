@@ -171,11 +171,6 @@ type Query {
   joysoundTopAnnotation: LyricsAnnotation!
   joysoundBottomAnnotation: LyricsAnnotation!
   songHistory(first: Int, after: String): SongHistoryConnection!
-  # How many times this singer has already sung this song, counted over
-  # songHistory and including the play in progress. Zero only when history
-  # recording is off, so callers should read 0 and 1 the same way ("first
-  # time"). Matched on personId when both sides have one, otherwise nickname,
-  # since entries from before the singer registry carry no personId.
   # This singer's stored scores for one song, newest formula only. A record
   # from an older formula was produced on a different scale and would make a
   # personal best nobody can beat. Empty until a take has been scored and
@@ -186,6 +181,11 @@ type Query {
     nickname: String!
     personId: String
   ): ScoreHistory!
+  # How many times this singer has already sung this song, counted over
+  # songHistory and including the play in progress. Zero only when history
+  # recording is off, so callers should read 0 and 1 the same way ("first
+  # time"). Matched on personId when both sides have one, otherwise nickname,
+  # since entries from before the singer registry carry no personId.
   songPlayCount(
     songType: String!
     songId: String!
@@ -195,10 +195,6 @@ type Query {
   # This singer's most recent measured range, or null if they haven't done the
   # warm-up. Matched on personId when both sides have one, otherwise nickname.
   vocalRange(nickname: String!, personId: String): VocalRangeRecord
-  # Where a song sits. `allowFetch: false` (the default) answers only from the
-  # local cache and never touches the network. That is the mode list surfaces
-  # use, where an 8s extraction per row is out of the question. A song detail
-  # page, opening one song the user actually tapped, may pass true.
   # How a batch of songs sits for one singer, answered **from the local cache
   # only**. This is the list-surface counterpart of songVocalRange, and it
   # never fetches or extracts anything. Songs with no cached range are simply
@@ -211,10 +207,6 @@ type Query {
     nickname: String!
     personId: String
   ): [SongFitEntry!]!
-  # Passing nickname/personId also computes `fit` for that singer. The fit is
-  # decided here rather than on the phone because it needs the song's
-  # duration-weighted pitch distribution, which is far more data than the
-  # answer is worth shipping.
   # The song's full lyrics, one entry per displayed line, read out of a
   # JOYSOUND telop blob. Both catalogs cap their song-page preview at one
   # line: DAM's GetMusicDetailInfoApi returns a single truncated firstLine and
@@ -229,6 +221,15 @@ type Query {
   # a cache miss it costs the same getFME call that queueing the song makes,
   # so a song page asks for it only when someone opts in.
   songLyrics(source: SongSource!, songId: String!): SongLyricsResult!
+  # Where a song sits. `allowFetch: false` (the default) answers only from the
+  # local cache and never touches the network. That is the mode list surfaces
+  # use, where an 8s extraction per row is out of the question. A song detail
+  # page, opening one song the user actually tapped, may pass true.
+  #
+  # Passing nickname/personId also computes `fit` for that singer. The fit is
+  # decided here rather than on the phone because it needs the song's
+  # duration-weighted pitch distribution, which is far more data than the
+  # answer is worth shipping.
   songVocalRange(
     source: SongSource!
     songId: String!
