@@ -240,7 +240,7 @@ export class JoysoundAPI extends RESTDataSource {
     });
   }
 
-  async getMovieUrls(id: string) {
+  async getMovieUrls(id: string, retryOptions?: RetryOptions) {
     return promiseRetry((retryFn, retryCount: number) => {
       console.log(`contentsInfo for songId: ${id}, retry no. ${retryCount}`);
 
@@ -248,7 +248,7 @@ export class JoysoundAPI extends RESTDataSource {
         songNumber: id,
         serviceType: "003000761",
       }).catch(retryFn);
-    });
+    }, retryOptions);
   }
 
   getSongDetail(id: string): Promise<JoysoundSongDetail> {
@@ -328,8 +328,8 @@ export class JoysoundAPI extends RESTDataSource {
     });
   }
 
-  // The default is promise-retry's 10 retries over ~17 minutes, which suits a
-  // download nobody is watching. Callers answering a request pass tighter ones.
+  // The default is promise-retry's 10 retries over ~17 minutes, which only
+  // suits work nobody is waiting on. Everything else passes tighter ones.
   async getSongRawData(id: string, retryOptions?: RetryOptions) {
     return promiseRetry((retryFn, retryCount: number) => {
       console.log(`getFME for songId: ${id}, retry no. ${retryCount}`);

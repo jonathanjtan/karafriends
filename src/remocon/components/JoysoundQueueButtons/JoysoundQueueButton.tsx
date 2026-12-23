@@ -3,6 +3,7 @@ import { fetchQuery, graphql, useMutation } from "react-relay";
 import { Subscription } from "relay-runtime";
 import { invariant } from "ts-invariant";
 
+import { downloadProgressText } from "../../../common/downloadProgress";
 import environment, { recordId } from "../../../common/graphqlEnvironment";
 import { TelopAnnotations } from "../../../common/telopLayout";
 import Button from "../Button";
@@ -119,21 +120,9 @@ const JoysoundQueueButton = ({
             next: (
               data: JoysoundQueueButtonGetVideoDownloadProgressQuery["response"],
             ) => {
-              // The server keeps the download-queue entry alive until the
-              // song actually lands in the queue, so -1 (no entry) means
-              // done, and 100% means the raw download finished but the
-              // intro-sync + compositing steps are still running.
-              if (data.videoDownloadProgress.progress === -1.0) {
-                setText("Finished Downloading");
-              } else if (data.videoDownloadProgress.progress === 1.0) {
-                setText("Processing video");
-              } else {
-                setText(
-                  `Downloading ${(
-                    data.videoDownloadProgress.progress * 100
-                  ).toFixed(1)}%`,
-                );
-              }
+              setText(
+                downloadProgressText(data.videoDownloadProgress.progress),
+              );
             },
           });
       }, 1000);

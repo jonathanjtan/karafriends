@@ -26,7 +26,7 @@ which breaks the song-name filter and hides the JP exclusion keywords.
 ## Keep the per-song request count at one extraction
 
 The MV fetch uses `-f bv+ba/b` so the downloaded file carries its own audio,
-which `computeYoutubeIntroOffsetMs` reads off disk. It used to be `-f bv`
+which `computeYoutubeIntroSync` reads off disk. It used to be `-f bv`
 (video-only) plus a _second_ `-f ba` extraction just for intro-sync: two full
 extractions per song, four on a failing song once both retried, causing 429s.
 Because the MV file now has an audio track, the composite
@@ -37,7 +37,7 @@ only picks the ogg by luck of channel count (3.0 vs stereo). Retries back off
 
 When downloads actually fail, see the `karaoke-service-troubleshooting` skill.
 
-## Video ↔ karaoke sync (`computeYoutubeIntroOffsetMs`)
+## Video ↔ karaoke sync (`computeYoutubeIntroSync`)
 
 Three stages.
 

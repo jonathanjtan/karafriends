@@ -22,6 +22,7 @@ import usePlaybackState from "../common/hooks/usePlaybackState";
 import useQueue from "../common/hooks/useQueue";
 import useQueueIntermissionEnabled from "../common/hooks/useQueueIntermissionEnabled";
 import { KuroshiroSingleton } from "../common/joysoundParser";
+import { joysoundVideoFilename } from "../common/joysoundVideo";
 import { isScoreable, ScoreAccumulator } from "../common/scoring";
 import {
   findInstrumentalBreaks,
@@ -115,6 +116,7 @@ const popSongMutation = graphql`
         name
         artistName
         youtubeVideoId
+        youtubeVideoSyncEnabled
         scoringData
         userIdentity {
           nickname
@@ -961,11 +963,11 @@ function Player(props: {
 
               props.audio.gain(NON_DAM_GAIN);
 
-              const filenameSuffix = popSong.youtubeVideoId
-                ? popSong.youtubeVideoId
-                : "default";
-
-              videoRef.current.src = `karafriends://local/joysound-${popSong.songId}-${filenameSuffix}.mp4`;
+              videoRef.current.src = `karafriends://local/${joysoundVideoFilename(
+                popSong.songId,
+                popSong.youtubeVideoId,
+                popSong.youtubeVideoSyncEnabled,
+              )}`;
 
               navigator.mediaSession.metadata = new MediaMetadata({
                 title: popSong.name,

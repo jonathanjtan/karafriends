@@ -3,6 +3,7 @@ import { fetchQuery, graphql, useMutation } from "react-relay";
 import { Subscription } from "relay-runtime";
 import { invariant } from "ts-invariant";
 
+import { downloadProgressText } from "../../../common/downloadProgress";
 import environment from "../../../common/graphqlEnvironment";
 import Button from "../Button";
 import * as buttonStyles from "../Button/Button.module.scss";
@@ -117,19 +118,9 @@ const YouTubeQueueButtonForVideo = ({
             next: (
               data: YouTubeQueueButtonGetVideoDownloadProgressQuery["response"],
             ) => {
-              if (
-                data.videoDownloadProgress.progress === 1.0 ||
-                (text !== "Downloading" &&
-                  data.videoDownloadProgress.progress === -1.0)
-              ) {
-                setText("Finished Downloading");
-              } else {
-                setText(
-                  `Downloading ${(
-                    data.videoDownloadProgress.progress * 100
-                  ).toFixed(1)}%`,
-                );
-              }
+              setText(
+                downloadProgressText(data.videoDownloadProgress.progress),
+              );
             },
           });
       }, 1000);

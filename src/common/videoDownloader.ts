@@ -1,4 +1,4 @@
-import { spawn } from "child_process";
+import { ChildProcess, spawn } from "child_process";
 import { app } from "electron"; // tslint:disable-line:no-implicit-dependencies
 import fs from "fs";
 import path from "path";
@@ -20,13 +20,16 @@ import {
   getJoysoundScoringData,
 } from "../main/joysoundMelody";
 
+import { DOWNLOAD_FAILED, DOWNLOAD_NOT_RUNNING } from "./downloadProgress";
 import { GuideMelodyNote, parseScoringData } from "./guideMelody";
 
 import { decodeJoysoundBase64Field, getSongDuration } from "./joysoundParser";
+import { joysoundVideoFilename } from "./joysoundVideo";
 import { writeFileAtomic } from "./persistedFile";
 
 export const TEMP_FOLDER: string = `${app.getPath("temp")}/karafriends_tmp`;
-const captionCodeRe: RegExp = new RegExp(/^[a-z]{2}$/);
+// YouTube's caption codes are not all two letters: "en-US", "zh-Hant", "fil".
+const captionCodeRe: RegExp = new RegExp(/^[a-zA-Z]{2,3}(-\w+)*$/);
 
 export const extraResourcesPath: string =
   process.env.NODE_ENV === "development"
@@ -137,19 +140,38 @@ function isYoutubeRateLimited(log: string): boolean {
   );
 }
 
-function deleteTempFiles(prefix: string): void {
-  for (const filename of fs.readdirSync(TEMP_FOLDER)) {
-    if (!filename) {
-      continue;
-    }
+// For cleaning up where a throw would do more harm than a leftover file: it
+// would fail the queue mutation, or exit the app from a child process event.
+// Windows refuses to delete a file that another process still has open.
+function removeTempFile(filename: string): void {
+  try {
+    fs.rmSync(filename, { force: true });
+  } catch (e) {
+    console.error(`Failed removing ${filename}`, e);
+  }
+}
 
-    if (filename.includes(prefix)) {
+// Deletes what an interrupted download of `basename` left behind. The dot
+// keeps song 1234 from matching song 12345's files, or its own other videos.
+function deleteTempFiles(basename: string): void {
+  for (const filename of fs.readdirSync(TEMP_FOLDER)) {
+    if (filename.startsWith(`${basename}.`)) {
       // readdirSync returns basenames, and unlinking those directly would
-      // resolve against cwd and throw ENOENT (failing the whole queue
-      // mutation) instead of clearing the stale temp files.
-      fs.unlinkSync(`${TEMP_FOLDER}/${filename}`);
+      // resolve against cwd instead of clearing the stale temp files.
+      removeTempFile(`${TEMP_FOLDER}/${filename}`);
     }
   }
+}
+
+// Sends a child's stdout and stderr to one log file. Piping both the plain way
+// ends the log when the first of them ends, and whatever the other still has
+// is then a write after end. That, like a full disk, is an "error" event on the
+// log, which exits the app unless something listens for it.
+function pipeToLog(child: ChildProcess, logStream: fs.WriteStream): void {
+  logStream.on("error", (e) => console.error("Failed writing a log file", e));
+  child.stdout?.pipe(logStream, { end: false });
+  child.stderr?.pipe(logStream, { end: false });
+  child.on("close", () => logStream.end());
 }
 
 function handleFFmpegDownloadLog(
@@ -201,24 +223,50 @@ function isVideoCurrentlyDownloading(
   return Boolean(prevDownloadQueueItem);
 }
 
+// Downloads that failed, by downloadKey. A finished download and a failed one
+// both leave no entry in the download queue, so without this the phone tells
+// whoever asked for the song that it was added. Asking for the same download
+// again clears it.
+const failedDownloads = new Set<string>();
+
+// JOYSOUND songs whose YouTube video failed, so that they are downloading with
+// the default video instead. The phone still asks after the video it picked.
+const defaultVideoFallbacks = new Set<string>();
+
+function downloadKey(
+  downloadType: number,
+  songId: string,
+  suffix: string | null,
+): string {
+  return `${downloadType}:${songId}:${suffix ?? ""}`;
+}
+
 export function getVideoDownloadProgress(
   downloadQueue: DownloadQueueItem[],
   downloadType: number,
   songId: string,
   suffix: string | null = null,
 ): number {
+  // The song page sends "" for no video.
+  const wantedSuffix = suffix || null;
   const downloadQueueItem = downloadQueue.find(
     (item) =>
       item.downloadType === downloadType &&
       item.songId === songId &&
-      item.suffix === suffix,
+      item.suffix === wantedSuffix,
   );
 
   if (downloadQueueItem) {
     return downloadQueueItem.progress;
   }
 
-  return -1.0;
+  const key = downloadKey(downloadType, songId, wantedSuffix);
+  if (failedDownloads.has(key)) return DOWNLOAD_FAILED;
+  if (defaultVideoFallbacks.has(key)) {
+    return getVideoDownloadProgress(downloadQueue, downloadType, songId);
+  }
+
+  return DOWNLOAD_NOT_RUNNING;
 }
 
 function removeVideoDownloadFromQueue(
@@ -338,9 +386,23 @@ export function downloadDamVideo(
   invariant(ffmpeg.stdout);
   invariant(ffmpeg.stderr);
   ffmpeg.stdout.pipe(process.stdout);
-  ffmpeg.stdout.pipe(ffmpegLogStream);
   ffmpeg.stderr.pipe(process.stderr);
-  ffmpeg.stderr.pipe(ffmpegLogStream);
+  pipeToLog(ffmpeg, ffmpegLogStream);
+
+  // ffmpeg gives up on a segment it can't fetch, carries on with the next one
+  // and still exits 0, so a CDN that starts refusing partway through leaves a
+  // file that stops mid-song. A request that works on a retry logs neither of
+  // these.
+  let missingSegments = false;
+  let logTail = "";
+  ffmpeg.stderr.on("data", (data) => {
+    logTail += data.toString();
+    missingSegments ||=
+      logTail.includes("Failed to open segment") ||
+      logTail.includes("Stream ends prematurely");
+    // Enough to catch a message split across two chunks.
+    logTail = logTail.slice(-100);
+  });
 
   ffmpeg.on("exit", (code, signal) => {
     damDownloadsInFlight.delete(filename);
@@ -350,11 +412,12 @@ export function downloadDamVideo(
     // whole app: the GraphQL server, the queue and the renderer, over one
     // failed predownload of one song.
     try {
-      if (code === 0) {
+      if (code === 0 && !missingSegments) {
         fs.renameSync(tempFilename, filename);
       } else {
+        // With no local file, Player streams the song instead.
         console.error(
-          `Error downloading DAM video with ID ${songId}: code=${code}, signal=${signal}, log=${ffmpegLogFilename}`,
+          `Error downloading DAM video with ID ${songId}: code=${code}, signal=${signal}, missingSegments=${missingSegments}, log=${ffmpegLogFilename}`,
         );
         if (fs.existsSync(tempFilename)) {
           fs.unlinkSync(tempFilename);
@@ -395,9 +458,8 @@ function makeJoysoundFFmpegCall(
   invariant(ffmpeg.stderr);
 
   ffmpeg.stdout.pipe(process.stdout);
-  ffmpeg.stdout.pipe(ffmpegLogStream);
   ffmpeg.stderr.pipe(process.stderr);
-  ffmpeg.stderr.pipe(ffmpegLogStream);
+  pipeToLog(ffmpeg, ffmpegLogStream);
 
   if (onStderrData) {
     ffmpeg.stderr.on("data", onStderrData);
@@ -547,9 +609,8 @@ function downloadJoysoundYoutubeVideoPromise(
     invariant(ytdlp.stderr);
 
     ytdlp.stdout.pipe(process.stdout);
-    ytdlp.stdout.pipe(ytdlpLogStream);
     ytdlp.stderr.pipe(process.stderr);
-    ytdlp.stderr.pipe(ytdlpLogStream);
+    pipeToLog(ytdlp, ytdlpLogStream);
 
     ytdlp.stdout.on("data", (data) => {
       logText += data.toString();
@@ -1993,6 +2054,7 @@ function composeJoysoundVideoPromise(
             "faststart",
             "-f",
             "mp4",
+            "-y",
             videoFilename,
           ]
         : [
@@ -2010,6 +2072,7 @@ function composeJoysoundVideoPromise(
             "faststart",
             "-f",
             "mp4",
+            "-y",
             videoFilename,
           ];
 
@@ -2275,6 +2338,11 @@ function padJoysoundVideoPromise(
     });
 }
 
+// About 25 seconds of retries. While these run the song takes up one of its
+// singer's queue slots and pressing the button again does nothing, so with
+// JOYSOUND down the default of ~17 minutes is no use to anyone.
+const JOYSOUND_RETRY_OPTIONS = { retries: 5, maxTimeout: 10000 };
+
 export function downloadJoysoundData(
   downloadQueue: DownloadQueueItem[],
   userIdentity: UserIdentity,
@@ -2291,39 +2359,38 @@ export function downloadJoysoundData(
   }
 
   const songId = queueItem.songId;
+  // The song page sends "" for no video.
+  const youtubeVideoId = queueItem.youtubeVideoId || null;
 
   // Older queue items (and older remocon clients) don't carry the flag;
   // treat anything but an explicit false as enabled.
   const syncEnabled = queueItem.youtubeVideoSyncEnabled !== false;
 
-  // The sync flag changes what ends up in the composited file, so an
-  // unsynced composite must not be served from (or poison) the synced cache
-  // entry, and vice versa.
-  const videoFilenameSuffix = queueItem.youtubeVideoId
-    ? `${queueItem.youtubeVideoId}${syncEnabled ? "" : "-nosync"}`
-    : "default";
-
-  const filenamePrefix = `joysound-${songId}`;
-  const writeBasePath = `${TEMP_FOLDER}/${filenamePrefix}`;
+  const writeBasePath = `${TEMP_FOLDER}/joysound-${songId}`;
 
   const telopFilename = `${writeBasePath}.joy_02`;
-  const videoFilename = `${writeBasePath}-${videoFilenameSuffix}.mp4`;
+  const videoFilename = `${TEMP_FOLDER}/${joysoundVideoFilename(songId, youtubeVideoId, syncEnabled)}`;
   const ffmpegLogFilename = `${writeBasePath}.log`;
 
   const tempFilename = `${videoFilename}.tmp`;
+  // The composite is built under this name and renamed when it is finished.
+  // A file at videoFilename counts as done from then on, so a failed compose or
+  // a quit partway through must not leave one there.
+  const workFilename = `${tempFilename}.composed.mp4`;
+
+  const progressKey = downloadKey(0, songId, youtubeVideoId);
+  failedDownloads.delete(progressKey);
+  defaultVideoFallbacks.delete(progressKey);
 
   // A pipeline for this exact song+video is already in flight (its
   // download-queue entry lives until the song is pushed to the queue). It
-  // will land the song itself, so a repeat press is a no-op. This must be
-  // checked before the composite-cache check below: during the late pipeline
-  // stages (compose/pad) the composite file already exists on disk in a
-  // half-written state, and serving it would push the song twice.
+  // will land the song itself, so a repeat press is a no-op.
   if (
     downloadQueue.some(
       (item) =>
         item.downloadType === 0 &&
         item.songId === songId &&
-        item.suffix === queueItem.youtubeVideoId,
+        item.suffix === youtubeVideoId,
     )
   ) {
     console.error(`${videoFilename} was already queued, not redownloading`);
@@ -2361,7 +2428,7 @@ export function downloadJoysoundData(
   if (fs.existsSync(tempFilename)) {
     console.error(`${tempFilename} exists but was not in the download queue.`);
 
-    deleteTempFiles(filenamePrefix);
+    deleteTempFiles(path.basename(videoFilename, ".mp4"));
   }
 
   fs.closeSync(fs.openSync(tempFilename, "w"));
@@ -2370,13 +2437,16 @@ export function downloadJoysoundData(
     downloadType: 0,
     userIdentity,
     songId,
-    suffix: queueItem.youtubeVideoId,
+    suffix: youtubeVideoId,
     progress: 0.0,
   };
 
   downloadQueue.push(downloadQueueItem);
 
-  const songDataPromise = joysoundApi.getSongRawData(songId);
+  const songDataPromise = joysoundApi.getSongRawData(
+    songId,
+    JOYSOUND_RETRY_OPTIONS,
+  );
 
   let videoDataPromise;
 
@@ -2402,6 +2472,10 @@ export function downloadJoysoundData(
         throw e;
       }
 
+      // The song's own data couldn't be fetched, so this attempt was already
+      // given up on while the video was still downloading.
+      if (!downloadQueue.includes(downloadQueueItem)) throw e;
+
       console.error(
         `Joysound YouTube video download failed for ${queueItem.youtubeVideoId}, retrying once after ${YOUTUBE_RETRY_BACKOFF_MS}ms: ${e}`,
       );
@@ -2419,18 +2493,20 @@ export function downloadJoysoundData(
       );
     });
   } else {
-    videoDataPromise = joysoundApi.getMovieUrls(songId).then((data) => {
-      const videoUrl = data.movie.mov1;
+    videoDataPromise = joysoundApi
+      .getMovieUrls(songId, JOYSOUND_RETRY_OPTIONS)
+      .then((data) => {
+        const videoUrl = data.movie.mov1;
 
-      return downloadJoysoundVideoPromise(
-        songId,
-        videoUrl,
-        downloadQueue,
-        downloadQueueItem,
-        tempFilename,
-        ffmpegLogFilename,
-      );
-    });
+        return downloadJoysoundVideoPromise(
+          songId,
+          videoUrl,
+          downloadQueue,
+          downloadQueueItem,
+          tempFilename,
+          ffmpegLogFilename,
+        );
+      });
   }
 
   // Video-vs-karaoke sync measurement (head offset + tempo stretch); null
@@ -2493,7 +2569,7 @@ export function downloadJoysoundData(
           telopBuffer,
           oggBuffer,
           tempFilename,
-          videoFilename,
+          workFilename,
           ffmpegLogFilename,
           measuredIntroSync === null ? null : measuredIntroSync.offsetMs,
         ),
@@ -2515,7 +2591,7 @@ export function downloadJoysoundData(
         // measured amount so its music lands with the karaoke's.
         return padJoysoundVideoPromise(
           data,
-          videoFilename,
+          workFilename,
           ffmpegLogFilename,
           -measuredIntroSync.offsetMs,
         );
@@ -2528,6 +2604,8 @@ export function downloadJoysoundData(
       // seconds late, desyncing songs whose heads were already aligned.
     })
     .then(() => {
+      fs.renameSync(workFilename, videoFilename);
+
       // The download-queue entry lives until the song actually lands in the
       // queue: it's what hasMaxSongsInQueue and the in-flight guard at the
       // top of this function consult, and removing it when the raw download
@@ -2545,9 +2623,8 @@ export function downloadJoysoundData(
 
       removeVideoDownloadFromQueue(downloadQueue, downloadQueueItem);
 
-      if (fs.existsSync(tempFilename)) {
-        fs.unlinkSync(tempFilename);
-      }
+      removeTempFile(tempFilename);
+      removeTempFile(workFilename);
 
       // A custom YouTube background video is a nice-to-have. If fetching
       // or compositing it fails for any reason, don't leave the queue
@@ -2557,6 +2634,7 @@ export function downloadJoysoundData(
         console.info(
           `Falling back to the default Joysound video for song ${songId}`,
         );
+        defaultVideoFallbacks.add(progressKey);
 
         downloadJoysoundData(
           downloadQueue,
@@ -2566,7 +2644,18 @@ export function downloadJoysoundData(
           pushToHead,
           pushSongToQueue,
         );
+      } else {
+        failedDownloads.add(progressKey);
       }
+    })
+    // Starting the fallback can throw too, and a rejection that nothing
+    // catches exits the app.
+    .catch((error) => {
+      console.error(
+        `Failed falling back to the default video for song ${songId}`,
+        error,
+      );
+      failedDownloads.add(progressKey);
     });
 }
 
@@ -2577,10 +2666,14 @@ export function downloadYoutubeVideo(
   captionCode: string | null,
   onComplete: () => any,
 ): void {
+  const progressKey = downloadKey(1, videoId, null);
+  failedDownloads.delete(progressKey);
+
   if (captionCode !== null && !captionCodeRe.test(captionCode)) {
     console.error(
       `Error downloading Youtube Video. ${captionCode} is not a valid caption code`,
     );
+    failedDownloads.add(progressKey);
     return;
   }
 
@@ -2653,9 +2746,8 @@ export function downloadYoutubeVideo(
   invariant(ytdlp.stderr);
 
   ytdlp.stdout.pipe(process.stdout);
-  ytdlp.stdout.pipe(ytdlpLogStream);
   ytdlp.stderr.pipe(process.stderr);
-  ytdlp.stderr.pipe(ytdlpLogStream);
+  pipeToLog(ytdlp, ytdlpLogStream);
 
   ytdlp.stdout.on("data", (data) => {
     handleYoutubeDownloadLog(data.toString(), downloadQueueItem);
@@ -2670,9 +2762,8 @@ export function downloadYoutubeVideo(
       `Error spawning yt-dlp for Youtube Video with ID ${videoId}: ${err.message}`,
     );
     removeVideoDownloadFromQueue(downloadQueue, downloadQueueItem);
-    if (fs.existsSync(tempFilename)) {
-      fs.unlinkSync(tempFilename);
-    }
+    failedDownloads.add(progressKey);
+    removeTempFile(tempFilename);
   });
 
   ytdlp.on("exit", (code, signal) => {
@@ -2688,6 +2779,7 @@ export function downloadYoutubeVideo(
     }
 
     if (code !== 0) {
+      failedDownloads.add(progressKey);
       console.error(
         `Error downloading Youtube Video with ID ${videoId}: code=${code}, signal=${signal}, log=${ytdlpLogFilename}`,
       );
@@ -2714,6 +2806,9 @@ export function downloadNicoVideo(
   videoId: string,
   onComplete: () => any,
 ): void {
+  const progressKey = downloadKey(2, videoId, null);
+  failedDownloads.delete(progressKey);
+
   if (!fs.existsSync(TEMP_FOLDER)) {
     fs.mkdirSync(TEMP_FOLDER);
   }
@@ -2764,6 +2859,10 @@ export function downloadNicoVideo(
     [
       "-N",
       "4",
+      // Niconico serves video and audio separately. Without ffmpeg yt-dlp
+      // leaves them as two files, neither with this name, and still exits 0.
+      "--ffmpeg-location",
+      resourcePaths.ffmpeg,
       "-o",
       `${videoFilename}`,
       "--",
@@ -2779,9 +2878,8 @@ export function downloadNicoVideo(
   invariant(ytdlp.stderr);
 
   ytdlp.stdout.pipe(process.stdout);
-  ytdlp.stdout.pipe(ytdlpLogStream);
   ytdlp.stderr.pipe(process.stderr);
-  ytdlp.stderr.pipe(ytdlpLogStream);
+  pipeToLog(ytdlp, ytdlpLogStream);
 
   ytdlp.stdout.on("data", (data) => {
     handleYoutubeDownloadLog(data.toString(), downloadQueueItem);
@@ -2796,9 +2894,8 @@ export function downloadNicoVideo(
       `Error spawning yt-dlp for Niconico Video with ID ${videoId}: ${err.message}`,
     );
     removeVideoDownloadFromQueue(downloadQueue, downloadQueueItem);
-    if (fs.existsSync(tempFilename)) {
-      fs.unlinkSync(tempFilename);
-    }
+    failedDownloads.add(progressKey);
+    removeTempFile(tempFilename);
   });
 
   ytdlp.on("exit", (code, signal) => {
@@ -2816,6 +2913,7 @@ export function downloadNicoVideo(
     if (code === 0) {
       onComplete();
     } else {
+      failedDownloads.add(progressKey);
       console.error(
         `Error downloading Niconico Video with ID ${videoId}: code=${code}, signal=${signal}, log=${ytdlpLogFilename}`,
       );

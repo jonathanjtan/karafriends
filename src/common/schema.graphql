@@ -1124,6 +1124,9 @@ type JoysoundQueueItem implements QueueItemInterface {
   topAnnotation: LyricsAnnotation
   bottomAnnotation: LyricsAnnotation
   youtubeVideoId: String
+  # False when the video was composited without lining it up to the track,
+  # which is a separate file. Null means it was lined up.
+  youtubeVideoSyncEnabled: Boolean
   scoringData: [Int!]
 }
 
