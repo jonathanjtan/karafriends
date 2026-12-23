@@ -165,20 +165,18 @@ export class PitchDetectionBuffer {
     medianMidiNumber: number,
     time: number,
   ) {
-    if (
-      this.buffer.length === 0 ||
-      time > this.buffer[this.buffer.length - 1].time
-    ) {
-      this.buffer.push({
-        time,
-        value: pitchMidiNumberOffset,
-      });
-    } else {
-      this.buffer[this.buffer.length - 1] = {
-        time,
-        value: pitchMidiNumberOffset,
-      };
-    }
+    // Readings arrive in batches placed by age against a clock that jitters, so
+    // consecutive batches overlap slightly. Drop what falls behind: a trail
+    // point is a fixed run of vertices, and drawing one again without a new
+    // buffer entry leaves vertices nothing ever trims (and, out of order, a
+    // spline that evaluates to NaN).
+    const newest = this.buffer[this.buffer.length - 1];
+    if (newest !== undefined && time <= newest.time) return;
+
+    this.buffer.push({
+      time,
+      value: pitchMidiNumberOffset,
+    });
 
     if (this.buffer.length > 200) {
       this.buffer.shift();
@@ -210,11 +208,16 @@ export class PitchDetectionBuffer {
       // Without 3 points to spline, or too large a time/pitch gap between
       // points, draw the current point as is.
       if (!timeGap || !pitchGap || timeGap > 0.06 || pitchGap > 7) {
+        const y = midiNumberToYCoord(
+          this.buffer[lastIndex].value,
+          medianMidiNumber,
+          this.spanSemis,
+        );
         const pitchPoint = quadToTriangles(
           this.buffer[lastIndex].time - 0.025,
-          this.buffer[lastIndex].value - STROKE_WIDTH / 2,
+          y - STROKE_WIDTH / 2,
           this.buffer[lastIndex].time,
-          this.buffer[lastIndex].value + STROKE_WIDTH / 2,
+          y + STROKE_WIDTH / 2,
         );
 
         for (let i = 0; i < PITCH_RESOLUTION - 1; i++) {

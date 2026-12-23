@@ -299,9 +299,19 @@ function App(props: {
         ({ name, channel }: SavedMic) =>
           name in channelCounts && channel < channelCounts[name],
       )
-      .map(({ name, channel }: SavedMic) => new InputDevice(name, channel));
+      .flatMap(({ name, channel }: SavedMic) => {
+        // One mic that won't open mustn't take the big screen down with it.
+        try {
+          return [new InputDevice(name, channel)];
+        } catch (e) {
+          console.error(`Failed to open saved mic ${name}:`, e);
+          return [];
+        }
+      });
 
-    setMics(savedMics);
+    // Not setMics, which would save this list over the one just read: a mic
+    // that happened to be unplugged at launch would be forgotten for good.
+    _setMics(savedMics);
   }, []);
 
   // handleKeyDown reads sidebarCollapsed directly (not via a functional

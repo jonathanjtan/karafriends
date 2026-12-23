@@ -145,11 +145,25 @@ export function placeSamples(
   samples: readonly ScoreSample[],
   compensationMs: number,
 ): Placement {
+  return placeOrderedSamples(notes, inTimeOrder(samples), compensationMs);
+}
+
+// Sorting makes the result independent of the order several mics' polls
+// happened to interleave in, which the old arrival-time cursor was not.
+function inTimeOrder(samples: readonly ScoreSample[]): ScoreSample[] {
+  return [...samples].sort((a, b) => a.timeSecs - b.timeSecs);
+}
+
+// placeSamples for a trace already in time order, so one forward-only pass over
+// the notes suffices. Split out for fitCompensation, which places the same
+// trace some fifty times: sorting it each time held the renderer up for over a
+// second with four mics, just as the score card was due.
+function placeOrderedSamples(
+  notes: readonly ScoringNote[],
+  ordered: readonly ScoreSample[],
+  compensationMs: number,
+): Placement {
   const placement: Placement = new Map();
-  // Time-ordered, so one forward-only pass over the notes suffices. Sorting
-  // here also makes the result independent of the order several mics' polls
-  // happened to interleave in, which the old arrival-time cursor was not.
-  const ordered = [...samples].sort((a, b) => a.timeSecs - b.timeSecs);
   let cursor = 0;
 
   for (const sample of ordered) {
@@ -260,6 +274,10 @@ export function fitCompensation(
   samples: readonly ScoreSample[],
   seedMs: number,
 ): number {
+  const ordered = inTimeOrder(samples);
+  const scoreAt = (offsetMs: number) =>
+    pitchScore(notes, placeOrderedSamples(notes, ordered, offsetMs));
+
   const scored: [number, number][] = [];
   let best = 0;
   let peak = 0;
@@ -268,7 +286,7 @@ export function fitCompensation(
     offset <= seedMs + FIT_WINDOW_MS;
     offset += FIT_STEP_MS
   ) {
-    const score = pitchScore(notes, placeSamples(notes, samples, offset));
+    const score = scoreAt(offset);
     if (score > best) {
       best = score;
       peak = scored.length;
@@ -293,8 +311,8 @@ export function fitCompensation(
   // criterion *and* the headline's leading axis, refusing a fit that would
   // score worse than the seed guarantees a take is never scored below what
   // the seed compensation would have given it.
-  const seedScore = pitchScore(notes, placeSamples(notes, samples, seedMs));
-  const fittedScore = pitchScore(notes, placeSamples(notes, samples, fitted));
+  const seedScore = scoreAt(seedMs);
+  const fittedScore = scoreAt(fitted);
   return fittedScore >= seedScore ? fitted : seedMs;
 }
 

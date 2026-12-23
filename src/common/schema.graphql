@@ -829,9 +829,7 @@ input QueueTuningTestInput {
   # "higher"). Unknown or absent falls back to "mixed".
   presetId: String
   # Overrides, for a re-run after the first attempt ran out of room at one end.
-  # Clamped to what the piano roll can actually display (+/-16 semitones from
-  # the centre); an exercise whose extremes are off-canvas measures nothing
-  # anybody can see.
+  # Clamped to the range a voice can plausibly reach.
   centreMidi: Int
   floorMidi: Int
   ceilingMidi: Int

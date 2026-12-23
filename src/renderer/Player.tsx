@@ -972,6 +972,11 @@ function Player(props: {
                 artist: popSong.artistName,
               });
 
+              // Take the previous JOYSOUND song's lyrics down now. Until the
+              // new ones are parsed the renderer keeps drawing what it has, and
+              // with the clock back at zero that is the last song's title card.
+              setJoysoundTelop(null);
+
               fetch(`karafriends://local/joysound-${popSong.songId}.joy_02`)
                 .then((resp) => resp.arrayBuffer())
                 .then((data) => {
@@ -1058,7 +1063,7 @@ function Player(props: {
               setScoringData(popSong.scoringData ?? []);
               setScoringSongId(popSong.songId);
 
-              // Deliberately NOT armScoring. The exercise carries ~19 notes
+              // Deliberately NOT armScoring. The exercise carries ~29 notes
               // and would clear isScoreable's floor of 24 on a longer preset,
               // which would put a score card on a warm-up and write a bogus
               // personal best for a song that isn't one.
@@ -1344,6 +1349,12 @@ function Player(props: {
           pollQueueRef.current?.(true);
           break;
         }
+        // Skipping a warm-up isn't singing it. The seek below empties the
+        // measurement, and recording that would hide the range this singer
+        // already has. (A skipped song's score has the same guard, in
+        // revealScoreCard.)
+        rangeAccumulatorRef.current = null;
+        measuredRangeMetaRef.current = null;
         videoRef.current.currentTime = videoRef.current.duration;
         videoRef.current.play();
         break;

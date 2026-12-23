@@ -105,6 +105,9 @@ export default class DamGuideMelodySynth {
     oscillator.frequency.value = 440 * Math.pow(2, (note.midi - 69) / 12);
 
     const envelope = this.audioContext.createGain();
+    // Not just the ramp's starting point: stopAll cancels the ramp, and a note
+    // cancelled right before it starts would sound at createGain's default of 1.
+    envelope.gain.value = 0;
     const attackEnd = Math.min(startAt + ATTACK_S, stopAt);
     envelope.gain.setValueAtTime(0, startAt);
     envelope.gain.linearRampToValueAtTime(SYNTH_PEAK_GAIN, attackEnd);

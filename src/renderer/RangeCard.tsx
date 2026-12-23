@@ -163,8 +163,8 @@ export default function RangeCard(props: {
           {result.hitFloor && result.hitCeiling
             ? "You went past both ends of the warm-up, so there's more range to find."
             : result.hitFloor
-              ? "You reached the bottom of the warm-up. Try the lower-voices setting to find the rest."
-              : "You reached the top of the warm-up. Try the higher-voices setting to find the rest."}
+              ? "You reached the bottom of the warm-up, so there may be more below it."
+              : "You reached the top of the warm-up, so there may be more above it."}
         </div>
       ) : null}
     </div>

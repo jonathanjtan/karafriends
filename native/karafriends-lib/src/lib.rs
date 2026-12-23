@@ -211,7 +211,10 @@ impl InputDevice {
             (input_config.sample_rate as f32 * PITCH_MAX_BACKLOG_SECS) as usize,
         );
 
-        let error_callback = |e| panic!("{}", e);
+        // Not fatal: backends report recoverable hiccups through here too (an
+        // ALSA underrun, for one), and panicking killed the mic for the rest of
+        // the session over them.
+        let error_callback = |e: cpal::Error| eprintln!("audio stream error: {}", e);
 
         let mic_output_enabled = Arc::new(AtomicBool::new(true));
 
@@ -314,8 +317,12 @@ impl InputDevice {
     }
 
     pub fn stop(&self) -> Result<()> {
-        self.input_stream.lock().unwrap().0.pause()?;
-        self.output_stream.lock().unwrap().0.pause()?;
+        // Pause both before reporting either: an unplugged mic refuses, and its
+        // half of the speakers would otherwise keep running.
+        let input_result = self.input_stream.lock().unwrap().0.pause();
+        let output_result = self.output_stream.lock().unwrap().0.pause();
+        input_result?;
+        output_result?;
         Ok(())
     }
 

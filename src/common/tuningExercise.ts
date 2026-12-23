@@ -16,7 +16,7 @@ import { GuideMelodyNote } from "./guideMelody";
 
 // How long each target is held, and the silence after it. 1.5s is long enough
 // to need real support (and to give the 300ms sustain gate room) without
-// turning a 19-note exercise into a chore.
+// turning a 29-note exercise into a chore.
 const NOTE_SECS = 1.5;
 const GAP_SECS = 0.5;
 // Repeats of the centre note before the walk starts, so nobody is measured on
