@@ -12,6 +12,7 @@ import { PlayerRecordVocalRangeMutation } from "./__generated__/PlayerRecordVoca
 import { PlayerScoreHistoryQuery } from "./__generated__/PlayerScoreHistoryQuery.graphql";
 import { PlayerSongPlayCountQuery } from "./__generated__/PlayerSongPlayCountQuery.graphql";
 
+import escapeHtml from "../common/escapeHtml";
 import environment from "../common/graphqlEnvironment";
 import useBreakEndsAt from "../common/hooks/useBreakEndsAt";
 import useBreakMessage from "../common/hooks/useBreakMessage";
@@ -758,7 +759,7 @@ function Player(props: {
                   `DAM data unavailable for song ${popSong.songId}, skipping`,
                 );
                 M.toast({
-                  html: `<span>Skipped "${popSong.name}" because DAM is unreachable</span>`,
+                  html: `<span>Skipped "${escapeHtml(popSong.name)}" because DAM is unreachable</span>`,
                 });
                 pollQueue();
                 return;
@@ -852,7 +853,7 @@ function Player(props: {
                   );
                   hls?.destroy();
                   M.toast({
-                    html: `<span>Skipped "${popSong.name}" because playback failed</span>`,
+                    html: `<span>Skipped "${escapeHtml(popSong.name)}" because playback failed</span>`,
                   });
                   pollQueue();
                 });
@@ -975,7 +976,7 @@ function Player(props: {
                     error,
                   );
                   M.toast({
-                    html: `<span>Skipped "${popSong.name}" because its lyrics are missing</span>`,
+                    html: `<span>Skipped "${escapeHtml(popSong.name)}" because its lyrics are missing</span>`,
                   });
                   pollQueue();
                 });

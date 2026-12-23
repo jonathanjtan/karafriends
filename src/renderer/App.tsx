@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa"; // tslint:disable-line:no-submodule-imports
 import { graphql, useSubscription } from "react-relay";
 
+import escapeHtml from "../common/escapeHtml";
 import useBgmTrack from "../common/hooks/useBgmTrack";
 import useBgmVolume from "../common/hooks/useBgmVolume";
 import useGuideMelodyVolume from "../common/hooks/useGuideMelodyVolume";
@@ -385,7 +386,7 @@ function App(props: {
         onNext: (response) => {
           if (response)
             M.toast({
-              html: `<h3>${response.queueAdded.name} - ${response.queueAdded.artistName}</h3>`,
+              html: `<h3>${escapeHtml(response.queueAdded.name)} - ${escapeHtml(response.queueAdded.artistName)}</h3>`,
             });
         },
       }),
