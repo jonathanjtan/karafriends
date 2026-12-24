@@ -55,14 +55,16 @@ export const WS_RECONNECTED_EVENT = "karafriends:ws-reconnected";
 
 // A phone that slept through its WiFi dropping can wake up holding a socket the
 // server gave up on long ago, with nothing to tell it so. Ping, and treat no
-// answer as a disconnect. This is graphql-ws's documented recipe.
+// answer as a disconnect. terminate() rather than closing the socket: the
+// browser waits about a minute for a dead peer to answer a close. The TV talks to
+// its own machine, so there an unanswered ping would only mean that it was busy,
+// and reconnecting could miss a skip.
 const PING_INTERVAL_MS = 10 * 1000;
 const PONG_TIMEOUT_MS = 5 * 1000;
-let activeSocket: WebSocket | undefined;
 let pongTimer: ReturnType<typeof setTimeout> | undefined;
 
 const subscriptionClient = createClient({
-  keepAlive: PING_INTERVAL_MS,
+  keepAlive: window.karafriends === undefined ? PING_INTERVAL_MS : 0,
   url: getSubscriptionUrl(),
   retryAttempts: Infinity,
   shouldRetry: () => true,
@@ -79,20 +81,20 @@ const subscriptionClient = createClient({
     );
   },
   on: {
-    opened: (socket) => (activeSocket = socket as WebSocket),
     connected: () => window.dispatchEvent(new Event(WS_RECONNECTED_EVENT)),
     ping: (received) => {
       if (received) return;
       clearTimeout(pongTimer);
-      pongTimer = setTimeout(() => {
-        if (activeSocket?.readyState === WebSocket.OPEN) {
-          activeSocket.close(4408, "Request Timeout");
-        }
-      }, PONG_TIMEOUT_MS);
+      pongTimer = setTimeout(
+        () => subscriptionClient.terminate(),
+        PONG_TIMEOUT_MS,
+      );
     },
     pong: (received) => {
       if (received) clearTimeout(pongTimer);
     },
+    // Or a ping left unanswered by the old socket ends the next one.
+    closed: () => clearTimeout(pongTimer),
   },
 });
 
