@@ -84,7 +84,12 @@ function isPerson(value: any): value is Person {
 export function loadPeople(bootstrap: () => PersonSeed[]): void {
   const parsed = readJsonFile(PEOPLE_PATH);
   if (Array.isArray(parsed?.people)) {
-    people = parsed.people.filter(isPerson);
+    // lastSeenAt is a required field of the people query, so an entry without
+    // one (a hand edit) would fail the whole list.
+    people = parsed.people.filter(isPerson).map((person: Person) => ({
+      ...person,
+      lastSeenAt: Number(person.lastSeenAt) || 0,
+    }));
     console.log(`[people] loaded ${people.length} people`);
     return;
   }

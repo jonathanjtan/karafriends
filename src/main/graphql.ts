@@ -314,16 +314,30 @@ function getCachedReading(name: string): string | null {
   return readingCache.get(normalizeForYomiMatch(name))?.yomi ?? null;
 }
 
+const MAX_YOMI_INPUT_LENGTH = 500;
+
 async function toYomi(text: string): Promise<string> {
   const cached = getCachedReading(text);
   if (cached) return cached;
 
+  // The analyzer's time grows with the square of the length, and it blocks the
+  // whole app while it runs.
+  if (text.length > MAX_YOMI_INPUT_LENGTH) return text;
+
   await kuroshiroReady;
   const cleaned = stripReadingNoise(text) || text;
-  const yomi = await kuroshiro.convert(cleaned, {
-    to: "hiragana",
-    mode: "normal",
-  });
+  let yomi: string;
+  try {
+    yomi = await kuroshiro.convert(cleaned, {
+      to: "hiragana",
+      mode: "normal",
+    });
+  } catch (e) {
+    // It throws on half of an emoji or a NUL. A reading is a required field, so
+    // failing here would fail the whole queue or history query.
+    console.error(`[yomi] no reading for ${JSON.stringify(text)}`, e);
+    return text;
+  }
   cacheReading(text, yomi, false);
   return yomi;
 }
@@ -2256,6 +2270,18 @@ function saveDb() {
   writeHistoryMirror();
 }
 
+function asArray<T>(value: T[]): T[] {
+  return Array.isArray(value) ? value : [];
+}
+
+// The fields every queue and history entry is read by.
+function isQueueItem(item: QueueItem): boolean {
+  return (
+    typeof item?.songId === "string" &&
+    typeof item.userIdentity?.deviceId === "string"
+  );
+}
+
 function loadDb(): NotARealDb {
   const loaded: NotARealDb = {
     bgmTrack: SHUFFLE_VALUE,
@@ -2297,8 +2323,11 @@ function loadDb(): NotARealDb {
   };
   // Heal artifacts written by older saveDb versions: stray nulls in
   // songQueue (from the unconditional currentSong prepend) and a stale
-  // non-WAITING playbackState from a session killed mid-song.
-  loaded.songQueue = loaded.songQueue.filter((song) => song !== null);
+  // non-WAITING playbackState from a session killed mid-song. A file that
+  // parses can still be damaged, and a throw here stops every launch.
+  loaded.songQueue = asArray(loaded.songQueue).filter(isQueueItem);
+  loaded.idToAdhocLyrics = loaded.idToAdhocLyrics || {};
+  loaded.joysoundYoutubeVideos = loaded.joysoundYoutubeVideos || {};
   // Persisted by whatever version last ran; anything but a known guide
   // falls back to the default rather than reaching the renderer.
   loaded.joysoundTopAnnotation = asTelopAnnotation(
@@ -2331,7 +2360,10 @@ function loadDb(): NotARealDb {
   loaded.playbackState = PlaybackState.WAITING;
   // Whichever of the two survived the last sweep, plus anything the other
   // one has that it doesn't.
-  loaded.songHistory = mergeHistory(loaded.songHistory, readHistoryMirror());
+  loaded.songHistory = mergeHistory(
+    asArray(loaded.songHistory),
+    readHistoryMirror(),
+  ).filter((item) => isQueueItem(item.song));
   // A break doesn't survive a relaunch (and a stale past deadline is noise).
   loaded.breakEndsAt = null;
   // Re-derived per launch rather than restored, because `run-dev` and the
@@ -2451,6 +2483,17 @@ function canPushToHeadOfQueue(userIdentity: UserIdentity): boolean {
   return isAdmin(resolvePerson(userIdentity), userIdentity);
 }
 
+// Far past anything a room asks for. From around 1,500 semitones the pitch
+// factor no longer fits in an AudioParam, and the throw takes down the player.
+const MAX_PITCH_SHIFT_SEMIS = 48;
+
+function clampPitchShift(semis: number): number {
+  return Math.min(
+    Math.max(semis, -MAX_PITCH_SHIFT_SEMIS),
+    MAX_PITCH_SHIFT_SEMIS,
+  );
+}
+
 function pushSongToQueue(
   queueItem: QueueItem,
   pushToHead: boolean = false,
@@ -2470,6 +2513,10 @@ function pushSongToQueue(
   const enrichedItem: QueueItem = {
     ...queueItem,
     userIdentity: identityFromPerson(person, queueItem.userIdentity.deviceId),
+    pitchShiftSemis:
+      queueItem.pitchShiftSemis == null
+        ? queueItem.pitchShiftSemis
+        : clampPitchShift(queueItem.pitchShiftSemis),
     nameYomi: queueItem.nameYomi ?? getCachedReading(queueItem.name),
     artistNameYomi:
       queueItem.artistNameYomi ?? getCachedReading(queueItem.artistName),
@@ -2534,6 +2581,9 @@ const POP_RETRY_OPTIONS = { retries: 3, minTimeout: 500, maxTimeout: 2000 };
 // Those limit the retries, not a request that hangs instead of failing, and
 // four of those in a row would still be minutes.
 const POP_TIMEOUT_MS = 20 * 1000;
+
+// After JOYSOUND (0), YouTube (1) and Niconico (2) in the download queue.
+const TUNING_DOWNLOAD_TYPE = 3;
 
 const resolvers = {
   JoysoundSong: {
@@ -4175,7 +4225,8 @@ const resolvers = {
         db.downloadQueue,
         queueItem.userIdentity,
         args.input.songId,
-        args.input.captionCode,
+        // Left out altogether it is undefined, which is not a valid code.
+        args.input.captionCode ?? null,
         pushSongToQueue.bind(null, queueItem, pushToHead),
       );
 
@@ -4267,6 +4318,20 @@ const resolvers = {
         args.tryHeadOfQueue && canPushToHeadOfQueue(queueItem.userIdentity);
       console.log(`queueTuningTest: pushToHead=${pushToHead}`);
 
+      // Listed as a download while the video is made, so that it counts toward
+      // the singer's song limit.
+      const pending: DownloadQueueItem = {
+        downloadType: TUNING_DOWNLOAD_TYPE,
+        userIdentity: queueItem.userIdentity,
+        songId: queueItem.songId,
+        suffix: null,
+        progress: 0,
+      };
+      db.downloadQueue.push(pending);
+      const done = () => {
+        db.downloadQueue.splice(db.downloadQueue.indexOf(pending), 1);
+      };
+
       // Generate the silent video before queueing, so the item never reaches
       // the player without the file it will try to play. A src that 404s
       // fires "error", which skips the song, and the singer would just see the
@@ -4278,9 +4343,11 @@ const resolvers = {
       // CLAUDE.md.
       ensureTuningVideo(exercise.durationSecs)
         .then(() => {
+          done();
           pushSongToQueue(queueItem, pushToHead);
         })
         .catch((e) => {
+          if (db.downloadQueue.includes(pending)) done();
           console.error(
             "Failed generating the warm-up video, not queueing it",
             e,
@@ -4397,7 +4464,20 @@ const resolvers = {
         db.currentSong.__typename === "YoutubeQueueItem" &&
         db.currentSong.hasAdhocLyrics
       ) {
-        delete db.idToAdhocLyrics[db.currentSong.songId];
+        // Lyrics are stored per video, so keep them while the same video is
+        // coming up again or still downloading.
+        const { songId } = db.currentSong;
+        const stillWanted =
+          [newSong, ...db.songQueue].some(
+            (item) =>
+              item?.__typename === "YoutubeQueueItem" &&
+              item.hasAdhocLyrics &&
+              item.songId === songId,
+          ) ||
+          db.downloadQueue.some(
+            (item) => item.downloadType === 1 && item.songId === songId,
+          );
+        if (!stillWanted) delete db.idToAdhocLyrics[songId];
       }
 
       pubsub.publish(SubscriptionEvent.CurrentSongAdhocLyricsChanged, {
@@ -4929,9 +5009,9 @@ const resolvers = {
       return true;
     },
     setPitchShiftSemis: (_: any, args: { semis: number }): boolean => {
-      db.pitchShiftSemis = args.semis;
+      db.pitchShiftSemis = clampPitchShift(args.semis);
       pubsub.publish(SubscriptionEvent.PitchShiftSemisChanged, {
-        pitchShiftSemisChanged: args.semis,
+        pitchShiftSemisChanged: db.pitchShiftSemis,
       });
       return true;
     },
