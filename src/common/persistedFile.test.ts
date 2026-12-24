@@ -1,14 +1,17 @@
 import { strict as assert } from "assert";
 import fs from "fs";
 // Only importable with the prefix, which this tslint does not know.
-import { test } from "node:test"; // tslint:disable-line:no-implicit-dependencies
+import { after, test } from "node:test"; // tslint:disable-line:no-implicit-dependencies
 import os from "os";
 import path from "path";
 
 import { readJsonFile, writeFileAtomic } from "./persistedFile.ts";
 
+const root = fs.mkdtempSync(path.join(os.tmpdir(), "kf-test-"));
+after(() => fs.rmSync(root, { recursive: true, force: true }));
+
 function tmpFile(name: string): string {
-  return path.join(fs.mkdtempSync(path.join(os.tmpdir(), "kf-test-")), name);
+  return path.join(fs.mkdtempSync(path.join(root, "case-")), name);
 }
 
 test("round-trips and creates missing directories", () => {
