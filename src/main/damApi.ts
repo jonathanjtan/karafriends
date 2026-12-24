@@ -358,9 +358,10 @@ export class DkwebsysAPI extends RESTDataSource {
     const firstPage = Math.floor(after / 30) + 1;
     // At least one page even when first <= 0 (e.g. a GraphQL client that
     // omits `first` gets 0 via `args.first || 0`), so `data` (totalCount,
-    // artist name/yomi) is still populated; results.reduce below relies on
-    // a non-empty array.
-    const pageCount = Math.max(1, Math.ceil(first / 30));
+    // artist name/yomi) is still populated; results[0] below relies on a
+    // non-empty array.
+    const skip = after % 30;
+    const pageCount = Math.max(1, Math.ceil((skip + first) / 30));
 
     return Promise.all(
       [...Array(pageCount).keys()].map((pageOffset) =>
@@ -369,17 +370,10 @@ export class DkwebsysAPI extends RESTDataSource {
           pageNo: firstPage + pageOffset,
         }),
       ),
-    )
-      .then((results) =>
-        results.reduce((acc, cur) => {
-          acc.list = acc.list.concat(cur.list);
-          return acc;
-        }),
-      )
-      .then((result) => ({
-        data: result.data,
-        list: result.list.slice(after % 30, first),
-      }));
+    ).then((results) => ({
+      data: results[0].data,
+      list: results.flatMap((r) => r.list).slice(skip, skip + first),
+    }));
   }
 
   private artistByKeywordLoader = new DataLoader(
@@ -403,9 +397,10 @@ export class DkwebsysAPI extends RESTDataSource {
     const firstPage = Math.floor(after / 30) + 1;
     // At least one page even when first <= 0 (e.g. a GraphQL client that
     // omits `first` gets 0 via `args.first || 0`), so `data` (totalCount,
-    // artist name/yomi) is still populated; results.reduce below relies on
-    // a non-empty array.
-    const pageCount = Math.max(1, Math.ceil(first / 30));
+    // artist name/yomi) is still populated; results[0] below relies on a
+    // non-empty array.
+    const skip = after % 30;
+    const pageCount = Math.max(1, Math.ceil((skip + first) / 30));
 
     return Promise.all(
       [...Array(pageCount).keys()].map((pageOffset) =>
@@ -414,17 +409,10 @@ export class DkwebsysAPI extends RESTDataSource {
           pageNo: firstPage + pageOffset,
         }),
       ),
-    )
-      .then((results) =>
-        results.reduce((acc, cur) => {
-          acc.list = acc.list.concat(cur.list);
-          return acc;
-        }),
-      )
-      .then((result) => ({
-        data: result.data,
-        list: result.list.slice(after % 30, first),
-      }));
+    ).then((results) => ({
+      data: results[0].data,
+      list: results.flatMap((r) => r.list).slice(skip, skip + first),
+    }));
   }
 
   private musicListByArtistLoader = new DataLoader(
@@ -448,9 +436,10 @@ export class DkwebsysAPI extends RESTDataSource {
     const firstPage = Math.floor(after / 30) + 1;
     // At least one page even when first <= 0 (e.g. a GraphQL client that
     // omits `first` gets 0 via `args.first || 0`), so `data` (totalCount,
-    // artist name/yomi) is still populated; results.reduce below relies on
-    // a non-empty array.
-    const pageCount = Math.max(1, Math.ceil(first / 30));
+    // artist name/yomi) is still populated; results[0] below relies on a
+    // non-empty array.
+    const skip = after % 30;
+    const pageCount = Math.max(1, Math.ceil((skip + first) / 30));
 
     return Promise.all(
       [...Array(pageCount).keys()].map((pageOffset) =>
@@ -459,16 +448,9 @@ export class DkwebsysAPI extends RESTDataSource {
           pageNo: firstPage + pageOffset,
         }),
       ),
-    )
-      .then((results) =>
-        results.reduce((acc, cur) => {
-          acc.list = acc.list.concat(cur.list);
-          return acc;
-        }),
-      )
-      .then((result) => ({
-        data: result.data,
-        list: result.list.slice(after % 30, first),
-      }));
+    ).then((results) => ({
+      data: results[0].data,
+      list: results.flatMap((r) => r.list).slice(skip, skip + first),
+    }));
   }
 }

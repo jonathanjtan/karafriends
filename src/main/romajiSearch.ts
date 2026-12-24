@@ -42,3 +42,13 @@ export function mergeReadings<T>(
     effectiveResult: effective.result,
   };
 }
+
+// The ways to read a query as romaji. A Japanese keyboard can type full-width
+// letters, a phone's autocomplete leaves a space behind, and Japanese titles
+// have no spaces between words, so the words are tried joined up as well as
+// apart.
+export function romajiSpellings(keyword: string): string[] {
+  const typed = keyword.normalize("NFKC").trim();
+  if (!typed) return [];
+  return [...new Set([typed, typed.replace(/\s+/g, "")])];
+}

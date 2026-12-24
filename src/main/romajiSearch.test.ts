@@ -2,7 +2,7 @@ import { strict as assert } from "assert";
 // Only importable with the prefix, which this tslint does not know.
 import { test } from "node:test"; // tslint:disable-line:no-implicit-dependencies
 
-import { mergeReadings } from "./romajiSearch.ts";
+import { mergeReadings, romajiSpellings } from "./romajiSearch.ts";
 
 const PAGE_SIZE = 30;
 
@@ -85,4 +85,19 @@ test("a literal search that finds nothing hands over to the reading", () => {
     effectiveKeyword: "あいどる",
     effectiveResult: ["アイドル"],
   });
+});
+
+test("romaji is spelled the same however it was typed", () => {
+  for (const typed of [
+    "yoru ni kakeru",
+    "yoru ni kakeru ",
+    "ｙｏｒｕ　ｎｉ　ｋａｋｅｒｕ",
+  ]) {
+    assert.deepEqual(romajiSpellings(typed), [
+      "yoru ni kakeru",
+      "yorunikakeru",
+    ]);
+  }
+  assert.deepEqual(romajiSpellings("aidoru"), ["aidoru"]);
+  assert.deepEqual(romajiSpellings("　 "), []);
 });

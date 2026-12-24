@@ -106,6 +106,10 @@ type NodeFetchResponse = Awaited<ReturnType<typeof nodeFetch>>;
 // request after it, not only its own.
 const LOGIN_TIMEOUT_MS = 20 * 1000;
 
+// A session is only given up for dead once it is old enough to have expired, so
+// a rejected login can't turn into a new login for every search.
+const RELOGIN_MIN_AGE_MS = 15 * 60 * 1000;
+
 // Verifies a login step's HTTP status before the caller trusts its body or
 // Set-Cookie header. A geo-blocked exit answers every sound-cafe.jp request
 // with 403 and no Set-Cookie at all, which otherwise surfaces downstream as
@@ -182,7 +186,11 @@ export class JoysoundAPI extends RESTDataSource {
     this.credsProvider = credsProvider;
   }
 
-  async post<T>(url: string, data: object): Promise<T> {
+  async post<T>(
+    url: string,
+    data: object,
+    mayLogInAgain: boolean = true,
+  ): Promise<T> {
     // Values must be percent-encoded: raw UTF-8 Japanese happens to survive
     // an x-www-form-urlencoded body, but a literal % (e.g. searching
     // 勇気100%), & or = corrupts it, and sound-cafe answers 400.
@@ -221,6 +229,16 @@ export class JoysoundAPI extends RESTDataSource {
     // the JSON asked for, it takes down whatever reads it next. In the merged
     // search that is the DAM half too, and the health check calls it healthy.
     if (typeof result === "string") {
+      // Log in again and repeat the request, so the search that found the
+      // session dead still answers. Requests made alongside this one find the
+      // new login already under way.
+      const provider = this.credsProvider as JoysoundCredentialsProvider & {
+        resetIfOlderThan?: (ms: number) => boolean;
+      };
+      provider.resetIfOlderThan?.(RELOGIN_MIN_AGE_MS);
+      if (mayLogInAgain && (await provider()) !== creds) {
+        return this.post<T>(url, data, false);
+      }
       throw new Error(
         `JOYSOUND answered ${url} with a page instead of JSON (session expired, or the login was rejected)`,
       );

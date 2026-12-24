@@ -842,7 +842,7 @@ export function getOriconWeeklyRanking(): Promise<OriconWeeklyChart> {
   return withRankingCache<OriconWeeklyChart>(
     "oricon:WEEKLY",
     "WEEKLY",
-    async () => {
+    async (markIncomplete) => {
       const { html, finalUrl } = await fetchOriconPage(
         "https://www.oricon.co.jp/rank/ko/w/",
       );
@@ -859,6 +859,8 @@ export function getOriconWeeklyRanking(): Promise<OriconWeeklyChart> {
         songs.push(...parseOriconRanking(second.html));
       } catch (error) {
         console.warn("Oricon weekly ranking page 2 failed:", error);
+        // Or the first ten stand as the whole chart for a day.
+        markIncomplete();
       }
 
       const dated = finalUrl.match(/\/w\/(\d{4}-\d{2}-\d{2})\//);

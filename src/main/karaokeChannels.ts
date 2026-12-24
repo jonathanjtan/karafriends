@@ -378,6 +378,28 @@ function roundRobin<Item>(lists: Item[][]): Item[] {
 // is what actually removes requests.
 const SEARCH_CONCURRENCY = 8;
 
+// youtubei.js waits minutes for a connection that has gone quiet, and the whole
+// search waits for its slowest channel.
+const CHANNEL_TIMEOUT_MS = 15 * 1000;
+
+function searchOneChannelInTime(
+  youtube: Innertube,
+  channel: KaraokeChannelDef,
+  keyword: string,
+): Promise<KaraokeChannelSong[]> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      // The request for the channel itself may be the one that hung, and it
+      // would be handed to every later search.
+      channelCache.delete(channel.channelId);
+      reject(new Error(`no answer in ${CHANNEL_TIMEOUT_MS}ms`));
+    }, CHANNEL_TIMEOUT_MS);
+    searchOneChannel(youtube, channel, keyword)
+      .then(resolve, reject)
+      .finally(() => clearTimeout(timer));
+  });
+}
+
 // mapWithConcurrency itself propagates a rejection like Promise.all; settle
 // per channel here (Promise.allSettled semantics) so one channel failing
 // (rate limit, renamed channel) can't fail the whole search.
@@ -389,7 +411,7 @@ async function settleOneChannel(
   try {
     return {
       status: "fulfilled",
-      value: await searchOneChannel(youtube, channel, keyword),
+      value: await searchOneChannelInTime(youtube, channel, keyword),
     };
   } catch (reason) {
     return { status: "rejected", reason };

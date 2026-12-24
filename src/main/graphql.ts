@@ -120,7 +120,7 @@ import {
   RankingPeriod,
   RankingSongEntry,
 } from "./rankings";
-import { mergeReadings, RomajiSearch } from "./romajiSearch";
+import { mergeReadings, RomajiSearch, romajiSpellings } from "./romajiSearch";
 import {
   loadScores,
   recordScore as persistScore,
@@ -1090,9 +1090,12 @@ async function searchWithRomajiFallback<T>(
   merge: (a: Awaited<T>, b: Awaited<T>) => Awaited<T>,
   search: (keyword: string) => Promise<T>,
 ): Promise<RomajiSearch<Awaited<T>>> {
-  if (!isFirstPage || !keyword || !isRomaji(keyword)) {
-    const result = await search(keyword);
-    return { result, effectiveKeyword: keyword, effectiveResult: result };
+  const literal = keyword.trim();
+  const spellings = isFirstPage ? romajiSpellings(literal) : [];
+
+  if (!spellings.some((spelling) => isRomaji(spelling))) {
+    const result = await search(literal);
+    return { result, effectiveKeyword: literal, effectiveResult: result };
   }
 
   // A romaji query is ambiguous about which mora should land in which kana
@@ -1106,23 +1109,25 @@ async function searchWithRomajiFallback<T>(
   // vowel follows.
   const candidates = [
     ...new Set(
-      [
-        toKana(keyword, { IMEMode: true }),
-        toHiragana(keyword),
-        toKatakana(keyword),
-      ].filter((candidate) => candidate && candidate !== keyword),
+      spellings
+        .flatMap((spelling) => [
+          toKana(spelling, { IMEMode: true }),
+          toHiragana(spelling),
+          toKatakana(spelling),
+        ])
+        .filter((candidate) => candidate && candidate !== literal),
     ),
   ];
 
   // The literal keyword and every candidate reading are independent
   // requests; fetch them concurrently rather than one at a time.
   const [literalResult, ...candidateResults] = await Promise.all([
-    search(keyword),
+    search(literal),
     ...candidates.map(search),
   ]);
 
   return mergeReadings(
-    { keyword, result: literalResult },
+    { keyword: literal, result: literalResult },
     candidates.map((candidate, i) => ({
       keyword: candidate,
       result: candidateResults[i],
@@ -3205,12 +3210,16 @@ const resolvers = {
           joysoundResult,
         );
         const endCursor = formatSearchCursor(next);
+        // A catalog that answered before and fails now still has its rows, and
+        // the cursor asks it for the same page again.
         const hasNextPage =
-          (damResult.status === "fulfilled" &&
-            cursor.dam.offset + first <
-              damResult.value.effectiveResult.data.totalCount) ||
-          (joysoundResult.status === "fulfilled" &&
-            joysoundResult.value.effectiveResult.length === first);
+          (damResult.status === "fulfilled"
+            ? cursor.dam.offset + first <
+              damResult.value.effectiveResult.data.totalCount
+            : cursor.dam.offset > DAM_FIRST_OFFSET) ||
+          (joysoundResult.status === "fulfilled"
+            ? joysoundResult.value.effectiveResult.length === first
+            : cursor.joysound.offset > JOYSOUND_FIRST_OFFSET);
 
         return {
           edges: merged.map((node, i) => ({
@@ -3382,12 +3391,16 @@ const resolvers = {
           joysoundResult,
         );
         const endCursor = formatSearchCursor(next);
+        // A catalog that answered before and fails now still has its rows, and
+        // the cursor asks it for the same page again.
         const hasNextPage =
-          (damResult.status === "fulfilled" &&
-            cursor.dam.offset + first <
-              damResult.value.effectiveResult.data.totalCount) ||
-          (joysoundResult.status === "fulfilled" &&
-            joysoundResult.value.effectiveResult.length === first);
+          (damResult.status === "fulfilled"
+            ? cursor.dam.offset + first <
+              damResult.value.effectiveResult.data.totalCount
+            : cursor.dam.offset > DAM_FIRST_OFFSET) ||
+          (joysoundResult.status === "fulfilled"
+            ? joysoundResult.value.effectiveResult.length === first
+            : cursor.joysound.offset > JOYSOUND_FIRST_OFFSET);
 
         return {
           edges: merged.map((node, i) => ({
