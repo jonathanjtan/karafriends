@@ -1,4 +1,5 @@
 import { execFileSync } from "child_process";
+import { writeFileSync } from "fs";
 
 console.log(
   `Dev port: ${process.env.KARAFRIENDS_DEV_PORT}, remocon port: ${process.env.KARAFRIENDS_REMOCON_PORT}`,
@@ -60,6 +61,11 @@ export const config = {
   },
   runner: "local",
   specs: ["tests/wdio/remocon/**"],
+  // run.mjs reads this to tell a passed run from one that never started.
+  onComplete: (_code: any, _config: any, _caps: any, results: any) => {
+    const file = process.env.KARAFRIENDS_WDIO_RESULT;
+    if (file) writeFileSync(file, JSON.stringify(results));
+  },
   beforeSession: (_config: any, caps: any, _specs: any) => {
     if (caps["safari:useSimulator"] === true) {
       const udid = execFileSync(

@@ -1,3 +1,4 @@
+import { writeFileSync } from "fs";
 import { dirname, resolve } from "path";
 import { fileURLToPath } from "url";
 
@@ -41,4 +42,9 @@ export const config = {
   runner: "local",
   services: ["electron"],
   specs: ["tests/wdio/renderer/**"],
+  // run.mjs reads this to tell a passed run from one that never started.
+  onComplete: (_code: any, _config: any, _caps: any, results: any) => {
+    const file = process.env.KARAFRIENDS_WDIO_RESULT;
+    if (file) writeFileSync(file, JSON.stringify(results));
+  },
 };

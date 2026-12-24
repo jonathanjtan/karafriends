@@ -147,11 +147,26 @@ async function waitFor(url, child) {
   );
 }
 
-function wdio(suite, remoconPort) {
-  return start("yarn", ["pnpify", "wdio", "run", `${suite}.wdio.conf.ts`], {
-    ...env,
-    KARAFRIENDS_REMOCON_PORT: String(remoconPort),
-  }).done;
+// wdio has exited with 0 without running a test, so a suite passes only when
+// its config's onComplete hook has written down that tests ran.
+async function passes(suite, remoconPort) {
+  const resultFile = path.join(scratch, `${suite}.json`);
+  const code = await start(
+    "yarn",
+    ["pnpify", "wdio", "run", `${suite}.wdio.conf.ts`],
+    {
+      ...env,
+      KARAFRIENDS_REMOCON_PORT: String(remoconPort),
+      KARAFRIENDS_WDIO_RESULT: resultFile,
+    },
+  ).done;
+  if (!fs.existsSync(resultFile)) {
+    console.error(`The ${suite} suite stopped before running its tests.`);
+    return false;
+  }
+  const { finished, passed } = JSON.parse(fs.readFileSync(resultFile, "utf8"));
+  console.log(`${suite}: ${passed} of ${finished} test files passed`);
+  return code === 0 && finished > 0 && passed === finished;
 }
 
 async function cleanUp() {
@@ -176,7 +191,7 @@ try {
   await waitFor(`http://127.0.0.1:${devPort}/renderer/`, staticServer);
 
   // This suite launches its own copy of the app.
-  if ((await wdio("renderer", await freePort())) !== 0) failed.push("renderer");
+  if (!(await passes("renderer", await freePort()))) failed.push("renderer");
 
   // This one drives a browser against an app started here.
   const remoconPort = await freePort();
@@ -191,7 +206,7 @@ try {
     { ...env, KARAFRIENDS_REMOCON_PORT: String(remoconPort) },
   );
   await waitFor(`http://127.0.0.1:${remoconPort}/`, app);
-  if ((await wdio("remocon", remoconPort)) !== 0) failed.push("remocon");
+  if (!(await passes("remocon", remoconPort))) failed.push("remocon");
 } catch (err) {
   console.error(err);
   failed.push("setup");
