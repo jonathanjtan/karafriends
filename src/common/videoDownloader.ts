@@ -2465,8 +2465,12 @@ export function downloadJoysoundData(
   // download-queue entry lives until the song is pushed to the queue). When it
   // is done, this starts again and finds the finished file, or makes its own if
   // the two differ on video sync. If the YouTube video failed, it would fail
-  // again, so this goes straight to the default one.
-  if (downloadQueue.some((item) => isSameDownload(item, downloadQueueItem))) {
+  // again, so this goes straight to the default one. A finished file needs no
+  // waiting: the pipeline in flight is then for the other sync setting.
+  if (
+    !fs.existsSync(videoFilename) &&
+    downloadQueue.some((item) => isSameDownload(item, downloadQueueItem))
+  ) {
     waitForDownload(downloadQueue, downloadQueueItem, (succeeded) => {
       if (!succeeded && !youtubeVideoId) return;
 
@@ -2781,7 +2785,21 @@ export function downloadYoutubeVideo(
 
   if (isVideoCurrentlyDownloading(tempFilename, downloadQueue, 1, videoId)) {
     waitForDownload(downloadQueue, downloadQueueItem, (succeeded) => {
-      if (succeeded) onComplete();
+      if (!succeeded) return;
+
+      // The other singer may have asked for no captions, or for different ones.
+      // yt-dlp fetches only the captions when it finds the video in place.
+      if (captionCode) {
+        downloadYoutubeVideo(
+          downloadQueue,
+          userIdentity,
+          videoId,
+          captionCode,
+          onComplete,
+        );
+      } else {
+        onComplete();
+      }
     });
 
     return;
