@@ -1469,9 +1469,12 @@ function chooseVideoOffset(
 }
 
 // First window whose trailing smoothed RMS crosses a fraction of the
-// head-region peak, i.e. where the music actually starts. Null if the track
-// never rises above the floor (effectively silent). Robust across differing
-// arrangements/mixes because it keys off "sound started", not waveform shape.
+// head-region peak, i.e. where the music actually starts. The time before the
+// track counts as silence, so the result can be slightly negative. Both tracks
+// then lean early by the same amount and their difference is unaffected. Null
+// if the track never rises above the floor (effectively silent). Robust across
+// differing arrangements/mixes because it keys off "sound started", not
+// waveform shape.
 function detectMusicOnsetWindows(envelope: number[]): number | null {
   if (envelope.length === 0) return null;
 
@@ -1497,8 +1500,8 @@ function detectMusicOnsetWindows(envelope: number[]): number | null {
   for (let i = 0; i < envelope.length; i++) {
     sum += envelope[i];
     if (i >= smoothWindows) sum -= envelope[i - smoothWindows];
-    const avg = sum / Math.min(i + 1, smoothWindows);
-    if (avg >= threshold) return Math.max(0, i - smoothWindows + 1);
+    const avg = sum / smoothWindows;
+    if (avg >= threshold) return i - smoothWindows + 1;
   }
 
   return null;
@@ -1753,8 +1756,12 @@ function measureVideoDriftAround(
   console.info(
     `measureVideoDriftAround: rate=${(fit.slope * 100).toFixed(3)}% stretch=${videoStretchFactor.toFixed(5)} voters=${voters.length} residualRms=${residualRms.toFixed(0)}ms`,
   );
+  // A voter's offset is measured over a whole reference window, so it belongs
+  // to the window's middle, while anchorMs is its start.
+  const headOffsetMs =
+    fit.intercept - fit.slope * ((INTRO_SYNC_DRIFT_REFERENCE_SEC * 1000) / 2);
   return {
-    offsetMs: Math.round(videoStretchFactor * fit.intercept),
+    offsetMs: Math.round(videoStretchFactor * headOffsetMs),
     videoStretchFactor,
   };
 }
