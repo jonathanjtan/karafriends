@@ -72,6 +72,8 @@ const DamQueueButton = ({
   const { showToast } = useToast();
 
   useEffect(() => {
+    // Not while the request is out, or a second tap queues the song twice.
+    if (text === "Queueing") return;
     const timeout = setTimeout(() => setText(defaultText), 2500);
     return () => clearTimeout(timeout);
   }, [text, defaultText]);
