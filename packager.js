@@ -11,12 +11,19 @@ const { glob } = require("glob");
 // run counts as failed until it reaches the end.
 process.exitCode = 1;
 
+// The build copies static/ into all four targets. Only the renderer plays the
+// music, and only it and the main process read the dictionary.
+const isUnusedCopy = (file) =>
+  /^build\/prod\/(main_\/bgm|(preload|remocon)\/(bgm|dict))(\/|$)/.test(file);
+
 (async () => {
   const buildFiles = new Set([
     "",
     "/package.json",
     "/build",
-    ...(await glob("build/prod/**", { posix: true })).map((path) => `/${path}`),
+    ...(await glob("build/prod/**", { posix: true }))
+      .filter((file) => !isUnusedCopy(file))
+      .map((file) => `/${file}`),
   ]);
   const output = await packager({
     arch: process.env.PACKAGER_ARCH,
