@@ -49,6 +49,13 @@ textarea {
   background-color: transparent;
 }
 
+// iOS Safari zooms the page into a focused control whose text is under 16px.
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
 blockquote {
   margin: 8px;
   padding-left: 4px;
