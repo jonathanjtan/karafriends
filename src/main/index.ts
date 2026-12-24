@@ -69,6 +69,7 @@ import remoconReverseProxy from "./middleware/remoconReverseProxy";
 import remoconServiceWorkerAllowed from "./middleware/remoconServiceWorkerAllowed";
 import { applyPortraitsMiddleware } from "./portraits";
 import { flushRankingCacheOnShutdown } from "./rankings";
+import { tempFilePath } from "./tempFilePath";
 
 // tslint:disable-next-line:no-submodule-imports no-implicit-dependencies
 import { default as preloadUrl } from "url:../preload";
@@ -285,11 +286,9 @@ function createWindow() {
     console.log(`Got protocol request: ${request.method} ${request.url}`);
     // URLs are karafriends://local/<file>; the case-sensitive file name is in
     // the path (the standard-scheme host is lowercased, so it can't go there).
-    const file = decodeURIComponent(new URL(request.url).pathname).replace(
-      /^\/+/,
-      "",
-    );
-    callback({ path: path.join(TEMP_FOLDER, file) });
+    const file = tempFilePath(TEMP_FOLDER, new URL(request.url).pathname);
+    // -6 is net::ERR_FILE_NOT_FOUND.
+    callback(file === null ? { error: -6 } : { path: file });
   });
 
   const expressApp = express();
