@@ -130,7 +130,13 @@ const YouTubePage = () => {
         <Button type="submit">Get Video Info</Button>
       </form>
       {videoId !== "" && (
-        <YouTubeInfo videoId={videoId} songOverride={songOverride} />
+        // Keyed so lyrics and a caption picked for one video don't go with
+        // the next one looked up.
+        <YouTubeInfo
+          key={videoId}
+          videoId={videoId}
+          songOverride={songOverride}
+        />
       )}
     </SearchFormWrapper>
   );

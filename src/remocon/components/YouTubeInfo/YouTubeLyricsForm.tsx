@@ -24,7 +24,8 @@ const YouTubeLyricsForm = ({
         defaultValue={undefined}
         onChange={(e) => onSelectCaption(e.target.value)}
       >
-        <option value={undefined}>None</option>
+        {/* Without a value the option's value is its label, "None". */}
+        <option value="">None</option>
         {videoInfo.captionLanguages.map(({ code, name }) => (
           <option key={code} value={code}>
             {name}

@@ -47,7 +47,7 @@ const NiconicoPage = () => {
         />
         <Button type="submit">Get Video Info</Button>
       </form>
-      {videoId !== "" && <NiconicoInfo videoId={videoId} />}
+      {videoId !== "" && <NiconicoInfo key={videoId} videoId={videoId} />}
     </SearchFormWrapper>
   );
 };
