@@ -33,6 +33,13 @@
   filter: brightness(0.82);
 }
 
+// The plate can't match the darker blue, so remove it: the filter turns the
+// plate black and the 空 white, and the screen blend shows only the white.
+:global(html.darkerBlue:not(.dark)) .navBar > img {
+  filter: grayscale(1) brightness(0.6) contrast(5);
+  mix-blend-mode: screen;
+}
+
 .leftIcons {
   display: flex;
   align-items: center;

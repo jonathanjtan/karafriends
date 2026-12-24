@@ -11,6 +11,7 @@ import {
   useRoomSettings,
 } from "../../../common/settings";
 import useConfig from "../../hooks/useConfig";
+import useDarkerBlue from "../../hooks/useDarkerBlue";
 import useUserIdentity from "../../hooks/useUserIdentity";
 import * as styles from "./RoomSettings.module.scss";
 import SettingRow from "./SettingRow";
@@ -27,7 +28,8 @@ const DEFAULT_BREAK_MESSAGE = "⚠️ Don't forget to stay hydrated!";
 // The phone's settings drawer. Every row comes from the shared manifest
 // (common/settings), so this file is styling and the handful of remocon-only
 // concerns: supervised mode, and attributing a break message to whoever set
-// it. The big screen renders the same manifest through renderer/Sidebar.
+// it. The big screen renders the same manifest through renderer/Sidebar. The
+// last section is not room-wide and not in the manifest: it is about this phone.
 const RoomSettings = ({ onNavigate }: { onNavigate?: () => void }) => {
   const settings = useRoomSettings();
   const { serviceHealth, isRechecking, recheck } = useServiceHealth();
@@ -36,6 +38,7 @@ const RoomSettings = ({ onNavigate }: { onNavigate?: () => void }) => {
 
   const config = useConfig();
   const identity = useUserIdentity();
+  const darkerBlue = useDarkerBlue();
 
   // Room-wide settings affect everyone; in supervised mode only admins get to
   // touch them (same policy as playback controls).
@@ -109,26 +112,42 @@ const RoomSettings = ({ onNavigate }: { onNavigate?: () => void }) => {
       <div className={styles.header}>
         <span>Settings</span>
       </div>
-      <div className={classnames(styles.body, { [styles.disabled]: disabled })}>
-        {SECTIONS.map((section) => {
-          const defs = settingsForSurface("remocon", section.id, settings);
-          const extras = sectionExtras[section.id];
-          if (defs.length === 0 && !extras) return null;
-          return (
-            <React.Fragment key={section.id}>
-              <div className={styles.sectionHeader}>{section.label}</div>
-              {extras}
-              {defs.map((def) => (
-                <SettingRow
-                  key={def.label}
-                  def={def}
-                  settings={settings}
-                  actions={actions}
-                />
-              ))}
-            </React.Fragment>
-          );
-        })}
+      <div className={styles.body}>
+        <div className={classnames({ [styles.disabled]: disabled })}>
+          {SECTIONS.map((section) => {
+            const defs = settingsForSurface("remocon", section.id, settings);
+            const extras = sectionExtras[section.id];
+            if (defs.length === 0 && !extras) return null;
+            return (
+              <React.Fragment key={section.id}>
+                <div className={styles.sectionHeader}>{section.label}</div>
+                {extras}
+                {defs.map((def) => (
+                  <SettingRow
+                    key={def.label}
+                    def={def}
+                    settings={settings}
+                    actions={actions}
+                  />
+                ))}
+              </React.Fragment>
+            );
+          })}
+        </div>
+        {/* Outside the part supervised mode locks, because it changes nothing
+            for anyone else. */}
+        <div className={styles.sectionHeader}>This phone</div>
+        <SettingRow
+          def={{
+            kind: "toggle",
+            section: "display",
+            label: "Darker Blue (experimental)",
+            hint: "Makes the buttons and bars easier to read. Changes only this phone, and only in the light theme.",
+            get: () => darkerBlue,
+          }}
+          settings={settings}
+          actions={actions}
+        />
       </div>
     </div>
   );

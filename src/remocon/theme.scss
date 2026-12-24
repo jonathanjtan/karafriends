@@ -91,6 +91,23 @@
   --on-warning: #3e2723;
 }
 
+/* A trial of a darker brand blue, switched on per phone under "This phone" in
+   the settings (hooks/useDarkerBlue.ts). White text on it is 4.7:1, against
+   2.3:1 on the standard blue. Light theme only, since the dark theme has blues
+   of its own. */
+html.darkerBlue:not(.dark) {
+  --accent: #007ab8;
+  --accent-surface: #007ab8;
+  --accent-soft: rgba(0, 122, 184, 0.2);
+
+  --chrome: #007ab8;
+  --on-chrome-raised: #007ab8;
+  --chrome-veil: rgba(0, 122, 184, 0.9);
+  /* The standard values stand out too little against a darker bar. */
+  --chrome-inset: rgba(0, 0, 0, 0.18);
+  --track-on-chrome: #262626;
+}
+
 /* Plain `html.dark`, not `:global(html.dark)`, because this file is not a
    `*.module.scss`, so Parcel ships it as global CSS and nothing gets hashed. */
 html.dark {
