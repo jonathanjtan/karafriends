@@ -1,4 +1,4 @@
-import { ChildProcess, spawn } from "child_process";
+import { ChildProcess } from "child_process";
 import { app } from "electron"; // tslint:disable-line:no-implicit-dependencies
 import fs from "fs";
 import path from "path";
@@ -6,6 +6,7 @@ import process from "process";
 
 import invariant from "ts-invariant";
 
+import { spawn } from "./childProcesses";
 import karafriendsConfig from "./config";
 
 import {
@@ -276,6 +277,71 @@ function removeVideoDownloadFromQueue(
   const index = downloadQueue.indexOf(downloadQueueItem);
   if (index !== -1) {
     downloadQueue.splice(index, 1);
+  }
+}
+
+function isSameDownload(a: DownloadQueueItem, b: DownloadQueueItem): boolean {
+  return (
+    a.downloadType === b.downloadType &&
+    a.songId === b.songId &&
+    a.suffix === b.suffix
+  );
+}
+
+function isSamePerson(a: UserIdentity, b: UserIdentity): boolean {
+  return a.personId && b.personId
+    ? a.personId === b.personId
+    : a.deviceId === b.deviceId;
+}
+
+// What to do for each request that asked for a song someone else was already
+// downloading. The requests are in the download queue too, so they count
+// towards their singer's song limit.
+const waitingDownloads = new WeakMap<
+  DownloadQueueItem,
+  (succeeded: boolean) => void
+>();
+
+// Call when the download is already running. A second press by the same person
+// does nothing.
+function waitForDownload(
+  downloadQueue: DownloadQueueItem[],
+  downloadQueueItem: DownloadQueueItem,
+  onDone: (succeeded: boolean) => void,
+): void {
+  if (
+    downloadQueue.some(
+      (item) =>
+        isSameDownload(item, downloadQueueItem) &&
+        isSamePerson(item.userIdentity, downloadQueueItem.userIdentity),
+    )
+  ) {
+    console.info(`${downloadQueueItem.songId} is already downloading`);
+    return;
+  }
+
+  waitingDownloads.set(downloadQueueItem, onDone);
+  downloadQueue.push(downloadQueueItem);
+}
+
+function finishWaitingDownloads(
+  downloadQueue: DownloadQueueItem[],
+  finished: DownloadQueueItem,
+  succeeded: boolean,
+): void {
+  const waiting = downloadQueue.filter(
+    (item) => isSameDownload(item, finished) && waitingDownloads.has(item),
+  );
+
+  // All of them first, or the first to start again would wait for the rest.
+  waiting.forEach((item) => removeVideoDownloadFromQueue(downloadQueue, item));
+
+  for (const item of waiting) {
+    try {
+      waitingDownloads.get(item)?.(succeeded);
+    } catch (e) {
+      console.error(`Failed queueing ${item.songId} after its download`, e);
+    }
   }
 }
 
@@ -2105,16 +2171,21 @@ function composeJoysoundVideoPromise(
       }
 
       if (code === 0) {
-        const metadata: JoysoundVideoData = {
-          songDuration:
-            getSongDuration(telopBuffer.buffer as ArrayBuffer) * 1000,
-          songPlaytime: getJoysoundOggPlaytime(oggBuffer),
-          songId,
-          oggBuffer,
-          videoPlaytime,
-        };
+        // Malformed telop data throws here.
+        try {
+          const metadata: JoysoundVideoData = {
+            songDuration:
+              getSongDuration(telopBuffer.buffer as ArrayBuffer) * 1000,
+            songPlaytime: getJoysoundOggPlaytime(oggBuffer),
+            songId,
+            oggBuffer,
+            videoPlaytime,
+          };
 
-        resolve(metadata);
+          resolve(metadata);
+        } catch (e) {
+          reject(e);
+        }
       } else {
         console.error(
           `Error downloading Joysound video with ID ${songId}: code=${code}, signal=${signal}, log=${ffmpegLogFilename}`,
@@ -2382,18 +2453,32 @@ export function downloadJoysoundData(
   failedDownloads.delete(progressKey);
   defaultVideoFallbacks.delete(progressKey);
 
+  const downloadQueueItem: DownloadQueueItem = {
+    downloadType: 0,
+    userIdentity,
+    songId,
+    suffix: youtubeVideoId,
+    progress: 0.0,
+  };
+
   // A pipeline for this exact song+video is already in flight (its
-  // download-queue entry lives until the song is pushed to the queue). It
-  // will land the song itself, so a repeat press is a no-op.
-  if (
-    downloadQueue.some(
-      (item) =>
-        item.downloadType === 0 &&
-        item.songId === songId &&
-        item.suffix === youtubeVideoId,
-    )
-  ) {
-    console.error(`${videoFilename} was already queued, not redownloading`);
+  // download-queue entry lives until the song is pushed to the queue). When it
+  // is done, this starts again and finds the finished file, or makes its own if
+  // the two differ on video sync. If the YouTube video failed, it would fail
+  // again, so this goes straight to the default one.
+  if (downloadQueue.some((item) => isSameDownload(item, downloadQueueItem))) {
+    waitForDownload(downloadQueue, downloadQueueItem, (succeeded) => {
+      if (!succeeded && !youtubeVideoId) return;
+
+      downloadJoysoundData(
+        downloadQueue,
+        userIdentity,
+        joysoundApi,
+        succeeded ? queueItem : { ...queueItem, youtubeVideoId: null },
+        pushToHead,
+        pushSongToQueue,
+      );
+    });
 
     return;
   }
@@ -2432,14 +2517,6 @@ export function downloadJoysoundData(
   }
 
   fs.closeSync(fs.openSync(tempFilename, "w"));
-
-  const downloadQueueItem: DownloadQueueItem = {
-    downloadType: 0,
-    userIdentity,
-    songId,
-    suffix: youtubeVideoId,
-    progress: 0.0,
-  };
 
   downloadQueue.push(downloadQueueItem);
 
@@ -2615,6 +2692,7 @@ export function downloadJoysoundData(
       removeVideoDownloadFromQueue(downloadQueue, downloadQueueItem);
 
       pushSongToQueue(queueItem, pushToHead);
+      finishWaitingDownloads(downloadQueue, downloadQueueItem, true);
     })
     .catch((error) => {
       console.error(
@@ -2647,6 +2725,8 @@ export function downloadJoysoundData(
       } else {
         failedDownloads.add(progressKey);
       }
+
+      finishWaitingDownloads(downloadQueue, downloadQueueItem, false);
     })
     // Starting the fallback can throw too, and a rejection that nothing
     // catches exits the app.
@@ -2656,6 +2736,7 @@ export function downloadJoysoundData(
         error,
       );
       failedDownloads.add(progressKey);
+      finishWaitingDownloads(downloadQueue, downloadQueueItem, false);
     });
 }
 
@@ -2690,8 +2771,18 @@ export function downloadYoutubeVideo(
 
   const tempFilename = `${videoFilename}.tmp`;
 
+  const downloadQueueItem: DownloadQueueItem = {
+    downloadType: 1,
+    userIdentity,
+    songId: videoId,
+    suffix: null,
+    progress: 0.0,
+  };
+
   if (isVideoCurrentlyDownloading(tempFilename, downloadQueue, 1, videoId)) {
-    console.error(`${videoFilename} was already queued, not redownloading`);
+    waitForDownload(downloadQueue, downloadQueueItem, (succeeded) => {
+      if (succeeded) onComplete();
+    });
 
     return;
   } else if (fs.existsSync(tempFilename)) {
@@ -2701,14 +2792,6 @@ export function downloadYoutubeVideo(
   }
 
   fs.closeSync(fs.openSync(tempFilename, "w"));
-
-  const downloadQueueItem: DownloadQueueItem = {
-    downloadType: 1,
-    userIdentity,
-    songId: videoId,
-    suffix: null,
-    progress: 0.0,
-  };
 
   downloadQueue.push(downloadQueueItem);
 
@@ -2764,6 +2847,7 @@ export function downloadYoutubeVideo(
     removeVideoDownloadFromQueue(downloadQueue, downloadQueueItem);
     failedDownloads.add(progressKey);
     removeTempFile(tempFilename);
+    finishWaitingDownloads(downloadQueue, downloadQueueItem, false);
   });
 
   ytdlp.on("exit", (code, signal) => {
@@ -2783,6 +2867,7 @@ export function downloadYoutubeVideo(
       console.error(
         `Error downloading Youtube Video with ID ${videoId}: code=${code}, signal=${signal}, log=${ytdlpLogFilename}`,
       );
+      finishWaitingDownloads(downloadQueue, downloadQueueItem, false);
       return;
     }
 
@@ -2797,6 +2882,7 @@ export function downloadYoutubeVideo(
     }
 
     onComplete();
+    finishWaitingDownloads(downloadQueue, downloadQueueItem, true);
   });
 }
 
@@ -2821,8 +2907,18 @@ export function downloadNicoVideo(
 
   const tempFilename = `${videoFilename}.tmp`;
 
+  const downloadQueueItem: DownloadQueueItem = {
+    downloadType: 2,
+    userIdentity,
+    songId: videoId,
+    suffix: null,
+    progress: 0.0,
+  };
+
   if (isVideoCurrentlyDownloading(tempFilename, downloadQueue, 2, videoId)) {
-    console.error(`${videoFilename} was already queued, not redownloading`);
+    waitForDownload(downloadQueue, downloadQueueItem, (succeeded) => {
+      if (succeeded) onComplete();
+    });
 
     return;
   } else if (fs.existsSync(tempFilename)) {
@@ -2832,14 +2928,6 @@ export function downloadNicoVideo(
   }
 
   fs.closeSync(fs.openSync(tempFilename, "w"));
-
-  const downloadQueueItem: DownloadQueueItem = {
-    downloadType: 2,
-    userIdentity,
-    songId: videoId,
-    suffix: null,
-    progress: 0.0,
-  };
 
   downloadQueue.push(downloadQueueItem);
 
@@ -2896,6 +2984,7 @@ export function downloadNicoVideo(
     removeVideoDownloadFromQueue(downloadQueue, downloadQueueItem);
     failedDownloads.add(progressKey);
     removeTempFile(tempFilename);
+    finishWaitingDownloads(downloadQueue, downloadQueueItem, false);
   });
 
   ytdlp.on("exit", (code, signal) => {
@@ -2918,6 +3007,8 @@ export function downloadNicoVideo(
         `Error downloading Niconico Video with ID ${videoId}: code=${code}, signal=${signal}, log=${ytdlpLogFilename}`,
       );
     }
+
+    finishWaitingDownloads(downloadQueue, downloadQueueItem, code === 0);
   });
 }
 
