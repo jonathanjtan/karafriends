@@ -7,6 +7,10 @@ const sevenBin = require("7zip-bin");
 const packager = require("electron-packager");
 const { glob } = require("glob");
 
+// Node exits with 0 when a library stops without settling its promise, so the
+// run counts as failed until it reaches the end.
+process.exitCode = 1;
+
 (async () => {
   const buildFiles = new Set([
     "",
@@ -76,4 +80,5 @@ const { glob } = require("glob");
     throw zip.error || new Error(`7za failed: ${zip.stderr}`);
   }
   console.log(`Built ${output}.zip.`);
+  process.exitCode = 0;
 })();

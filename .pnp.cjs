@@ -9401,13 +9401,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["buffer-crc32", [\
-      ["npm:0.2.13", {\
-        "packageLocation": "./.yarn/cache/buffer-crc32-npm-0.2.13-c4b6fceac1-06252347ae.zip/node_modules/buffer-crc32/",\
-        "packageDependencies": [\
-          ["buffer-crc32", "npm:0.2.13"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:1.0.0", {\
         "packageLocation": "./.yarn/cache/buffer-crc32-npm-1.0.0-3a0d1f8f40-ef3b7c0762.zip/node_modules/buffer-crc32/",\
         "packageDependencies": [\
@@ -11849,7 +11842,7 @@ const RAW_RUNTIME_STATE =
           ["@types/yauzl", "npm:2.10.3"],\
           ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
           ["get-stream", "npm:5.2.0"],\
-          ["yauzl", "npm:2.10.0"]\
+          ["yauzl", "npm:3.4.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -11978,16 +11971,6 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/fbjs-css-vars-npm-1.0.2-c233f16598-72baf6d22c.zip/node_modules/fbjs-css-vars/",\
         "packageDependencies": [\
           ["fbjs-css-vars", "npm:1.0.2"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["fd-slicer", [\
-      ["npm:1.1.0", {\
-        "packageLocation": "./.yarn/cache/fd-slicer-npm-1.1.0-3cade0050a-db3e34fa48.zip/node_modules/fd-slicer/",\
-        "packageDependencies": [\
-          ["fd-slicer", "npm:1.1.0"],\
-          ["pend", "npm:1.2.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -21677,12 +21660,11 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["yauzl", [\
-      ["npm:2.10.0", {\
-        "packageLocation": "./.yarn/cache/yauzl-npm-2.10.0-72e70ea021-1e4c311050.zip/node_modules/yauzl/",\
+      ["npm:3.4.0", {\
+        "packageLocation": "./.yarn/cache/yauzl-npm-3.4.0-1c34910f2f-76c1ca2084.zip/node_modules/yauzl/",\
         "packageDependencies": [\
-          ["yauzl", "npm:2.10.0"],\
-          ["buffer-crc32", "npm:0.2.13"],\
-          ["fd-slicer", "npm:1.1.0"]\
+          ["yauzl", "npm:3.4.0"],\
+          ["pend", "npm:1.2.0"]\
         ],\
         "linkType": "HARD"\
       }]\
