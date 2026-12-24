@@ -104,18 +104,23 @@ function bestLagInRange(
   lagMin: number,
   lagMax: number,
 ): { lag: number; corr: number } {
+  // Running sums of squares give each lag's two energy terms without summing
+  // them again. The samples are integers, so the sums are exact.
+  const energy = new Float64Array(FRAME_SAMPLES + 1);
+  for (let i = 0; i < FRAME_SAMPLES; i++) {
+    energy[i + 1] = energy[i] + samples[offset + i] * samples[offset + i];
+  }
+
   const corrs = new Float32Array(lagMax - lagMin + 1);
   let bestCorr = -Infinity;
   for (let lag = lagMin; lag <= lagMax; lag++) {
     let num = 0;
-    let denA = 0;
-    let denB = 0;
     const end = offset + FRAME_SAMPLES - lag;
     for (let i = offset; i < end; i++) {
       num += samples[i] * samples[i + lag];
-      denA += samples[i] * samples[i];
-      denB += samples[i + lag] * samples[i + lag];
     }
+    const denA = energy[FRAME_SAMPLES - lag];
+    const denB = energy[FRAME_SAMPLES] - energy[lag];
     const corr = num / (Math.sqrt(denA * denB) + 1e-9);
     corrs[lag - lagMin] = corr;
     if (corr > bestCorr) bestCorr = corr;
