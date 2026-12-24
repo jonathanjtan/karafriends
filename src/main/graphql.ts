@@ -21,6 +21,7 @@ import { expressMiddleware } from "@as-integrations/express5";
 import { makeExecutableSchema } from "@graphql-tools/schema";
 import isDev from "electron-is-dev";
 import express, { Application } from "express";
+import { parse } from "graphql";
 import { PubSub } from "graphql-subscriptions";
 import { useServer } from "graphql-ws/use/ws"; // tslint:disable-line:no-submodule-imports
 import Kuroshiro from "kuroshiro";
@@ -5391,6 +5392,9 @@ function triggerHealthCheck(force = false): Promise<ServiceHealthState> {
 }
 
 const HEALTH_CHECK_INTERVAL_MS = 3 * 60 * 1000;
+// Checking a query takes time quadratic in its repeated fields, and a 200kb one
+// stopped the whole app for a minute. The app's own are under 200 tokens.
+const PARSE_LIMITS = { maxTokens: 5000 };
 const UPSTREAM_FETCH_TIMEOUT_MS = 30 * 1000;
 const UPSTREAM_BODY_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -5435,7 +5439,14 @@ export function applyGraphQLMiddleware(app: Application) {
   });
   wsServer.on("error", (err) => console.error("WebSocket server error", err));
 
-  const serverCleanup = useServer({ schema }, wsServer);
+  const serverCleanup = useServer(
+    {
+      schema,
+      parse: (source, options) =>
+        parse(source, { ...options, ...PARSE_LIMITS }),
+    },
+    wsServer,
+  );
 
   db = loadDb();
   // Write the mirror once up front rather than waiting for the first saveDb:
@@ -5465,6 +5476,9 @@ export function applyGraphQLMiddleware(app: Application) {
 
   const server = new ApolloServer<IDataSources>({
     schema,
+    parseOptions: PARSE_LIMITS,
+    // Guests can see these, and a stack trace shows where the app is installed.
+    includeStacktraceInErrorResponses: isDev,
     plugins: [
       ApolloServerPluginDrainHttpServer({ httpServer }),
       ApolloServerPluginCacheControlDisabled(),
