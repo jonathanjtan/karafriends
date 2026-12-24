@@ -2903,6 +2903,70 @@ export function downloadYoutubeVideo(
   });
 }
 
+const NICO_LOOKUP_TIMEOUT_MS = 30 * 1000;
+
+export interface NicoVideoDetails {
+  readonly author: string;
+  readonly channelId: string;
+  readonly description: string;
+  readonly lengthSeconds: number;
+  readonly title: string;
+  readonly thumbnailUrl: string;
+  readonly viewCount: number;
+}
+
+// yt-dlp is replaced by a current version on every build, so it follows changes
+// to Niconico's pages.
+export async function fetchNicoVideoInfo(
+  videoId: string,
+): Promise<NicoVideoDetails> {
+  invariant(/^(?:[a-z]{2})?\d+$/.test(videoId), "Not a Niconico video ID");
+
+  const env = { ...process.env };
+  delete env.http_proxy;
+
+  const ytdlp = spawn(
+    resourcePaths.ytdlp,
+    [
+      "--dump-single-json",
+      "--ignore-no-formats-error",
+      "--",
+      `https://www.nicovideo.jp/watch/${videoId}`,
+    ],
+    { env, stdio: ["ignore", "pipe", "pipe"] },
+  );
+  const timer = setTimeout(() => ytdlp.kill(), NICO_LOOKUP_TIMEOUT_MS);
+
+  try {
+    const stdout: Buffer[] = [];
+    let stderr = "";
+    ytdlp.stdout!.on("data", (chunk) => stdout.push(chunk));
+    ytdlp.stderr!.on("data", (chunk) => (stderr += chunk));
+
+    const code = await new Promise((resolve, reject) => {
+      ytdlp.on("error", reject);
+      ytdlp.on("close", resolve);
+    });
+    if (code !== 0) {
+      throw new Error(`yt-dlp exited with ${code}: ${stderr.trim()}`);
+    }
+
+    const info = JSON.parse(Buffer.concat(stdout).toString("utf8"));
+    return {
+      // Missing once an uploader has deleted their account.
+      author: info.uploader ?? "",
+      channelId: String(info.uploader_id ?? ""),
+      description: info.description ?? "",
+      lengthSeconds: Math.round(info.duration ?? 0),
+      title: info.title ?? videoId,
+      thumbnailUrl: info.thumbnail ?? "",
+      viewCount: info.view_count ?? 0,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function downloadNicoVideo(
   downloadQueue: DownloadQueueItem[],
   userIdentity: UserIdentity,

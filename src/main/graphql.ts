@@ -26,7 +26,6 @@ import { PubSub } from "graphql-subscriptions";
 import { useServer } from "graphql-ws/use/ws"; // tslint:disable-line:no-submodule-imports
 import Kuroshiro from "kuroshiro";
 import KuromojiAnalyzer from "kuroshiro-analyzer-kuromoji";
-import { Nicovideo } from "niconico";
 import nodeFetch from "node-fetch";
 import tunnel from "tunnel";
 import { Innertube } from "youtubei.js";
@@ -75,6 +74,7 @@ import {
   downloadNicoVideo,
   downloadYoutubeVideo,
   ensureTuningVideo,
+  fetchNicoVideoInfo,
   getVideoDownloadProgress,
   TEMP_FOLDER,
 } from "./../common/videoDownloader";
@@ -2377,26 +2377,6 @@ function countedSubscription(event: SubscriptionEvent) {
   };
 }
 
-const nicovideo = new Nicovideo();
-
-interface WatchData {
-  owner: {
-    id: number;
-    nickname: string;
-  };
-  video: {
-    count: {
-      view: number;
-    };
-    description: string;
-    duration: number;
-    title: string;
-    thumbnail: {
-      player: string;
-    };
-  };
-}
-
 // The identity a queue item should carry: the person's current name/avatar,
 // stamped with their personId, but keeping the device that actually queued
 // it. Replaces the old session-scoped latestIdentityByDevice map. The
@@ -3869,19 +3849,12 @@ const resolvers = {
       args: { videoId: string },
     ): Promise<NicoVideoInfoResult> => {
       try {
-        // @ts-ignore
-        const watchData: WatchData = await nicovideo.watch(args.videoId);
         return {
           __typename: "NicoVideoInfo",
-          author: watchData.owner.nickname,
-          channelId: watchData.owner.id.toString(10),
-          description: watchData.video.description,
-          lengthSeconds: watchData.video.duration,
-          title: watchData.video.title,
-          thumbnailUrl: watchData.video.thumbnail.player,
-          viewCount: watchData.video.count.view,
+          ...(await fetchNicoVideoInfo(args.videoId)),
         };
       } catch (e) {
+        console.error("Niconico lookup failed:", e);
         return {
           __typename: "NicoVideoInfoError",
           reason: "Failed getting video info. Maybe an invalid VideoID?",
