@@ -1213,7 +1213,9 @@ function parseViewCountText(text: string | undefined): number {
 // covers artists whose real channel uses a differently-scripted name than
 // Joysound's stored artist name (e.g. "Official髭男dism" vs. the channel's
 // own "OFFICIAL HIGE DANDISM"), where a text-based channel match can never
-// succeed.
+// succeed. Song titles are not unique, though: a tagged video that names the
+// artist nowhere may be another artist's song of the same name, so it ranks one
+// tier lower.
 const OFFICIAL_VIDEO_TAG_PATTERN = /[([【（［]\s*official\b/i;
 
 // Fan-made anime music videos are a deliberate, well-produced pairing of the
@@ -1266,14 +1268,20 @@ function musicVideoCandidateTier(
       lowerAuthor === variant ||
       (!!authorTokenKey && authorTokenKey === romajiTokenKey(variant)),
   );
-  const isRelatedArtistChannel = lowerVariants.some((variant) => {
-    if (lowerAuthor.includes(variant)) return true;
-    const variantTokens = romajiTokenKey(variant).split(" ").filter(Boolean);
-    return (
-      variantTokens.length > 0 &&
-      variantTokens.every((token) => authorTokens.has(token))
-    );
-  });
+  const namesArtist = (text: string, tokens: Set<string>) =>
+    lowerVariants.some((variant) => {
+      if (text.includes(variant)) return true;
+      const variantTokens = romajiTokenKey(variant).split(" ").filter(Boolean);
+      return (
+        variantTokens.length > 0 &&
+        variantTokens.every((token) => tokens.has(token))
+      );
+    });
+  const isRelatedArtistChannel = namesArtist(lowerAuthor, authorTokens);
+  const isArtistInTitle = namesArtist(
+    lowerTitle,
+    new Set(romajiTokenKey(candidate.title).split(" ")),
+  );
   // Strip the artist's own name before checking for a bare "official"
   // mention. Some artists (e.g. "Official髭男dism") have brand names that
   // themselves contain the word, which would otherwise look like a tag on
@@ -1297,13 +1305,13 @@ function musicVideoCandidateTier(
 
   if (
     isExactArtistChannel ||
-    hasOfficialVideoTag ||
+    (hasOfficialVideoTag && isArtistInTitle) ||
     (isRelatedArtistChannel && (isOfficialTitle || isVerifiedArtistChannel))
   ) {
     return 0;
   }
 
-  if (isRelatedArtistChannel) {
+  if (isRelatedArtistChannel || hasOfficialVideoTag) {
     return 1;
   }
 

@@ -23,6 +23,7 @@ const EXCLUDED_TITLE_KEYWORDS = [
   "karaoke",
   "nightcore",
   "8d audio",
+  "slowed",
   "midi",
   "dance practice",
   "lyrics",
@@ -36,6 +37,8 @@ const EXCLUDED_TITLE_KEYWORDS = [
   "歌ってみた", // "tried singing it" - amateur cover
   "弾いてみた", // "tried playing it" - amateur instrumental cover
   "弾き語り", // solo acoustic cover
+  "リアクション", // reaction
+  "オルゴール", // music box arrangement
   "歌詞付き", // "with lyrics" - lyrics video
   "歌詞動画", // lyrics video
   "歌詞あり", // "has lyrics" - lyrics video
@@ -54,6 +57,7 @@ const EXCLUDED_TITLE_KEYWORDS = [
 // franchise with hundreds of songs in both catalogs.
 const EXCLUDED_TITLE_WORD_PATTERNS = [
   /(?<!\blove )\blive\b/,
+  /\bsped[\s-]*up\b/,
   /(?<!ド|ラブ)ライブ/,
   // World live and band live, which only look like they contain ドライブ.
   /(?:ワール|バン)ドライブ/,

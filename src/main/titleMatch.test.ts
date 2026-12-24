@@ -24,6 +24,7 @@ test("keeps uploads of songs named after an excluded word", () => {
     ["Live Forever", "Oasis - Live Forever (Official Video)"],
     ["Live And Let Die", "Live and Let Die (Remastered)"],
     ["Undercover", "The Rolling Stones - Undercover [Official]"],
+    ["Sped Up", "Sped Up (Official Video)"],
     ["リカバー", "リカバー　ＭＶ"],
     ["アイドル", "YOASOBI「アイドル」 Official Music Video"],
     ["Snow halation", "【PV】Snow halation「ラブライブ！」"],
@@ -48,6 +49,11 @@ test("still drops covers, lyric videos and live takes", () => {
     ["Snow halation", "ラブライブ！ Snow halation ライブ映像"],
     ["Snow halation", "Love Live! Snow halation (live)"],
     // A name this short is inside the word that gives the cover away.
+    ["アイドル", "YOASOBI アイドル (sped up)"],
+    ["アイドル", "アイドル (Sped-Up Version)"],
+    ["アイドル", "アイドル - YOASOBI (slowed + reverb)"],
+    ["アイドル", "海外の反応 アイドル リアクション"],
+    ["アイドル", "アイドル オルゴール"],
     ["E", "Acoustic cover of E"],
     ["Alive", "Alive - live session"],
   ]) {
