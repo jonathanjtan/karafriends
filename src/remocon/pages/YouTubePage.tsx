@@ -67,22 +67,20 @@ const YouTubePage = () => {
   const { nickname } = useUserIdentity();
   const currentSong = useNowPlaying();
 
-  const params = useParams<YouTubeParams>();
+  const { videoId = "" } = useParams<YouTubeParams>();
   const location = useLocation();
   const inputRef = useRef<HTMLInputElement>(null);
-
-  const [videoId, setVideoId] = useState<string>(params.videoId || "");
 
   // A row from the karaoke-channel search arrives with the song and artist
   // already parsed out of the video title, and those are what should land in
   // the queue: "Mr. Brightside" by "The Killers", not "The Killers - Mr.
   // Brightside (Karaoke Version)". Pasting a different URL into the form
-  // below drops them: they described the video this page was opened with.
+  // below opens this page anew without them.
   const routedSong = location.state as {
     name?: string;
     artistName?: string;
   } | null;
-  const [songOverride, setSongOverride] = useState<{
+  const [songOverride] = useState<{
     name: string;
     artistName: string;
   } | null>(
@@ -96,9 +94,9 @@ const YouTubePage = () => {
     if (!inputRef.current) return;
     const newVideoId = getVideoId(inputRef.current.value);
     if (newVideoId !== null) {
-      setVideoId(newVideoId);
-      setSongOverride(null);
-      history.replaceState({}, "", `#/search/youtube/${newVideoId}`);
+      navigate(`/search/youtube/${encodeURIComponent(newVideoId)}`, {
+        replace: true,
+      });
     } else {
       inputRef.current.setCustomValidity(NOT_A_VIDEO_MESSAGE);
       inputRef.current.reportValidity();
@@ -106,16 +104,10 @@ const YouTubePage = () => {
   };
 
   useEffect(() => {
-    if (
-      isYouTubeVideoWithLyricsPlaying(
-        currentSong,
-        videoId || params.videoId || "",
-        nickname,
-      )
-    ) {
-      navigate(`/adhocLyrics/${videoId || params.videoId || ""}`);
+    if (isYouTubeVideoWithLyricsPlaying(currentSong, videoId, nickname)) {
+      navigate(`/adhocLyrics/${videoId}`);
     }
-  }, [currentSong, videoId, params.videoId, nickname, navigate]);
+  }, [currentSong, videoId, nickname, navigate]);
 
   return (
     <SearchFormWrapper>
@@ -130,13 +122,7 @@ const YouTubePage = () => {
         <Button type="submit">Get Video Info</Button>
       </form>
       {videoId !== "" && (
-        // Keyed so lyrics and a caption picked for one video don't go with
-        // the next one looked up.
-        <YouTubeInfo
-          key={videoId}
-          videoId={videoId}
-          songOverride={songOverride}
-        />
+        <YouTubeInfo videoId={videoId} songOverride={songOverride} />
       )}
     </SearchFormWrapper>
   );

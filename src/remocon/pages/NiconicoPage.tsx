@@ -1,5 +1,5 @@
-import React, { useRef, useState } from "react";
-import { useParams } from "react-router";
+import React, { useRef } from "react";
+import { useNavigate, useParams } from "react-router";
 
 import Button from "../components/Button";
 import NiconicoInfo from "../components/NiconicoInfo";
@@ -22,17 +22,18 @@ type NiconicoParams = {
 };
 
 const NiconicoPage = () => {
-  const params = useParams<NiconicoParams>();
+  const navigate = useNavigate();
+  const { videoId = "" } = useParams<NiconicoParams>();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [videoId, setVideoId] = useState<string>(params.videoId || "");
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputRef.current) return;
     const newVideoId = getVideoId(inputRef.current.value);
     if (newVideoId !== null) {
-      setVideoId(newVideoId);
-      history.replaceState({}, "", `#/search/niconico/${newVideoId}`);
+      navigate(`/search/niconico/${encodeURIComponent(newVideoId)}`, {
+        replace: true,
+      });
     }
   };
 
@@ -47,7 +48,7 @@ const NiconicoPage = () => {
         />
         <Button type="submit">Get Video Info</Button>
       </form>
-      {videoId !== "" && <NiconicoInfo key={videoId} videoId={videoId} />}
+      {videoId !== "" && <NiconicoInfo videoId={videoId} />}
     </SearchFormWrapper>
   );
 };
