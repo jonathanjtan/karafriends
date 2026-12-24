@@ -43,6 +43,10 @@ $tile-gap: 8px;
 // full-width button at this ratio would be half the screen tall.
 $golden-ratio: 1.618;
 
+// 22px, or less on a phone under 360px wide, where "Calibrate" would otherwise
+// break in the middle of the word. Measured against .grid, its container.
+$small-label-size: min(22px, 6.2cqw);
+
 .grid {
   // Keeps the squares phone-button-sized and centered instead of ballooning
   // on tablet/desktop widths.
@@ -104,7 +108,7 @@ $golden-ratio: 1.618;
   // Same size as the bottom row's labels, which keeps "YouTube Search" on one
   // line inside the shorter button.
   .text {
-    font-size: 22px;
+    font-size: $small-label-size;
     line-height: 1.05;
   }
 }
@@ -312,7 +316,7 @@ $label-lightness-dark: 92%;
   // "Oricon Top N" wraps to two lines in a third-width tile; the tightened
   // leading keeps both inside the button on narrow (320px) phones.
   .text {
-    font-size: 22px;
+    font-size: $small-label-size;
     line-height: 1.05;
   }
 }
