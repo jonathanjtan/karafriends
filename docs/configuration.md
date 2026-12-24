@@ -59,7 +59,7 @@ the other service just won't return results.
 
 | Field         | Default | Meaning                                                                                                          |
 | ------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
-| `devPort`     | `3000`  | Port the Parcel dev server runs on. Only relevant in development.                                                |
+| `devPort`     | `3000`  | Port the dev static server runs on. Only relevant in development.                                                |
 | `remoconPort` | `8080`  | Port the Electron main process serves the remocon and `/graphql` on. This is the port guests' phones connect to. |
 
 The QR code on the TV is built from `karafriends.local` (via mDNS) plus
@@ -68,9 +68,9 @@ automatically.
 
 ### Outbound HTTP proxy
 
-These let karafriends route its outgoing HTTP traffic for DAM, JOYSOUND,
-YouTube and Niconico through a corporate proxy. Most users leave
-`proxyEnable` false.
+These let karafriends route its DAM and JOYSOUND traffic through an HTTP
+proxy. `yt-dlp` downloads from YouTube and Niconico go direct. Most users
+leave `proxyEnable` false.
 
 | Field         | Default           | Meaning              |
 | ------------- | ----------------- | -------------------- |
@@ -80,9 +80,10 @@ YouTube and Niconico through a corporate proxy. Most users leave
 | `proxyUser`   | `PROXY_USER_HERE` | HTTP Basic username. |
 | `proxyPass`   | `PROXY_PASS_HERE` | HTTP Basic password. |
 
-The Electron window's session and the Apollo data sources are both
-configured to honor these. Local addresses (RFC1918 ranges) bypass the
-proxy automatically, so the remocon traffic over your LAN is unaffected.
+The Electron window's session, the main process's DAM and JOYSOUND
+requests, and `ffmpeg`'s DAM downloads use the proxy. Local addresses
+(RFC1918 ranges) bypass it in the window's session, so the remocon traffic
+over your LAN is unaffected.
 
 ### YouTube cookies (age-restricted videos)
 

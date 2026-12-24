@@ -1,8 +1,9 @@
 # Development
 
 This page walks through getting karafriends to build from a clean
-checkout. The intended platform is Windows, macOS, or Linux on x86_64;
-the project has historically been developed primarily on macOS.
+checkout. The supported platforms are macOS (arm64 and x86_64), Linux
+x86_64 and Windows x86_64; the project has historically been developed
+primarily on macOS.
 
 ## Prerequisites
 
@@ -11,7 +12,7 @@ You need:
 - **Yarn** (the package manager). Karafriends pins itself to Yarn 4.x via
   the `packageManager` field in `package.json`, so any recent
   Corepack-enabled Node.js install will pick the right version
-  automatically. Node 20 or newer is fine.
+  automatically. Node 22.12 or newer is needed.
 - **Rust** (the systems programming language) plus Cargo, its build tool.
   Install via [rustup](https://rustup.rs/). A stable toolchain is enough
   for builds; the test target uses nightly with `cargo-careful`.
@@ -22,8 +23,9 @@ You need:
   - Linux: `build-essential` or your distro's equivalent, plus
     `libasound2-dev` (or `alsa-lib-devel` on RPM-based distros) for the
     audio backend.
-- An **internet connection** during the first build, because the build
-  downloads `yt-dlp` and `ffmpeg` (and on Windows, Steinberg's ASIO SDK).
+- **git** and an **internet connection** during the first build, because
+  the build downloads `yt-dlp`, `ffmpeg` and the avatar portraits (and on
+  Windows, Steinberg's ASIO SDK).
 
 You do _not_ need anything from Anthropic, OpenAI, DAM, or JOYSOUND to
 get the app _building_. Credentials only matter at runtime when you
@@ -51,34 +53,34 @@ yarn run-dev
 
 `yarn install` does two things: installs Node packages using Yarn's
 "Plug'n'Play" mode (no `node_modules` folder, since Yarn keeps everything
-zipped under `.yarn/cache/`), and registers Husky's Git hooks for
-linting on commit.
+zipped under `.yarn/cache/`), downloads the Electron binary, and registers
+Husky's Git hooks for linting on commit.
 
 `yarn run-dev` does a lot more:
 
-1. **`get-external-resources`** downloads `yt-dlp`, `ffmpeg`, and on
-   Windows the ASIO SDK, into `extraResources/` and `buildResources/`.
-   This is skipped on subsequent runs once the files exist.
+1. **`get-external-resources`** downloads `yt-dlp`, `ffmpeg`, the avatar
+   portraits and, on Windows, the ASIO SDK, into `extraResources/` and
+   `buildResources/`. Files already there are kept, except `yt-dlp`, which
+   is refreshed on every build.
 2. **`build-native-dev`** compiles the Rust audio module via Cargo
    and copies the resulting `.node` file to `native/index.node`.
 3. **`build-relay-dev`** runs the Relay compiler. It scans the
-   TypeScript sources for `graphql\`...\``template literals,
-type-checks each against
-[src/common/schema.graphql](../src/common/schema.graphql), and
-generates the`**generated**/\*.ts` files Relay needs at runtime.
+   TypeScript sources for `graphql` tagged template literals, type-checks
+   each against [src/common/schema.graphql](../src/common/schema.graphql),
+   and generates the `__generated__/*.ts` files Relay needs at runtime.
 4. **`build-parcel-dev`** bundles the four targets (main, preload,
    renderer, remocon) into `build/dev/`.
-5. **`parcel serve --target remocon --target renderer`** starts a
-   Parcel dev server on port 3000 that serves the renderer and remocon
-   bundles with live reload. The main Express server in step 6 reverse
-   proxies non-GraphQL requests to this dev server in development.
-6. **`electron .`** launches Electron, which runs the built main
-   bundle, opens the renderer window, and starts the Express server on
-   port 8080.
+5. **`parcel watch`** keeps the renderer and remocon bundles up to date,
+   and [scripts/devStaticServer.mjs](../scripts/devStaticServer.mjs) serves
+   them on port 3000. The main Express server reverse proxies non-GraphQL
+   requests to it in development.
+6. **`node electron.js build/dev/main_/index.js`** launches Electron, which
+   runs the built main bundle, opens the renderer window, and starts the
+   Express server on port 8080.
 
-After that, edit a `.tsx` or `.css` file and the renderer/remocon
-should hot-reload. The Rust module and the main process don't
-hot-reload, so you'll need to kill the dev server and re-run.
+After that, edit a `.tsx` or `.css` file in the renderer or remocon and
+reload the page; there is no hot reload. Changes to the Rust module, the
+preload script or the main process need a restart of `yarn run-dev`.
 
 ## What if it doesn't build?
 
@@ -109,10 +111,12 @@ All defined in [package.json](../package.json) under `scripts`.
 | `yarn build-native-prod`      | Just the Rust module, release.                                         |
 | `yarn build-relay-dev`        | Re-run Relay codegen.                                                  |
 | `yarn build-parcel-dev`       | Re-run Parcel bundling.                                                |
-| `yarn package-prod`           | Build a distributable using `electron-packager` and zip it.            |
+| `yarn package-prod`           | Package what is in `build/prod` and zip it. Run `build-prod` first.    |
+| `yarn test:unit`              | TypeScript unit tests (`src/**/*.test.ts`).                            |
+| `yarn typecheck`              | Typecheck with `tsc`.                                                  |
 | `yarn test:native`            | `cargo clippy` plus `cargo +nightly careful test` for the Rust crates. |
 | `yarn test:wdio`              | End-to-end tests via WebdriverIO (see [tests/wdio/](../tests/wdio/)).  |
-| `yarn get-external-resources` | Re-download `yt-dlp`, `ffmpeg`, and ASIO SDK (Windows).                |
+| `yarn get-external-resources` | Refresh `yt-dlp` and download whatever else is missing.                |
 
 ## How the four bundles fit on disk
 
@@ -141,17 +145,16 @@ resolution for the main process.
 
 ## Testing
 
-There are two layers of tests:
+There are three layers of tests:
 
 - **Rust unit tests** in [native/karafriends-lib/src/](../native/karafriends-lib/src/),
-  primarily for the pitch detector. Run with `yarn test:native`.
+  for the audio callbacks and pitch detection. Run with `yarn test:native`.
 - **End-to-end tests** in [tests/wdio/](../tests/wdio/), driven by
   WebdriverIO. These spin up Parcel's dev server, then Electron, and
   exercise the renderer and remocon through Chromium automation.
   Run with `yarn test:wdio`.
-
-There is no TypeScript unit test layer; front-end logic is exercised
-through the e2e tests.
+- **TypeScript unit tests** beside the code as `src/**/*.test.ts`, run on
+  Node's test runner with `yarn test:unit`.
 
 ## Code style
 
@@ -167,17 +170,15 @@ flag combinations look unusual compared to ESLint.
 
 ## Packaging a release
 
-`yarn package-prod` produces a platform-native bundle (`.app` on macOS,
-a directory tree on Windows, AppImage-style on Linux) and zips it into
-`dist/`. macOS additionally code-signs and notarizes the bundle, which
-requires Apple Developer credentials, set via the
-`NOTARIZATION_KEY_PATH` environment variable and identity strings
-hardcoded into `packager.js`. If you're building for yourself, you'll
-want to edit or comment out the signing block.
+`yarn build-prod` followed by `yarn package-prod` produces a
+platform-native bundle (a `.app` on macOS, a directory elsewhere) under
+`dist/` and zips it. `package-prod` does not compile anything. On macOS the
+bundle is code-signed and notarized only when `NOTARIZATION_KEY_PATH` is
+set, with the identity hardcoded in `packager.js`; without it you get an
+unsigned `.app`.
 
-The CI workflows under [.github/workflows/](../.github/workflows/) call
-`package-prod` for each platform and attach the results to GitHub
-Releases.
+[The release workflow](../.github/workflows/release.yaml) builds and
+packages each platform and attaches the zips to a GitHub Release.
 
 ## decryptor/
 

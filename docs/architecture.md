@@ -5,8 +5,8 @@ browser and a Node.js runtime into a single desktop application. If you've
 used VS Code, Slack's old app, or Discord, you've used Electron.
 
 Electron applications have a **main process** (full Node.js with file system,
-network, and OS access) plus one or more **renderer processes** (sandboxed
-browser windows that show UI). They communicate over a structured message
+network, and OS access) plus one or more **renderer processes** (browser
+windows that show UI). They communicate over a structured message
 channel called IPC. Karafriends extends that model by adding two more
 browser-style UIs that run _outside_ Electron, on guests' phones, and by
 calling into a Rust library for low-level audio.
@@ -29,7 +29,7 @@ This page describes each of those pieces and how they talk to each other.
                   └─────────────────────────────────────────────┘
                             ▲                       ▲
                             │ IPC + GraphQL         │ HTTP + GraphQL
-                            │ (in-process)          │ (over Wi-Fi)
+                            │ (same machine)        │ (over Wi-Fi)
                             ▼                       ▼
         ┌───────────────────────────────┐  ┌───────────────────────────────┐
         │  Renderer (Electron window)   │  │  Remocon (mobile browsers)    │
@@ -63,7 +63,7 @@ The main process is the brain. When the app starts it:
   - The **GraphQL** endpoint at `/graphql`, served by Apollo Server
     ([src/main/graphql.ts](../src/main/graphql.ts)).
   - A **reverse proxy** that, in dev, forwards every other request to the
-    Parcel dev server so phones load the remocon UI from there
+    dev static server so phones load the remocon UI from there
     ([src/main/middleware/remoconReverseProxy.ts](../src/main/middleware/remoconReverseProxy.ts)).
     In production, that middleware just serves the built remocon bundle
     statically.
@@ -95,10 +95,10 @@ This is the UI shown on the TV. It's a React app. Specifically:
   `common/telopLayout.ts` for the drawing and the row placement.
 - `AdhocLyrics.tsx` shows lyrics that someone typed into the remocon for
   a YouTube/Niconico song.
-- `PianoRoll.tsx` draws the pitch-scoring graph using WebGL shaders
-  ([renderer/shaders/](../src/renderer/shaders/)). It reads the singer's
+- `PianoRoll.tsx` draws the pitch-scoring graph using the WebGL code in
+  [common/pianoRoll/](../src/common/pianoRoll/). It reads the singer's
   detected pitch from the Rust module and compares it to the song's
-  scoring data (provided by DAM).
+  guide melody.
 - `Queue.tsx` shows the queue and `QRCode.tsx` shows the QR code guests
   scan.
 - `Effects.tsx` subscribes to the `emote` GraphQL subscription and pops
@@ -144,17 +144,20 @@ about to start.
 
 ### 4. The preload script: [src/preload/index.ts](../src/preload/index.ts)
 
-Electron renderer windows are sandboxed for security, so they can't `require`
-Node modules directly. A **preload** script runs in the renderer process
+Electron renderer windows run with context isolation and no Node
+integration, so the page can't `require` Node modules. A **preload** script runs in the renderer process
 before the page loads, with privileged access, and it can selectively
 expose APIs to the page via `contextBridge`.
 
-Karafriends' preload exposes two things to `window.karafriends`:
+The main things Karafriends' preload exposes on `window.karafriends`:
 
 - `karafriendsConfig()` reads the config from the main process over IPC.
 - `nativeAudio.*` wraps the Rust native module so the renderer can list
   input devices, start a pitch-detecting stream on one, read the latest
   detected pitch, and stop it.
+
+It also exposes the machine's IP addresses, score card and probe log saving,
+and opening and messaging the pop-out settings and QR windows.
 
 Everything else the renderer needs (song queue, GraphQL) it gets over
 HTTP/WebSocket, which doesn't need preload privileges.
@@ -167,9 +170,9 @@ A Rust crate compiled to a Node-native module (`.node` file) via the
 - `karafriends-lib`, the pure library:
   - `lib.rs` opens audio input/output devices through **cpal** (a
     cross-platform audio I/O library) and pipes mic samples through a
-    ring buffer to the pitch detector. It also drives audio output, so
-    karaoke audio paths through native code (allowing the reverb module
-    to mix into the singer's mic).
+    ring buffer to the pitch detector. It also plays the mic back through
+    the speakers with reverb. The song's own audio does not pass through
+    native code.
   - `pitch_detector.rs` runs an FFT-based pitch detection on incoming
     mic samples and reports the singer's note as a MIDI number plus a
     confidence value.
@@ -177,7 +180,7 @@ A Rust crate compiled to a Node-native module (`.node` file) via the
     cheap echo effect that makes everyone sound better in karaoke.
 - `karafriends`, the Neon-binding shim that re-exports
   `karafriends-lib` functions as JS-callable functions
-  (`inputDevices`, `inputDevice_new`, `inputDevice_getPitch`, etc.).
+  (`inputDevices`, `inputDevice_new`, `inputDevice_getPitches`, etc.).
 
 On Windows the build can optionally use **ASIO** for lower-latency audio
 (`cargo build --features asio`); this requires Steinberg's ASIO SDK, which
@@ -216,7 +219,9 @@ re-derived from the schema and the queries every build.
 Used only between the main process and the renderer window:
 
 - Reading the config (`ipcMain.on("config", ...)`).
-- The renderer reloading itself via global Ctrl+R / F5 shortcuts.
+- Saving score cards and probe logs.
+- Opening the pop-out windows and relaying messages between them and the
+  big screen.
 
 This is _not_ used for queue operations. Those go through GraphQL even
 when the caller is the same machine, because the same code paths work
@@ -229,6 +234,7 @@ Used only between the renderer page and its preload script. Exposes:
 - The Rust native audio module (input device enumeration, pitch
   detection).
 - A synchronous IPC read of the config.
+- The IPC calls listed above.
 
 The remocon has no preload script and no access to any of this. It's
 just a regular website.
@@ -253,13 +259,12 @@ A concrete walk-through:
    renderer, receives the update over their WebSocket. Phones update
    their queue UI; the TV updates its sidebar.
 6. When the previous song ends, the renderer calls the `popSong`
-   mutation, which returns the next queue item. The renderer downloads
-   the video via the `karafriends://` protocol if it isn't already
-   local, hands the URL to its `<video>` element, parses the lyrics
-   into the JOYSOUND renderer, and playback starts.
+   mutation, which returns the next queue item. The renderer hands the
+   downloaded file's `karafriends://` URL to its `<video>` element, parses
+   the lyrics into the JOYSOUND renderer, and playback starts.
 7. As the song plays, the renderer reads pitch samples from the Rust
-   module and draws the piano-roll graph. If the song has DAM scoring
-   data, it draws the target pitch line as well.
+   module and draws the piano-roll graph. If the song has a guide melody,
+   it draws the target pitch line as well.
 
 ## Where the build tools fit
 
@@ -280,8 +285,8 @@ A concrete walk-through:
 External binaries used at runtime, `ffmpeg` (transcoding) and `yt-dlp`
 (YouTube downloads), aren't built; they're fetched as releases by
 [scripts/getExternalResources.mjs](../scripts/getExternalResources.mjs)
-during the `build-native-*` step and packaged into the app's
-`extraResources/` folder. On Windows the same script downloads
+before the `build-native-*` step in `build-dev` and `build-prod`, and
+packaged into the app's `extraResources/` folder. On Windows the same script downloads
 Steinberg's ASIO SDK headers for the optional ASIO audio backend.
 
 ## Other curiosities
