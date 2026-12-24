@@ -289,6 +289,10 @@ function Player(props: {
   );
   const [rangeCardVisible, setRangeCardVisible] = useState(false);
 
+  // Arms the last popped item's score or range take again, for a restart after
+  // "ended" has already used it up. Null for an item that has neither.
+  const rearmTakeRef = useRef<(() => void) | null>(null);
+
   // Read through a ref by the once-on-mount "ended" handler. Songs always
   // accumulate (the cost is a map insert per poll), and only the reveal
   // consults the toggle, so switching scoring on part-way through a song
@@ -747,6 +751,15 @@ function Player(props: {
 
           if (hls) hls.destroy();
 
+          rearmTakeRef.current = null;
+          const armTake = (arm: () => void) => {
+            arm();
+            rearmTakeRef.current = () => {
+              clearScoreCard();
+              arm();
+            };
+          };
+
           if (damGuideSynthRef.current) {
             damGuideSynthRef.current.dispose();
             damGuideSynthRef.current = null;
@@ -775,20 +788,23 @@ function Player(props: {
               setScoringData(popSong.scoringData);
               setScoringSongId(popSong.songId);
 
-              armScoring(
-                popSong.scoringData,
-                {
-                  songName: popSong.name,
-                  artistName: popSong.artistName,
-                  nickname: popSong.userIdentity.nickname,
-                  profilePictureUrl:
-                    popSong.userIdentity.profilePictureUrl ?? null,
-                },
-                {
-                  songType: popSong.__typename,
-                  songId: popSong.songId,
-                  personId: popSong.userIdentity.personId ?? null,
-                },
+              const damScoringData = popSong.scoringData;
+              armTake(() =>
+                armScoring(
+                  damScoringData,
+                  {
+                    songName: popSong.name,
+                    artistName: popSong.artistName,
+                    nickname: popSong.userIdentity.nickname,
+                    profilePictureUrl:
+                      popSong.userIdentity.profilePictureUrl ?? null,
+                  },
+                  {
+                    songType: popSong.__typename,
+                    songId: popSong.songId,
+                    personId: popSong.userIdentity.personId ?? null,
+                  },
+                ),
               );
 
               // DAM streams carry no audible guide melody; synthesize one
@@ -923,20 +939,22 @@ function Player(props: {
               setShouldShowJoysound(true);
               setShouldShowAdhocLyrics(false);
 
-              armScoring(
-                popSong.scoringData ?? [],
-                {
-                  songName: popSong.name,
-                  artistName: popSong.artistName,
-                  nickname: popSong.userIdentity.nickname,
-                  profilePictureUrl:
-                    popSong.userIdentity.profilePictureUrl ?? null,
-                },
-                {
-                  songType: popSong.__typename,
-                  songId: popSong.songId,
-                  personId: popSong.userIdentity.personId ?? null,
-                },
+              armTake(() =>
+                armScoring(
+                  popSong.scoringData ?? [],
+                  {
+                    songName: popSong.name,
+                    artistName: popSong.artistName,
+                    nickname: popSong.userIdentity.nickname,
+                    profilePictureUrl:
+                      popSong.userIdentity.profilePictureUrl ?? null,
+                  },
+                  {
+                    songType: popSong.__typename,
+                    songId: popSong.songId,
+                    personId: popSong.userIdentity.personId ?? null,
+                  },
+                ),
               );
 
               props.audio.gain(NON_DAM_GAIN);
@@ -1040,20 +1058,22 @@ function Player(props: {
               // and would clear isScoreable's floor of 24 on a longer preset,
               // which would put a score card on a warm-up and write a bogus
               // personal best for a song that isn't one.
-              rangeAccumulatorRef.current = new RangeAccumulator(
-                buildTuningExercise({
-                  centreMidi: popSong.centreMidi,
-                  floorMidi: popSong.floorMidi,
-                  ceilingMidi: popSong.ceilingMidi,
-                }).targets,
-                micLatencyCompensationMs(),
-              );
-              measuredRangeMetaRef.current = {
-                nickname: popSong.userIdentity.nickname,
-                profilePictureUrl:
-                  popSong.userIdentity.profilePictureUrl ?? null,
-                personId: popSong.userIdentity.personId ?? null,
-              };
+              armTake(() => {
+                rangeAccumulatorRef.current = new RangeAccumulator(
+                  buildTuningExercise({
+                    centreMidi: popSong.centreMidi,
+                    floorMidi: popSong.floorMidi,
+                    ceilingMidi: popSong.ceilingMidi,
+                  }).targets,
+                  micLatencyCompensationMs(),
+                );
+                measuredRangeMetaRef.current = {
+                  nickname: popSong.userIdentity.nickname,
+                  profilePictureUrl:
+                    popSong.userIdentity.profilePictureUrl ?? null,
+                  personId: popSong.userIdentity.personId ?? null,
+                };
+              });
 
               // The exercise's tones. Same synth DAM uses, for the same reason:
               // there is no recorded guide to play, so one is generated against
@@ -1312,6 +1332,11 @@ function Player(props: {
         // Mid-intermission restart replays the song that just ended; its
         // next natural end goes through the intermission again.
         cancelIntermission();
+        // Already sung to the end, so the replay is a new take. Not while a pop
+        // is out: the next song is about to replace this one.
+        if (videoRef.current.ended && !popPendingRef.current) {
+          rearmTakeRef.current?.();
+        }
         videoRef.current.currentTime = 0;
         setPlaybackState("PLAYING");
         break;
