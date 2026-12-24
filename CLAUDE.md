@@ -278,6 +278,9 @@ These stay here. The first two are whole-app contracts, the third spans
   song-start path must terminate in `play()` or `pollQueue()` (`.catch`
   included), and a poll watchdog in Player (PLAYING + video never started +
   no pop/hold in flight → resume the queue) backstops anything missed.
+  A TV page that has just loaded asks for its first song with
+  `popSong(resume: true)`: after a reload or crash that returns the song that was
+  playing, and Player starts it a few seconds before the last reported position.
 - **Service health** (`serviceHealth` / `recheckServiceHealth`): live
   DAM/JOYSOUND reachability check (periodic + per-song-transition + manual
   "Check now"). Gate the per-song trigger on a **real** song transition. The

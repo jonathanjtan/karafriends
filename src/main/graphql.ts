@@ -2029,6 +2029,30 @@ function currentSongKey(): string | null {
   return db.currentSong ? queueItemKey(db.currentSong) : null;
 }
 
+// How often a song may be picked up again after the TV page reloads. A song
+// that crashes the page would otherwise come back and crash it forever.
+const MAX_SONG_RESUMES = 3;
+let resumes: { songKey: string | null; count: number } = {
+  songKey: null,
+  count: 0,
+};
+
+// Whether a TV page that has just loaded should get the current song back.
+// Between songs the state is WAITING and the current song has already ended.
+function takeSongResume(): boolean {
+  if (
+    !db.currentSong ||
+    db.playbackState === PlaybackState.WAITING ||
+    db.playbackState === PlaybackState.SKIPPING
+  ) {
+    return false;
+  }
+  const songKey = currentSongKey();
+  if (resumes.songKey !== songKey) resumes = { songKey, count: 0 };
+  resumes.count += 1;
+  return resumes.count <= MAX_SONG_RESUMES;
+}
+
 // A JOYSOUND song can be queued asking for reading guides other than the
 // room's (JoysoundQueueItem.topAnnotation). Rather than give the TV and the
 // phones a second place to read the guides from, the room's own settings are
@@ -2190,6 +2214,29 @@ function historyKey(item: SongHistoryItem): string {
   return `${item.song.__typename}:${item.song.songId}:${item.song.timestamp}`;
 }
 
+// The current song as a history entry, or null when it has one already or
+// shouldn't get one.
+//
+// The warm-up never does: it is queued and played like a song for the
+// renderer's benefit, but nobody sang it, and letting it in would put an
+// exercise in the room's history and count it toward "3rd time you've sung
+// this". SongHistory's query enumerates the real song types, so it would also
+// render as a blank row.
+function unrecordedPlay(): SongHistoryItem | null {
+  if (
+    !db.currentSong ||
+    !db.historyRecordingEnabled ||
+    db.currentSong.__typename === "TuningQueueItem"
+  ) {
+    return null;
+  }
+  // A song that was playing when the app went down is played again, and may
+  // not be the newest entry: loadDb sorts by when songs were queued.
+  const entry: SongHistoryItem = { song: db.currentSong };
+  const key = historyKey(entry);
+  return db.songHistory.some((item) => historyKey(item) === key) ? null : entry;
+}
+
 let lastMirroredHistory: string | null = null;
 
 function writeHistoryMirror(): void {
@@ -2212,29 +2259,6 @@ function writeHistoryMirror(): void {
   } catch (e) {
     console.error("[history] failed to write mirror", e);
   }
-}
-
-// The current song as a history entry, or null when it has one already or
-// shouldn't get one.
-//
-// The warm-up never does: it is queued and played like a song for the
-// renderer's benefit, but nobody sang it, and letting it in would put an
-// exercise in the room's history and count it toward "3rd time you've sung
-// this". SongHistory's query enumerates the real song types, so it would also
-// render as a blank row.
-function unrecordedPlay(): SongHistoryItem | null {
-  if (
-    !db.currentSong ||
-    !db.historyRecordingEnabled ||
-    db.currentSong.__typename === "TuningQueueItem"
-  ) {
-    return null;
-  }
-  // A song that was playing when the app went down is played again, and may
-  // not be the newest entry: loadDb sorts by when songs were queued.
-  const entry: SongHistoryItem = { song: db.currentSong };
-  const key = historyKey(entry);
-  return db.songHistory.some((item) => historyKey(item) === key) ? null : entry;
 }
 
 function readHistoryMirror(): SongHistoryItem[] {
@@ -4446,6 +4470,15 @@ const resolvers = {
       pubsub.publish(SubscriptionEvent.PlaybackClockChanged, {
         playbackClockChanged: playbackClock,
       });
+
+      // The one place a song enters the history, so the one place the
+      // recording gate has to sit. Not in popSong, which can't know whether the
+      // song will play: a failed download would be listed as sung.
+      const play = playing && positionMs > 0 ? unrecordedPlay() : null;
+      if (play) {
+        db.songHistory.unshift(play);
+        saveDb();
+      }
       return true;
     },
     pushAdhocLyrics: (
@@ -4462,7 +4495,11 @@ const resolvers = {
       saveDb();
       return true;
     },
-    popSong: (_: any, args: {}): QueueItem | null => {
+    popSong: (_: any, args: { resume?: boolean | null }): QueueItem | null => {
+      // Nothing below applies to a song that carries on: its key, reading
+      // guides, lyrics and clock are still in place.
+      if (args.resume && takeSongResume()) return db.currentSong;
+
       const newSong = db.songQueue.shift() || null;
 
       // The song that just ended hands the room's reading guides back before
@@ -4470,15 +4507,6 @@ const resolvers = {
       // happens: pollQueue reaches popSong when a song ends, on a skip, and
       // while the queue is idle, but never mid-song.
       releaseJoysoundAnnotationOverride();
-
-      // The one place a song enters the history, so the one place the
-      // recording gate has to sit. Not in popSong, which can't know whether the
-      // song will play: a failed download would be listed as sung.
-      const play = playing && positionMs > 0 ? unrecordedPlay() : null;
-      if (play) {
-        db.songHistory.unshift(play);
-        saveDb();
-      }
       applyJoysoundAnnotationOverride(newSong);
 
       db.currentSongAdhocLyrics = [];

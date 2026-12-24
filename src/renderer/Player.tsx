@@ -6,6 +6,7 @@ import M from "materialize-css";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { commitMutation, fetchQuery, graphql } from "react-relay";
 import YoutubePlayer from "youtube-player";
+import { PlayerInterruptedClockQuery } from "./__generated__/PlayerInterruptedClockQuery.graphql";
 import { PlayerPopSongMutation } from "./__generated__/PlayerPopSongMutation.graphql";
 import { PlayerRecordScoreMutation } from "./__generated__/PlayerRecordScoreMutation.graphql";
 import { PlayerRecordVocalRangeMutation } from "./__generated__/PlayerRecordVocalRangeMutation.graphql";
@@ -87,9 +88,18 @@ const recordScoreMutation = graphql`
   }
 `;
 
+const interruptedClockQuery = graphql`
+  query PlayerInterruptedClockQuery {
+    playbackClock {
+      songKey
+      positionMs
+    }
+  }
+`;
+
 const popSongMutation = graphql`
-  mutation PlayerPopSongMutation {
-    popSong {
+  mutation PlayerPopSongMutation($resume: Boolean) {
+    popSong(resume: $resume) {
       ... on DamQueueItem {
         __typename
         pitchShiftSemis
@@ -170,6 +180,9 @@ const recordVocalRangeMutation = graphql`
 `;
 
 const POLL_INTERVAL_MS = 5 * 1000;
+// How far before the interruption a song picks up again after the page reloads,
+// so the singer has a moment to find their place.
+const RESUME_LEAD_IN_SECS = 3;
 // XXX: DAM videos may need additional gain.
 const DAM_GAIN = 1.0;
 const NON_DAM_GAIN = 0.8;
@@ -333,6 +346,16 @@ function Player(props: {
   // hold is the max of this and any active break.
   const intermissionDeadlineRef = useRef<number | null>(null);
   const pollQueueRef = useRef<((force?: boolean) => void) | null>(null);
+
+  // A reload or crash leaves main still on the song this page was playing. The
+  // first pop asks for it back, and the clock says where it had got to.
+  const resumePendingRef = useRef(true);
+  const interruptedClockRef = useRef<{
+    songKey: string;
+    positionMs: number;
+  } | null>(null);
+  // Where the loading source should start, applied once its length is known.
+  const startAtSecsRef = useRef<number | null>(null);
 
   // Break: while breakEndsAt is in the future, hold on the intermission
   // screen (and don't pop queued songs) until it passes or is cleared.
@@ -700,11 +723,14 @@ function Player(props: {
       // playing and the slower one wins. DAM pops take seconds, which is ample
       // time for a skip, a stale "error" or a clear to land here.
       if (popPendingRef.current) return;
+      const resume = resumePendingRef.current && !force;
       // On break: don't start anything. Keep checking so playback resumes
       // shortly after the break ends or is cancelled. An explicit skip
-      // (force) overrides the break.
+      // (force) overrides the break, and a song that was already playing when
+      // the page reloaded gets to finish.
       if (
         !force &&
+        !(resume && playbackStateRef.current === "PLAYING") &&
         breakEndsAtRef.current !== null &&
         breakEndsAtRef.current > Date.now()
       ) {
@@ -724,9 +750,10 @@ function Player(props: {
       setPopPending(true);
       commitMutation<PlayerPopSongMutation>(environment, {
         mutation: popSongMutation,
-        variables: {},
+        variables: { resume },
         onCompleted: ({ popSong }) => {
           popPendingRef.current = false;
+          resumePendingRef.current = false;
           setPopPending(false);
           if (!videoRef.current) return;
 
@@ -735,6 +762,19 @@ function Player(props: {
           // and everything after must be reported under the incoming key.
           currentSongKeyRef.current =
             popSong && "timestamp" in popSong ? queueItemKey(popSong) : null;
+
+          const interrupted = interruptedClockRef.current;
+          interruptedClockRef.current = null;
+          const resumed =
+            resume &&
+            interrupted !== null &&
+            interrupted.songKey === currentSongKeyRef.current;
+          // The warm-up starts over: it measures a range, and half of the
+          // exercise would measure half of one.
+          startAtSecsRef.current =
+            resumed && popSong?.__typename !== "TuningQueueItem"
+              ? Math.max(0, interrupted.positionMs / 1000 - RESUME_LEAD_IN_SECS)
+              : null;
 
           if (!popSong) {
             setPlaybackState("WAITING");
@@ -755,9 +795,14 @@ function Player(props: {
           // The `in` guard is for Relay's "%other" branch, which stands for a
           // queue item type this build doesn't know about; it carries no fields
           // at all, and 0 is the right reading for it anyway.
-          setPitchShiftSemis(
-            "pitchShiftSemis" in popSong ? (popSong.pitchShiftSemis ?? 0) : 0,
-          );
+          //
+          // A resumed song keeps the key it had, which may have been changed
+          // since it started.
+          if (!resumed) {
+            setPitchShiftSemis(
+              "pitchShiftSemis" in popSong ? (popSong.pitchShiftSemis ?? 0) : 0,
+            );
+          }
 
           if (hls) hls.destroy();
 
@@ -1216,6 +1261,13 @@ function Player(props: {
       }
       pollQueue();
     };
+    videoRef.current.onloadedmetadata = () => {
+      const startAtSecs = startAtSecsRef.current;
+      startAtSecsRef.current = null;
+      if (startAtSecs && videoRef.current) {
+        videoRef.current.currentTime = startAtSecs;
+      }
+    };
     videoRef.current.onerror = () => {
       console.error(
         "Fatal <video> element error, skipping current song",
@@ -1226,6 +1278,22 @@ function Player(props: {
       });
       pollQueue();
     };
+
+    // Well inside the wait before the first pop. If it fails or comes late, the
+    // song starts from the top.
+    fetchQuery<PlayerInterruptedClockQuery>(
+      environment,
+      interruptedClockQuery,
+      {},
+    ).subscribe({
+      next: ({ playbackClock }) => {
+        if (resumePendingRef.current) {
+          interruptedClockRef.current = playbackClock ?? null;
+        }
+      },
+      error: (err: Error) =>
+        console.error("Interrupted song query failed:", err),
+    });
 
     if (playbackState === "WAITING" && pollTimeoutRef.current === null) {
       pollTimeoutRef.current = setTimeout(pollQueue, POLL_INTERVAL_MS);

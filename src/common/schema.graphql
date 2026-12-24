@@ -250,7 +250,9 @@ type Mutation {
   # Maybe we can merge these queue endpoints once Input Unions become real
   # https://github.com/graphql/graphql-spec/issues/488
   sendEmote(emote: EmoteInput!): Boolean!
-  popSong: QueueItem
+  # `resume` is for a TV page that has just loaded. If a song was playing when
+  # the last page went away, it is returned again instead of the next one.
+  popSong(resume: Boolean): QueueItem
   pushAdhocLyrics(input: PushAdhocLyricsInput): Boolean!
   # Called by the renderer with the current song's telop layout, every time it
   # (re)parses one. Ignored unless songKey is the current song's.
