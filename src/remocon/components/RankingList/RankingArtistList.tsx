@@ -41,6 +41,7 @@ const RankingArtistItem = ({ artist }: { artist: RankingArtistData }) => (
 
 const RankingArtistList = ({ artists, linkBase }: Props) => (
   <List>
+    {artists.length === 0 && <span>No results found</span>}
     {artists.map((artist) => {
       // Charts tie, so rank alone is not unique. See RankingList.
       const key = `${artist.rank}-${artist.name}`;

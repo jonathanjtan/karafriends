@@ -19,6 +19,7 @@
 // Deliberately quiet: it's an escape hatch for the previews that fail with no
 // error event to catch, not a call to action.
 .embedFallbackButton {
+  min-height: 32px;
   padding: 0;
   border: none;
   background: none;

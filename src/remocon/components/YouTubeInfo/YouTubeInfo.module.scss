@@ -27,6 +27,7 @@
 // error event to catch, not a call to action. Selector is qualified to outrank
 // the container's full-width `button` rule.
 button.embedFallbackButton {
+  min-height: 32px;
   align-self: flex-start;
   width: auto;
   padding: 0;

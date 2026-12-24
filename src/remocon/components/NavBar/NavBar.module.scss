@@ -95,12 +95,18 @@
 .iconButton {
   display: flex;
   align-items: center;
-  margin: 0;
-  padding: 0;
   border: none;
   background: none;
   color: inherit;
   font-size: inherit;
   line-height: inherit;
   cursor: pointer;
+}
+
+// Thumb-sized targets that take no more room than the bare icons.
+.navBar a,
+.iconButton {
+  display: flex;
+  margin: -4px;
+  padding: 4px;
 }

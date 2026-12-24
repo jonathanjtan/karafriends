@@ -124,21 +124,25 @@ const SongLyrics = ({ source, songId, lyricsPreview }: Props) => {
           buttons, which are content-sized; stretched to 100% it outweighed
           them, and on anything wider than a phone it became a page-wide bar
           for the least important control on the screen. */}
-      {hiddenLineCount > 0 ? (
-        <Button style={buttonStyle} onClick={() => setShowAll(true)}>
-          Show {hiddenLineCount} more line{hiddenLineCount === 1 ? "" : "s"}
-        </Button>
-      ) : (
-        !lines && (
-          <Button
-            style={buttonStyle}
-            disabled={loading}
-            onClick={onClickShowLyrics}
-          >
-            {loading ? "Loading lyrics..." : "Show more lyrics"}
+      {/* The div keeps the button off the artist's line when there is no
+          lyric quote between them. */}
+      <div>
+        {hiddenLineCount > 0 ? (
+          <Button style={buttonStyle} onClick={() => setShowAll(true)}>
+            Show {hiddenLineCount} more line{hiddenLineCount === 1 ? "" : "s"}
           </Button>
-        )
-      )}
+        ) : (
+          !lines && (
+            <Button
+              style={buttonStyle}
+              disabled={loading}
+              onClick={onClickShowLyrics}
+            >
+              {loading ? "Loading lyrics..." : "Show more lyrics"}
+            </Button>
+          )
+        )}
+      </div>
     </>
   );
 };

@@ -116,6 +116,10 @@ const YouTubePage = () => {
         <input
           ref={inputRef}
           placeholder="YouTube video URL or ID"
+          aria-label="YouTube video URL or ID"
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
           onInput={(e) => e.currentTarget.setCustomValidity("")}
           defaultValue={videoId}
         />

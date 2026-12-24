@@ -15,7 +15,28 @@ const DebouncedInput = ({ period, onChange, ...props }: Props) => {
         timeout.current = window.setTimeout(() => onChange(e), period);
       }
     : undefined;
-  return <input onChange={handleChange} {...props} />;
+  // Enter searches at once and puts the phone's keyboard away. An Enter that
+  // only confirms an IME conversion is left alone.
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "Enter" || e.nativeEvent.isComposing || e.keyCode === 229) {
+      return;
+    }
+    clearTimeout(timeout.current);
+    onChange?.(e as unknown as React.ChangeEvent<HTMLInputElement>);
+    e.currentTarget.blur();
+  };
+
+  return (
+    <input
+      onChange={handleChange}
+      onKeyDown={handleKeyDown}
+      enterKeyHint="search"
+      autoCapitalize="none"
+      autoCorrect="off"
+      spellCheck={false}
+      {...props}
+    />
+  );
 };
 
 export default DebouncedInput;

@@ -11,6 +11,7 @@ import {
   IDENTITY_CHANGED_EVENT,
 } from "../../hooks/useUserIdentity";
 import AccountPicker from "../AccountPicker";
+import Loader from "../Loader";
 import * as styles from "./IdentityGate.module.scss";
 import { IdentityGatePersonByDeviceQuery } from "./__generated__/IdentityGatePersonByDeviceQuery.graphql";
 
@@ -71,7 +72,8 @@ const IdentityGate = ({ children }: { children: React.ReactNode }) => {
     };
   }, [deviceId]);
 
-  if (claimed === null) return null;
+  // A spinner, so a slow or unreachable server doesn't leave a blank page.
+  if (claimed === null) return <Loader />;
   if (claimed) return <>{children}</>;
 
   return (

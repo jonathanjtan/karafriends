@@ -3,6 +3,7 @@ import { fetchQuery, graphql, useMutation } from "react-relay";
 
 import environment from "../../common/graphqlEnvironment";
 import { cyrb53 } from "../../common/hash";
+import accessibleClick from "../components/accessibleClick";
 import Button from "../components/Button";
 import PmdPortraitPicker from "../components/PmdPortraitPicker";
 import VocalRangeCard from "../components/VocalRangeCard";
@@ -130,7 +131,7 @@ const ProfilePage = () => {
             className={styles.badge}
             style={{ backgroundColor: badgeBgColor }}
           >
-            {identity.nickname.slice(0, 1)}
+            {Array.from(identity.nickname)[0]}
           </div>
         )}
         <span>{identity.nickname}</span>
@@ -148,6 +149,7 @@ const ProfilePage = () => {
         }}
       >
         <input
+          aria-label="Nickname"
           value={displayedNickname}
           onChange={(e) => setNicknameDraft(e.target.value)}
         />
@@ -180,7 +182,10 @@ const ProfilePage = () => {
                   ? ` ${styles.frameChoiceSelected}`
                   : ""
               }`}
-              onClick={() => edit(() => setProfilePictureFrame(frame))}
+              {...accessibleClick(() =>
+                edit(() => setProfilePictureFrame(frame)),
+              )}
+              aria-pressed={identity.profilePictureFrame === frame}
             >
               {identity.profilePictureUrl ? (
                 <img

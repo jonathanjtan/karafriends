@@ -89,6 +89,14 @@
   gap: 8px;
 }
 
+.expanderButtons > [role="button"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 36px;
+}
+
 .queue {
   height: 30vh;
   margin: 8px 12px;
@@ -146,4 +154,24 @@
 
 .controls {
   min-height: 48px;
+}
+
+// Side by side, the label, avatar and badge leave the title no width on a
+// phone held upright, so the label goes on its own line above.
+@media (max-width: 480px) {
+  .nowPlaying {
+    flex-direction: column;
+    align-items: stretch;
+    margin-right: 4px;
+  }
+
+  .nowPlayingPrefix {
+    align-self: flex-start;
+    font-size: 11px;
+    line-height: 13px;
+  }
+
+  .expanderButtons {
+    gap: 4px;
+  }
 }

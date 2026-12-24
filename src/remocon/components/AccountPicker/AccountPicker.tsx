@@ -91,7 +91,7 @@ const Avatar = ({
         backgroundColor: `hsl(${(cyrb53(name) % 180) + 180}, 50%, 50%)`,
       }}
     >
-      {name.slice(0, 1)}
+      {Array.from(name)[0]}
     </div>
   );
 };
@@ -225,6 +225,7 @@ const AccountPicker = ({
           }}
         >
           <input
+            aria-label="Name"
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             autoFocus={true}

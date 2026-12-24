@@ -83,6 +83,7 @@ export default function SettingRow(props: {
             <span>{def.label}</span>
           </div>
           <select
+            aria-label={def.label}
             className={styles.select}
             value={control.value ?? ""}
             onChange={(e) =>

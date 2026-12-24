@@ -131,6 +131,7 @@ const PmdPortraitPicker = ({ onSelect, selectedUrl }: Props) => {
   const filterAndResults = (
     <>
       <input
+        aria-label="Filter Pokémon"
         placeholder="Filter Pokémon (English name)"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -180,6 +181,7 @@ const PmdPortraitPicker = ({ onSelect, selectedUrl }: Props) => {
             <h4>
               Pick a version of {selectedMonster.name}
               <select
+                aria-label="Version"
                 value={formIdx}
                 onChange={(e) => setFormIdx(parseInt(e.target.value, 10))}
               >

@@ -64,6 +64,7 @@ const JoysoundArtist = ({ id }: Props) => {
     <div>
       <h2 data-subject>{artistName}</h2>
       <List>
+        {songs.edges.length === 0 && <span>No songs found</span>}
         {songs.edges.map(({ node }) => (
           <JoysoundArtistSongItem key={node.id} {...node} />
         ))}

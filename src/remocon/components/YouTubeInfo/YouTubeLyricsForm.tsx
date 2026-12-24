@@ -21,6 +21,7 @@ const YouTubeLyricsForm = ({
       <h3>Lyrics</h3>
       <h4>From captions</h4>
       <select
+        aria-label="Captions"
         defaultValue={undefined}
         onChange={(e) => onSelectCaption(e.target.value)}
       >
@@ -34,6 +35,7 @@ const YouTubeLyricsForm = ({
       </select>
       <h4>Adhoc Lyrics</h4>
       <textarea
+        aria-label="Adhoc lyrics"
         onChange={(e) => onAdhocLyricsChanged(e.target.value.trim() || null)}
         placeholder={
           "Paste lyrics here.\n" +

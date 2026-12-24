@@ -48,6 +48,7 @@ const RankingListItem = ({ song }: { song: RankingSongData }) => (
 
 const RankingList = ({ songs, linkBase }: Props) => (
   <List>
+    {songs.length === 0 && <span>No results found</span>}
     {songs.map((song) => {
       // Charts tie, so rank alone is not unique (two rank-84 rows is a real
       // JOYSOUND weekly chart) and React drops rows that share a key.

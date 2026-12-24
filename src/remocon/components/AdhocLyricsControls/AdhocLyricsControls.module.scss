@@ -24,3 +24,13 @@
   justify-content: center;
   align-items: center;
 }
+
+// The picker's own colours are near black, unreadable on the dark theme. The
+// long selector is needed to outrank them.
+.picker :global(.picker-container .picker-column .picker-item) {
+  color: var(--text-faint);
+
+  &:global(.picker-item-selected) {
+    color: var(--text);
+  }
+}

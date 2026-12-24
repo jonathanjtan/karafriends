@@ -3,6 +3,9 @@
   left: 50%;
   bottom: 64px;
   transform: translateX(-50%);
+  // Without a width, "left: 50%" leaves a toast only half the screen.
+  width: max-content;
+  max-width: calc(100vw - 32px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -20,7 +23,8 @@
   font-weight: bold;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   animation: fadeInUp 0.2s ease-out;
-  max-width: 80vw;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   text-align: center;
 }
 

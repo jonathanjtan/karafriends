@@ -6,15 +6,21 @@ import NiconicoInfo from "../components/NiconicoInfo";
 import SearchFormWrapper from "../components/SearchFormWrapper";
 
 function getVideoId(videoQuery: string): string | null {
+  const trimmed = videoQuery.trim();
+  // Phones copy links with a space after them, or without the scheme.
+  const link =
+    trimmed.includes("/") && !trimmed.includes("://")
+      ? `https://${trimmed}`
+      : trimmed;
   try {
-    const url = new URL(videoQuery);
-    return url.pathname.split("/").slice(-1)[0];
+    const url = new URL(link);
+    return url.pathname.split("/").filter(Boolean).slice(-1)[0] ?? "";
   } catch (e) {
     if (e instanceof Error && e.name !== "TypeError") {
       throw e;
     }
   }
-  return videoQuery;
+  return trimmed;
 }
 
 type NiconicoParams = {
@@ -44,6 +50,10 @@ const NiconicoPage = () => {
         <input
           ref={inputRef}
           placeholder="Niconico video URL or ID"
+          aria-label="Niconico video URL or ID"
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
           defaultValue={videoId}
         />
         <Button type="submit">Get Video Info</Button>

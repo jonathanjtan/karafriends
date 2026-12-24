@@ -14,6 +14,13 @@ a {
   color: inherit;
 }
 
+// A title with no spaces in it must wrap, not run off the screen. The same goes
+// for a button showing a server's error text.
+main,
+button {
+  overflow-wrap: anywhere;
+}
+
 // A screen's <h2> is almost always its label: "Find a song", "Search by
 // song title", "DAM Top 100". On a phone that belongs in the middle,
 // over the centered search box and filter chips beneath it. Global rather

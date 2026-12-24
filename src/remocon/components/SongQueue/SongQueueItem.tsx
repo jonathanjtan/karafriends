@@ -174,7 +174,7 @@ const SongQueueItem = ({
           {profilePictureUrl ? (
             <img className={avatarClassName} src={profilePictureUrl} alt="" />
           ) : (
-            nickname.slice(0, 1)
+            Array.from(nickname)[0]
           )}
         </div>
       )}
