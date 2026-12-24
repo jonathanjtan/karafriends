@@ -1610,8 +1610,7 @@ interface SuggestedYoutubeVideoError {
 }
 
 type SuggestedYoutubeVideosResult =
-  | SuggestedYoutubeVideos
-  | SuggestedYoutubeVideoError;
+  SuggestedYoutubeVideos | SuggestedYoutubeVideoError;
 
 interface SongLyrics {
   readonly __typename: "SongLyrics";
@@ -3216,26 +3215,22 @@ const resolvers = {
 
         const merged = sortByTitleMatchTier(
           interleave(
-            joysoundSongs.map(
-              (song): SearchedSongParent => ({
-                id: `JOYSOUND:${song.selSongNo}`,
-                songId: song.selSongNo,
-                source: "JOYSOUND",
-                name: song.songName,
-                artistName: song.artistName,
-              }),
-            ),
-            damSongs.map(
-              (song): SearchedSongParent => ({
-                id: `DAM:${song.requestNo}`,
-                songId: song.requestNo,
-                source: "DAM",
-                name: song.title,
-                nameYomi: song.titleYomi,
-                artistName: song.artist,
-                artistNameYomi: song.artistYomi,
-              }),
-            ),
+            joysoundSongs.map((song): SearchedSongParent => ({
+              id: `JOYSOUND:${song.selSongNo}`,
+              songId: song.selSongNo,
+              source: "JOYSOUND",
+              name: song.songName,
+              artistName: song.artistName,
+            })),
+            damSongs.map((song): SearchedSongParent => ({
+              id: `DAM:${song.requestNo}`,
+              songId: song.requestNo,
+              source: "DAM",
+              name: song.title,
+              nameYomi: song.titleYomi,
+              artistName: song.artist,
+              artistNameYomi: song.artistYomi,
+            })),
           ),
           keyword,
           (song) => song.name,
@@ -3399,24 +3394,20 @@ const resolvers = {
         // is what floats a literal name match over the catalogs' own ordering.
         const merged = sortByTitleMatchTier(
           interleave(
-            joysoundArtists.map(
-              (artist): SearchedArtistParent => ({
-                id: `JOYSOUND:${artist.artistId_digi}`,
-                artistId: artist.artistId_digi,
-                source: "JOYSOUND",
-                name: artist.artistName,
-              }),
-            ),
-            damArtists.map(
-              (artist): SearchedArtistParent => ({
-                id: `DAM:${artist.artistCode}`,
-                artistId: artist.artistCode.toString(),
-                source: "DAM",
-                name: artist.artist,
-                nameYomi: artist.artistYomi,
-                songCount: artist.holdMusicCount,
-              }),
-            ),
+            joysoundArtists.map((artist): SearchedArtistParent => ({
+              id: `JOYSOUND:${artist.artistId_digi}`,
+              artistId: artist.artistId_digi,
+              source: "JOYSOUND",
+              name: artist.artistName,
+            })),
+            damArtists.map((artist): SearchedArtistParent => ({
+              id: `DAM:${artist.artistCode}`,
+              artistId: artist.artistCode.toString(),
+              source: "DAM",
+              name: artist.artist,
+              nameYomi: artist.artistYomi,
+              songCount: artist.holdMusicCount,
+            })),
           ),
           keyword,
           (artist) => artist.name,

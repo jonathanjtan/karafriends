@@ -13,8 +13,7 @@ import {
 
 // [title, song, artist, variant], or [title, null] for one to be dropped.
 type Case =
-  | readonly [string, string, string, string | null]
-  | readonly [string, null];
+  readonly [string, string, string, string | null] | readonly [string, null];
 
 function check(
   parse: (title: string) => ParsedKaraokeTitle | null,

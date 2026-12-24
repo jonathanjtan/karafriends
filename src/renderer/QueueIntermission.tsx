@@ -74,13 +74,13 @@ function NowPlayingBgm(props: { track: string }) {
 
   const scrollDistance = trackWidth + BGM_MARQUEE_GAP_PX;
   const trackStyle:
-    | (React.CSSProperties & { "--bgm-marquee-distance": string })
-    | undefined = scrolling
-    ? {
-        "--bgm-marquee-distance": `${scrollDistance}px`,
-        animationDuration: `${scrollDistance / BGM_MARQUEE_PX_PER_SEC}s`,
-      }
-    : undefined;
+    (React.CSSProperties & { "--bgm-marquee-distance": string }) | undefined =
+    scrolling
+      ? {
+          "--bgm-marquee-distance": `${scrollDistance}px`,
+          animationDuration: `${scrollDistance / BGM_MARQUEE_PX_PER_SEC}s`,
+        }
+      : undefined;
 
   return (
     <div className="queueIntermissionNowPlayingBgm">

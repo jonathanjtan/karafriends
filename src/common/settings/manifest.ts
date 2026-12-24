@@ -49,9 +49,7 @@ export const SECTIONS: { id: SettingSection; label: string }[] = [
 // list. Each surface supplies a handler for every id (see SettingsActions), so
 // adding an action here is a compile error until both surfaces implement it.
 export type SettingActionId =
-  | "editBreakMessage"
-  | "recheckServices"
-  | "clearQueue";
+  "editBreakMessage" | "recheckServices" | "clearQueue";
 
 export interface SettingAction {
   run: () => void;

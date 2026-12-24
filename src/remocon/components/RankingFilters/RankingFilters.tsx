@@ -7,13 +7,7 @@ import * as styles from "./RankingFilters.module.scss";
 // are DAM-only (see rankings.ts), so callers pass `categories` to restrict
 // which chips are offered on a given page.
 export type RankingCategory =
-  | "OVERALL"
-  | "ANIME"
-  | "VOCALOID"
-  | "ENKA"
-  | "WESTERN"
-  | "VTUBER"
-  | "DUET";
+  "OVERALL" | "ANIME" | "VOCALOID" | "ENKA" | "WESTERN" | "VTUBER" | "DUET";
 export type RankingPeriod = "WEEKLY" | "MONTHLY";
 
 // The category row also offers "ARTIST", which isn't a genre. It swaps the

@@ -62,13 +62,7 @@ export interface RankingMonth {
 // at all (confirmed 404 on both /ranking/vtuber/ and /ranking/duet/ style
 // paths), so those two are DAM-only.
 export type RankingCategory =
-  | "OVERALL"
-  | "ANIME"
-  | "VOCALOID"
-  | "ENKA"
-  | "WESTERN"
-  | "VTUBER"
-  | "DUET";
+  "OVERALL" | "ANIME" | "VOCALOID" | "ENKA" | "WESTERN" | "VTUBER" | "DUET";
 export type RankingPeriod = "WEEKLY" | "MONTHLY";
 
 type JoysoundCategory = Exclude<RankingCategory, "VTUBER" | "DUET">;

@@ -8,9 +8,7 @@ import YouTubePlayer from "youtube-player";
 const EMBED_ERROR_CODES = [5, 100, 101, 150];
 
 export type UnembeddableReason =
-  | "regionLocked"
-  | "embeddingDisabled"
-  | "clientBlocked";
+  "regionLocked" | "embeddingDisabled" | "clientBlocked";
 
 // Why a preview isn't showing, as a clause each surface can finish with its
 // own "…but it still works" reassurance.

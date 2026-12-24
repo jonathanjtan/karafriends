@@ -40,9 +40,7 @@ export type BreakMessage = { text: string; author: string | null };
 
 function normalizeBreakMessage(
   message:
-    | { text: string; author: string | null | undefined }
-    | null
-    | undefined,
+    { text: string; author: string | null | undefined } | null | undefined,
 ): BreakMessage | null {
   return message
     ? { text: message.text, author: message.author ?? null }

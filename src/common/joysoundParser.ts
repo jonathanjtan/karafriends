@@ -1308,34 +1308,32 @@ export function toTelopLayout(
       composerName: data.metadata.composerName,
       fadeoutTime: data.metadata.fadeoutTime,
     },
-    blocks: data.lyrics.map(
-      (block): TelopBlock => ({
-        xPos: block.xPos,
-        yPos: block.yPos,
-        preFill: block.preFill.rgb,
-        postFill: block.postFill.rgb,
-        preBorder: block.preBorder.rgb,
-        postBorder: block.postBorder.rgb,
-        glyphs: block.chars.map((char) => ({
-          text: decodeJoysoundText(char.charCode, char.font, block.flags),
-          width: char.width,
-          font: char.font,
-        })),
-        furigana: block.furigana.map((furigana) => ({
-          xPos: furigana.xPos,
-          chars: furigana.chars.map((charCode) => decodeJoysoundText(charCode)),
-        })),
-        // The renderer used to sort these in place at draw time. A stable
-        // sort with the same comparator over the same array gives the same
-        // order, so drawing happens left to right exactly as before.
-        romaji: [...block.romaji]
-          .sort((a, b) => a.xPos - b.xPos)
-          .map((romaji) => ({ ...romaji })),
-        scrollEvents: block.scrollEvents.map((event) => ({ ...event })),
-        fadeinTime: block.fadeinTime,
-        fadeoutTime: block.fadeoutTime,
-      }),
-    ),
+    blocks: data.lyrics.map((block): TelopBlock => ({
+      xPos: block.xPos,
+      yPos: block.yPos,
+      preFill: block.preFill.rgb,
+      postFill: block.postFill.rgb,
+      preBorder: block.preBorder.rgb,
+      postBorder: block.postBorder.rgb,
+      glyphs: block.chars.map((char) => ({
+        text: decodeJoysoundText(char.charCode, char.font, block.flags),
+        width: char.width,
+        font: char.font,
+      })),
+      furigana: block.furigana.map((furigana) => ({
+        xPos: furigana.xPos,
+        chars: furigana.chars.map((charCode) => decodeJoysoundText(charCode)),
+      })),
+      // The renderer used to sort these in place at draw time. A stable
+      // sort with the same comparator over the same array gives the same
+      // order, so drawing happens left to right exactly as before.
+      romaji: [...block.romaji]
+        .sort((a, b) => a.xPos - b.xPos)
+        .map((romaji) => ({ ...romaji })),
+      scrollEvents: block.scrollEvents.map((event) => ({ ...event })),
+      fadeinTime: block.fadeinTime,
+      fadeoutTime: block.fadeoutTime,
+    })),
     breaks: breaks.map((b) => ({
       startTime: b.startTime,
       endTime: b.endTime,
