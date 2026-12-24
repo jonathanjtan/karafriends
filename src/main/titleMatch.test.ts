@@ -43,6 +43,8 @@ test("still drops covers, lyric videos and live takes", () => {
     ["ミッドナイトドライブ", "ミッドナイトドライブ ライブ映像"],
     ["アイドル", "アイドル 歌ってみた"],
     ["アイドル", "アイドル ＬＩＶＥ"],
+    ["アイドル", "アイドル ワールドライブツアー"],
+    ["アイドル", "アイドル バンドライブ映像"],
     ["Snow halation", "ラブライブ！ Snow halation ライブ映像"],
     ["Snow halation", "Love Live! Snow halation (live)"],
     // A name this short is inside the word that gives the cover away.

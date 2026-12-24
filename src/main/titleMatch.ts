@@ -55,6 +55,8 @@ const EXCLUDED_TITLE_KEYWORDS = [
 const EXCLUDED_TITLE_WORD_PATTERNS = [
   /(?<!\blove )\blive\b/,
   /(?<!ド|ラブ)ライブ/,
+  // World live and band live, which only look like they contain ドライブ.
+  /(?:ワール|バン)ドライブ/,
 ];
 
 function hasExcludedWord(normalizedTitle: string): boolean {
