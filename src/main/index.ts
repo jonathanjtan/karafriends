@@ -161,7 +161,11 @@ function createSettingsPanelWindow() {
     webPreferences: rendererWebPreferences,
   });
 
-  settingsPanelWindow.loadURL(rendererUrl("?panel=settings"));
+  // Rejects if the load fails or the window is closed first, and an unhandled
+  // rejection exits the app.
+  settingsPanelWindow
+    .loadURL(rendererUrl("?panel=settings"))
+    .catch((err) => console.error("Failed to load the settings panel:", err));
 
   settingsPanelWindow.on("closed", () => {
     settingsPanelWindow = null;
@@ -191,7 +195,11 @@ function createQrPanelWindow() {
     webPreferences: rendererWebPreferences,
   });
 
-  qrPanelWindow.loadURL(rendererUrl("?panel=qr"));
+  // Rejects if the load fails or the window is closed first, and an unhandled
+  // rejection exits the app.
+  qrPanelWindow
+    .loadURL(rendererUrl("?panel=qr"))
+    .catch((err) => console.error("Failed to load the QR panel:", err));
 
   qrPanelWindow.on("closed", () => {
     qrPanelWindow = null;
