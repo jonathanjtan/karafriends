@@ -1,10 +1,12 @@
-/* Sibling of ScoreCard.css, same 10-foot-UI rules: everything in vh so it
-   scales with whatever projector the room has rather than with a pixel guess.
+/* Sibling of ScoreCard.css, same 10-foot-UI rules: everything in --card-u (see
+   there) so it scales with whatever projector the room has rather than with a
+   pixel guess.
 
    Visually calmer than the score card on purpose. This is a measurement, not a
    result. There is nothing to celebrate or regret, so no band colour, no
    gold, no big number. */
 .rangeCard {
+  --card-u: 0.5625cqw;
   position: absolute;
   inset: 0;
   /* Same stacking as the score card: above the queue intermission (10) and the
@@ -13,8 +15,8 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 2vh;
-  padding: 5vh 8vh;
+  gap: calc(2 * var(--card-u));
+  padding: calc(5 * var(--card-u)) calc(8 * var(--card-u));
   background: linear-gradient(160deg, #0d0d1c 0%, #191933 60%, #0d0d1c 100%);
   color: white;
   /* Keep durations in sync with SCORE_CARD_FADE_MS in Player.tsx. The range
@@ -51,23 +53,24 @@
 .rangeCardHeader {
   display: flex;
   align-items: center;
-  gap: 2vh;
+  gap: calc(2 * var(--card-u));
 }
 
 .rangeCardPortrait {
-  width: 8vh;
-  height: 8vh;
+  width: calc(8 * var(--card-u));
+  height: calc(8 * var(--card-u));
   image-rendering: pixelated;
 }
 
 .rangeCardTitle {
   display: flex;
   align-items: baseline;
-  gap: 1.5vh;
-  font-size: 3vh;
+  font-size: calc(3 * var(--card-u));
 }
 
 .rangeCardNickname {
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 0.2em 0.5em;
   border-radius: 0.3em;
   font-weight: 700;
@@ -80,29 +83,29 @@
 .rangeCardHeadline {
   display: flex;
   align-items: baseline;
-  gap: 2vh;
+  gap: calc(2 * var(--card-u));
 }
 
 .rangeCardNote {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 11vh;
+  font-size: calc(11 * var(--card-u));
   font-weight: 700;
   line-height: 1;
 }
 
 .rangeCardDash {
-  font-size: 7vh;
+  font-size: calc(7 * var(--card-u));
   color: rgba(185, 214, 255, 0.6);
 }
 
 .rangeCardSpan {
-  margin-left: 1vh;
-  font-size: 2.6vh;
+  margin-left: calc(1 * var(--card-u));
+  font-size: calc(2.6 * var(--card-u));
   color: rgba(185, 214, 255, 0.8);
 }
 
 .rangeCardComfort {
-  font-size: 3vh;
+  font-size: calc(3 * var(--card-u));
   color: rgba(220, 235, 255, 0.9);
 }
 
@@ -116,18 +119,18 @@
    occupy space and "this is where it got hard" stays visible. */
 .rangeCardLadder {
   position: relative;
-  height: 9vh;
-  margin-top: 2vh;
-  border-bottom: 0.2vh solid rgba(127, 168, 217, 0.25);
+  height: calc(9 * var(--card-u));
+  margin-top: calc(2 * var(--card-u));
+  border-bottom: calc(0.2 * var(--card-u)) solid rgba(127, 168, 217, 0.25);
 }
 
 .rangeCardRung {
   position: absolute;
-  bottom: 2.5vh;
-  width: 1.2vh;
-  height: 5vh;
-  margin-left: -0.6vh;
-  border-radius: 0.6vh;
+  bottom: calc(2.5 * var(--card-u));
+  width: calc(1.2 * var(--card-u));
+  height: calc(5 * var(--card-u));
+  margin-left: calc(-0.6 * var(--card-u));
+  border-radius: calc(0.6 * var(--card-u));
 }
 
 /* Green is "on the note" everywhere else in this app, so it means that here
@@ -140,12 +143,12 @@
 
 .rangeCardRungReached {
   background: #ffd34d;
-  height: 3.6vh;
+  height: calc(3.6 * var(--card-u));
 }
 
 .rangeCardRungUntried {
   background: rgba(127, 168, 217, 0.22);
-  height: 2vh;
+  height: calc(2 * var(--card-u));
 }
 
 .rangeCardLadderAxis {
@@ -155,23 +158,23 @@
   justify-content: space-between;
   width: 100%;
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 1.8vh;
+  font-size: calc(1.8 * var(--card-u));
   color: rgba(123, 129, 163, 0.9);
 }
 
 .rangeCardLegend {
   display: flex;
-  gap: 3vh;
-  font-size: 1.9vh;
+  gap: calc(3 * var(--card-u));
+  font-size: calc(1.9 * var(--card-u));
   color: rgba(185, 214, 255, 0.7);
 }
 
 .rangeCardLegend i {
   display: inline-block;
-  width: 1.4vh;
-  height: 1.4vh;
-  margin-right: 0.7vh;
-  border-radius: 0.3vh;
+  width: calc(1.4 * var(--card-u));
+  height: calc(1.4 * var(--card-u));
+  margin-right: calc(0.7 * var(--card-u));
+  border-radius: calc(0.3 * var(--card-u));
   vertical-align: middle;
 }
 
@@ -188,25 +191,25 @@
 }
 
 .rangeCardMore {
-  font-size: 2.2vh;
+  font-size: calc(2.2 * var(--card-u));
   color: rgba(185, 214, 255, 0.85);
 }
 
 .rangeCardEmpty {
   display: flex;
   flex-direction: column;
-  gap: 2vh;
+  gap: calc(2 * var(--card-u));
   align-items: center;
   text-align: center;
 }
 
 .rangeCardEmptyTitle {
-  font-size: 5vh;
+  font-size: calc(5 * var(--card-u));
   font-weight: 700;
 }
 
 .rangeCardEmptySub {
-  max-width: 60vw;
-  font-size: 2.4vh;
+  max-width: 60cqw;
+  font-size: calc(2.4 * var(--card-u));
   color: rgba(185, 214, 255, 0.8);
 }

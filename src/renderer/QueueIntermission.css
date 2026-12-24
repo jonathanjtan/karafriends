@@ -1,25 +1,29 @@
 .queueIntermission {
+  /* 1vh when the video fills the screen. See ScoreCard.css. */
+  --card-u: 0.5625cqw;
   position: absolute;
   inset: 0;
   z-index: 10;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 2vh;
+  gap: calc(2 * var(--card-u));
   /* Single source of truth for the corner QR codes: both boxes below and the
      right-hand padding that keeps text clear of them derive from these, so
      resizing the codes can't leave the text reservation behind.
 
      --qr-size is the whole box (border-box, which Materialize sets globally),
-     and the canvas fills it edge to edge. At 26vh on a 1080p projector that's
-     a 281px code, ~7.6px per module, which stays scannable from across a
-     room; 16vh gave 4.1px per module and only read from a few feet away. */
-  --qr-size: 26vh;
-  --qr-offset: 3vh;
+     and the canvas fills it edge to edge. At 26 units on a 1080p projector
+     that's a 281px code, ~7.6px per module, which stays scannable from across
+     a room; 16 gave 4.1px per module and only read from a few feet away. */
+  --qr-size: calc(26 * var(--card-u));
+  --qr-offset: calc(3 * var(--card-u));
   /* Reserve the codes' footprint (offset + box; the quiet zone is inside the
-     box) plus 1vh of clearance, so text never runs underneath. max() falls
-     back to the original 6vw on wide screens where that's already bigger. */
-  padding: 4vh max(6vw, calc(var(--qr-offset) + var(--qr-size) + 1vh)) 4vh 6vw;
+     box) plus 1 unit of clearance, so text never runs underneath. max() falls
+     back to the original 6cqw on wide screens where that's already bigger. */
+  padding: calc(4 * var(--card-u))
+    max(6cqw, calc(var(--qr-offset) + var(--qr-size) + calc(1 * var(--card-u))))
+    calc(4 * var(--card-u)) 6cqw;
   background: linear-gradient(160deg, #101020 0%, #1a1a35 60%, #101020 100%);
   color: white;
   /* Keep durations in sync with QUEUE_INTERMISSION_FADE_MS in Player.tsx. */
@@ -72,7 +76,7 @@
   position: absolute;
   right: var(--qr-offset);
   width: var(--qr-size);
-  border-radius: 1vh;
+  border-radius: calc(1 * var(--card-u));
   /* Round off the canvas's square corners to match the frame. This only
      nibbles the quiet zone diagonally, leaving well over the 4 modules the
      spec asks for along the edges that matter. */
@@ -104,10 +108,10 @@ html.oledFriendly .queueIntermissionQrInverted canvas {
    the right edge). */
 .queueIntermissionNowPlayingBgm {
   position: absolute;
-  top: 3vh;
-  left: 6vw;
-  max-width: 60vw;
-  font-size: 2.2vh;
+  top: calc(3 * var(--card-u));
+  left: 6cqw;
+  max-width: 60cqw;
+  font-size: calc(2.2 * var(--card-u));
   color: #cccccc;
   display: flex;
   align-items: baseline;
@@ -148,19 +152,19 @@ html.oledFriendly .queueIntermissionQrInverted canvas {
 }
 
 .queueIntermissionBreak {
-  font-size: 3.5vh;
+  font-size: calc(3.5 * var(--card-u));
   font-weight: bold;
   color: #80deea;
   font-variant-numeric: tabular-nums;
 }
 
 .queueIntermissionBreakMessage {
-  font-size: 2.4vh;
+  font-size: calc(2.4 * var(--card-u));
   color: #eeeeee;
 }
 
 .queueIntermissionHeader {
-  font-size: 3vh;
+  font-size: calc(3 * var(--card-u));
   font-weight: bold;
   color: #ffd54f;
 }
@@ -170,17 +174,17 @@ html.oledFriendly .queueIntermissionQrInverted canvas {
 .queueIntermissionNextUpRow {
   display: flex;
   align-items: center;
-  gap: 2vw;
+  gap: 2cqw;
 }
 
 /* PMD portrait framed like the games' dialogue portraits (pmd-frame.png),
-   2vh frame + 10vh portrait. */
+   2 units of frame + 10 of portrait. */
 .queueIntermissionNextUpPortrait {
   flex: none;
-  width: 14vh;
-  height: 14vh;
+  width: calc(14 * var(--card-u));
+  height: calc(14 * var(--card-u));
   box-sizing: border-box;
-  border: 2vh solid transparent;
+  border: calc(2 * var(--card-u)) solid transparent;
   border-image: url("../common/images/pmd-frame.png") 8 stretch;
   image-rendering: pixelated;
 }
@@ -199,30 +203,30 @@ html.oledFriendly .queueIntermissionQrInverted canvas {
 
 .queueIntermissionNextUpSourceIcon {
   display: block;
-  width: 9vh;
-  height: 9vh;
-  border-radius: 2vh;
+  width: calc(9 * var(--card-u));
+  height: calc(9 * var(--card-u));
+  border-radius: calc(2 * var(--card-u));
 }
 
 .queueIntermissionNextUpSourceMv {
   position: absolute;
-  right: -1.4vh;
-  bottom: -1.4vh;
-  width: 4.2vh;
-  height: 4.2vh;
-  border-radius: 1.2vh;
+  right: calc(-1.4 * var(--card-u));
+  bottom: calc(-1.4 * var(--card-u));
+  width: calc(4.2 * var(--card-u));
+  height: calc(4.2 * var(--card-u));
+  border-radius: calc(1.2 * var(--card-u));
 }
 
 .queueIntermissionNextUp {
-  border-left: 0.6vh solid #ffd54f;
-  padding-left: 2vw;
+  border-left: calc(0.6 * var(--card-u)) solid #ffd54f;
+  padding-left: 2cqw;
   /* Let the song/artist text ellipsize inside the flex row instead of
      overflowing it. */
   min-width: 0;
 }
 
 .queueIntermissionSongName {
-  font-size: 6vh;
+  font-size: calc(6 * var(--card-u));
   font-weight: bold;
   line-height: 1.2;
   overflow: hidden;
@@ -231,7 +235,7 @@ html.oledFriendly .queueIntermissionQrInverted canvas {
 }
 
 .queueIntermissionArtistName {
-  font-size: 3.5vh;
+  font-size: calc(3.5 * var(--card-u));
   color: #cccccc;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -248,23 +252,23 @@ html.oledFriendly .queueIntermissionQrInverted canvas {
 .queueIntermissionUpcoming {
   display: flex;
   flex-direction: column;
-  gap: 1vh;
+  gap: calc(1 * var(--card-u));
 }
 
 .queueIntermissionUpcomingItem {
   display: flex;
   align-items: center;
-  gap: 1.5vw;
-  font-size: 2.8vh;
+  gap: 1.5cqw;
+  font-size: calc(2.8 * var(--card-u));
 }
 
 .queueIntermissionUpcomingIndex {
   flex: none;
-  width: 4vh;
-  height: 4vh;
-  line-height: 4vh;
+  width: calc(4 * var(--card-u));
+  height: calc(4 * var(--card-u));
+  line-height: calc(4 * var(--card-u));
   text-align: center;
-  border-radius: 0.5vh;
+  border-radius: calc(0.5 * var(--card-u));
   background: #29b6f6;
   color: #101020;
   font-weight: bold;
@@ -273,10 +277,10 @@ html.oledFriendly .queueIntermissionQrInverted canvas {
 /* Miniature version of the Up Next portrait, sized to the row height. */
 .queueIntermissionUpcomingPortrait {
   flex: none;
-  width: 4.6vh;
-  height: 4.6vh;
+  width: calc(4.6 * var(--card-u));
+  height: calc(4.6 * var(--card-u));
   box-sizing: border-box;
-  border: 0.7vh solid transparent;
+  border: calc(0.7 * var(--card-u)) solid transparent;
   border-image: url("../common/images/pmd-frame.png") 8 stretch;
   image-rendering: pixelated;
 }
@@ -303,6 +307,6 @@ html.oledFriendly .queueIntermissionQrInverted canvas {
 }
 
 .queueIntermissionFooter {
-  font-size: 2.2vh;
+  font-size: calc(2.2 * var(--card-u));
   color: #cccccc;
 }

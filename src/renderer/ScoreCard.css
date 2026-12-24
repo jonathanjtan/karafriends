@@ -1,7 +1,11 @@
-/* Sizes are in vh throughout: this is a 10-foot UI on whatever the room's
-   projector happens to be, so everything scales with the screen rather than
-   with a pixel guess. */
+/* Sizes are in --card-u throughout: this is a 10-foot UI on whatever the
+   room's projector happens to be, so everything scales with the screen rather
+   than with a pixel guess. One unit is 1/100 of the height of the 16:9 video
+   box, which is 1vh when the video fills the screen. It follows the box and not
+   the window because a 4:3 screen or a wide sidebar leaves the box much
+   shorter than the window. */
 .scoreCard {
+  --card-u: 0.5625cqw;
   position: absolute;
   inset: 0;
   /* Above the queue intermission (z-index 10), because the score is the first
@@ -12,10 +16,10 @@
      nowhere to move the badge to; it gives up its nine seconds instead. */
   z-index: 40;
   display: grid;
-  grid-template-columns: 30vh 1fr;
+  grid-template-columns: calc(30 * var(--card-u)) 1fr;
   grid-template-rows: auto 1fr auto;
-  gap: 0 4vh;
-  padding: 3.5vh 4vh;
+  gap: 0 calc(4 * var(--card-u));
+  padding: calc(3.5 * var(--card-u)) calc(4 * var(--card-u));
   background: linear-gradient(160deg, #0d0d1c 0%, #191933 60%, #0d0d1c 100%);
   color: white;
   /* Keep durations in sync with SCORE_CARD_FADE_MS in Player.tsx. */
@@ -54,10 +58,10 @@
   grid-column: 1 / -1;
   display: flex;
   align-items: baseline;
-  gap: 2vh;
+  gap: calc(2 * var(--card-u));
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 1.5vh;
-  letter-spacing: 0.3vh;
+  font-size: calc(1.5 * var(--card-u));
+  letter-spacing: calc(0.3 * var(--card-u));
   text-transform: uppercase;
   color: #7b81a3;
 }
@@ -69,9 +73,9 @@
 /* The numbers here come from a formula that is still being tuned and match
    no commercial machine, so the card says so rather than implying authority. */
 .scoreCardTag {
-  padding: 0.2vh 0.9vh;
-  border: 0.2vh solid rgba(255, 255, 255, 0.28);
-  border-radius: 0.5vh;
+  padding: calc(0.2 * var(--card-u)) calc(0.9 * var(--card-u));
+  border: calc(0.2 * var(--card-u)) solid rgba(255, 255, 255, 0.28);
+  border-radius: calc(0.5 * var(--card-u));
   color: rgba(255, 255, 255, 0.55);
 }
 
@@ -80,28 +84,32 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 1vh;
+  gap: calc(1 * var(--card-u));
   min-width: 0;
 }
 
 .scoreCardSinger {
   display: flex;
+  /* Without this a long nickname is as wide as its text and runs across the
+     song title. */
+  max-width: 100%;
   align-items: center;
-  gap: 1.5vh;
+  gap: calc(1.5 * var(--card-u));
   min-width: 0;
 }
 
 .scoreCardPortrait {
-  width: 8vh;
-  height: 8vh;
+  flex: none;
+  width: calc(8 * var(--card-u));
+  height: calc(8 * var(--card-u));
   image-rendering: pixelated;
-  border-radius: 0.4vh;
+  border-radius: calc(0.4 * var(--card-u));
 }
 
 .scoreCardNickname {
-  padding: 0 1vh;
-  border-radius: 0.5vh;
-  font-size: 3.4vh;
+  padding: 0 calc(1 * var(--card-u));
+  border-radius: calc(0.5 * var(--card-u));
+  font-size: calc(3.4 * var(--card-u));
   font-weight: bold;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -109,28 +117,28 @@
 }
 
 .scoreCardBand {
-  font-size: 17vh;
+  font-size: calc(17 * var(--card-u));
   line-height: 0.82;
   font-weight: bold;
-  text-shadow: 0 0 4vh currentColor;
+  text-shadow: 0 0 calc(4 * var(--card-u)) currentColor;
 }
 
 /* The S ladder shares the gold family, brightening as it climbs, so the tier
    reads at a glance from across the room. Multi-letter tiers shrink so SSS
    occupies about the same width as a lone S. */
 .scoreCardBandSSS {
-  font-size: 11vh;
+  font-size: calc(11 * var(--card-u));
   color: #fff3b0;
   text-shadow:
-    0 0 3vh #fff3b0,
-    0 0 7vh #ffd34d;
+    0 0 calc(3 * var(--card-u)) #fff3b0,
+    0 0 calc(7 * var(--card-u)) #ffd34d;
 }
 .scoreCardBandSS {
-  font-size: 14vh;
+  font-size: calc(14 * var(--card-u));
   color: #ffe27a;
   text-shadow:
-    0 0 3vh #ffe27a,
-    0 0 6vh #ffc93d;
+    0 0 calc(3 * var(--card-u)) #ffe27a,
+    0 0 calc(6 * var(--card-u)) #ffc93d;
 }
 .scoreCardBandS {
   color: #ffd34d;
@@ -156,33 +164,33 @@
 }
 
 .scoreCardOverallWhole {
-  font-size: 8vh;
+  font-size: calc(8 * var(--card-u));
 }
 
 .scoreCardOverallFraction {
-  font-size: 3.8vh;
+  font-size: calc(3.8 * var(--card-u));
   color: rgba(255, 255, 255, 0.62);
 }
 
 .scoreCardOverallUnit {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 1.5vh;
+  font-size: calc(1.5 * var(--card-u));
   font-weight: normal;
-  letter-spacing: 0.25vh;
+  letter-spacing: calc(0.25 * var(--card-u));
   color: #7b81a3;
-  margin-left: 0.6vh;
+  margin-left: calc(0.6 * var(--card-u));
 }
 
 .scoreCardMain {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 2vh;
+  gap: calc(2 * var(--card-u));
   min-width: 0;
 }
 
 .scoreCardSongName {
-  font-size: 4.2vh;
+  font-size: calc(4.2 * var(--card-u));
   font-weight: bold;
   line-height: 1.05;
   overflow: hidden;
@@ -191,9 +199,9 @@
 }
 
 .scoreCardArtist {
-  font-size: 2vh;
+  font-size: calc(2 * var(--card-u));
   color: #7b81a3;
-  margin-top: 0.3vh;
+  margin-top: calc(0.3 * var(--card-u));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -202,7 +210,7 @@
 .scoreCardAxes {
   display: flex;
   flex-direction: column;
-  gap: 1.2vh;
+  gap: calc(1.2 * var(--card-u));
 }
 
 /* Name / value / meter / evidence. The name column is wide enough for
@@ -210,21 +218,23 @@
    all end at the same place. */
 .scoreCardAxis {
   display: grid;
-  grid-template-columns: 13vh 6vh 1fr 15vh;
+  grid-template-columns:
+    calc(13 * var(--card-u)) calc(6 * var(--card-u))
+    1fr calc(15 * var(--card-u));
   align-items: center;
-  gap: 1.5vh;
+  gap: calc(1.5 * var(--card-u));
 }
 
 .scoreCardAxisName {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 1.55vh;
+  font-size: calc(1.55 * var(--card-u));
   line-height: 1.35;
-  letter-spacing: 0.15vh;
+  letter-spacing: calc(0.15 * var(--card-u));
   color: rgba(255, 255, 255, 0.8);
 }
 
 .scoreCardAxisValue {
-  font-size: 3.4vh;
+  font-size: calc(3.4 * var(--card-u));
   font-weight: bold;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -232,14 +242,14 @@
 
 .scoreCardAxisNote {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 1.4vh;
+  font-size: calc(1.4 * var(--card-u));
   color: #7b81a3;
 }
 
 .scoreCardMeter {
   position: relative;
-  height: 1.6vh;
-  border-radius: 0.15vh;
+  height: calc(1.6 * var(--card-u));
+  border-radius: calc(0.15 * var(--card-u));
   background: rgba(127, 168, 217, 0.16);
   overflow: hidden;
 }
@@ -248,7 +258,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   display: block;
-  border-radius: 0.15vh;
+  border-radius: calc(0.15 * var(--card-u));
 }
 
 /* One hue per axis, so a glance at the card tells you which bar is which
@@ -272,14 +282,14 @@
 .scoreCardAxisAbsent .scoreCardMeter {
   background: repeating-linear-gradient(
     135deg,
-    rgba(127, 168, 217, 0.13) 0 0.4vh,
-    transparent 0.4vh 1vh
+    rgba(127, 168, 217, 0.13) 0 calc(0.4 * var(--card-u)),
+    transparent calc(0.4 * var(--card-u)) calc(1 * var(--card-u))
   );
 }
 
 .scoreCardRibbonWrap {
   grid-column: 1 / -1;
-  margin-top: 2vh;
+  margin-top: calc(2 * var(--card-u));
   min-height: 0;
 }
 
@@ -296,29 +306,29 @@
 .scoreCardRibbon {
   display: block;
   width: 100%;
-  height: 42vh;
+  height: calc(42 * var(--card-u));
 }
 
 .scoreCardLegend {
   display: flex;
   align-items: center;
-  gap: 2.2vh;
-  margin-top: 0.6vh;
+  gap: calc(2.2 * var(--card-u));
+  margin-top: calc(0.6 * var(--card-u));
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 1.4vh;
+  font-size: calc(1.4 * var(--card-u));
   color: #7b81a3;
 }
 
 .scoreCardLegend span {
   display: inline-flex;
   align-items: center;
-  gap: 0.6vh;
+  gap: calc(0.6 * var(--card-u));
 }
 
 .scoreCardLegend i {
-  width: 1.2vh;
-  height: 1.2vh;
-  border-radius: 0.15vh;
+  width: calc(1.2 * var(--card-u));
+  height: calc(1.2 * var(--card-u));
+  border-radius: calc(0.15 * var(--card-u));
   display: inline-block;
 }
 
@@ -330,7 +340,7 @@
    result, so it must not compete with the number above it. */
 .scoreCardTimesSung {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 1.5vh;
+  font-size: calc(1.5 * var(--card-u));
   color: #7b81a3;
-  margin-top: 0.4vh;
+  margin-top: calc(0.4 * var(--card-u));
 }

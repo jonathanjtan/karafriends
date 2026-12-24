@@ -1,10 +1,18 @@
 .karaVidContainer {
   position: relative;
   background: black;
-  width: 100%;
+  /* Never wider than 16:9 of the window's height. On an ultrawide screen the
+     full width makes the video taller than the window, which cuts off its top
+     and bottom along with the piano roll. */
+  width: min(100%, 100vh * 16 / 9);
+  margin: 0 auto;
+  /* The score and range cards size themselves from this box. */
+  container-type: inline-size;
 }
 
 .karaVid {
+  /* Inline would leave a few pixels under the video. */
+  display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
 }

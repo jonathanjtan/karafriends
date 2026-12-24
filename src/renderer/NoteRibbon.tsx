@@ -215,8 +215,8 @@ export default function NoteRibbon(props: {
     };
 
     draw();
-    // The card is sized in vh and fades in under a transform, so its width
-    // settles after mount and changes with the window.
+    // The card scales with the video box and fades in under a transform, so its
+    // width settles after mount and changes with the window.
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
     return () => observer.disconnect();
