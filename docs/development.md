@@ -150,9 +150,9 @@ There are three layers of tests:
 - **Rust unit tests** in [native/karafriends-lib/src/](../native/karafriends-lib/src/),
   for the audio callbacks and pitch detection. Run with `yarn test:native`.
 - **End-to-end tests** in [tests/wdio/](../tests/wdio/), driven by
-  WebdriverIO. These spin up Parcel's dev server, then Electron, and
-  exercise the renderer and remocon through Chromium automation.
-  Run with `yarn test:wdio`.
+  WebdriverIO. They serve `build/dev`, start Electron with a throwaway
+  profile, and exercise the renderer and remocon through Chromium
+  automation. Run `yarn build-dev`, then `yarn test:wdio`.
 - **TypeScript unit tests** beside the code as `src/**/*.test.ts`, run on
   Node's test runner with `yarn test:unit`.
 

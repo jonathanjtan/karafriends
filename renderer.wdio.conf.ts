@@ -15,13 +15,19 @@ export const config = {
         enableChromeLogs: true,
       },
       "wdio:electronServiceOptions": {
-        appBinaryPath: resolve(repoRoot, "electron.js"),
+        appBinaryPath: process.env.KARAFRIENDS_WDIO_ELECTRON,
         appArgs: [
           `app=${resolve(repoRoot, "build", "dev", "main_", "index.js")}`,
+          // CI runners and containers can't set up Electron's sandbox.
+          ...(process.platform === "linux" ? ["no-sandbox"] : []),
+          // Without this chromedriver picks its own userData directory, and
+          // the app would not see the test config.
+          `user-data-dir=${process.env.KARAFRIENDS_WDIO_USER_DATA}`,
         ],
       },
     },
   ],
+  cacheDir: process.env.KARAFRIENDS_WDIO_CACHE,
   connectionRetryTimeout: 5 * 60 * 1000,
   framework: "mocha",
   // Run specs one at a time: each spec launches its own Electron app, and the

@@ -31,9 +31,8 @@ Package manager is **Yarn (Berry) with PnP**, so there is **no `node_modules`**.
 
 ### Toolchain prerequisites
 
-- **python3 + `ephemeral-port-reserve`** (`pip install --user
-ephemeral-port-reserve`), only for the wdio integration tests. Make sure
-  its install bin dir is on PATH.
+- **`xvfb`** on Linux, only for the browser tests on a machine without a
+  display.
 
 Platform notes:
 
@@ -104,6 +103,14 @@ files you touched. `corepack yarn typecheck` is the same thing, and CI runs it.
 `corepack yarn test:unit` runs `src/**/*.test.ts` on Node's own test runner,
 with no bundler: a tested module's imports need explicit `.ts` extensions, and
 it can't import Electron or anything that does.
+
+### Browser tests
+
+`corepack yarn test:wdio` runs the real app against a throwaway profile, drives
+the TV and the phone page, and needs no account or proxy. It tests what is in
+`build/dev`, so run `build-dev` first. The Linux CI job runs it. Set
+`KARAFRIENDS_WDIO_SAFARI=1` on a Mac to add the iPhone simulator, and
+`CHROME_BIN` / `CHROMEDRIVER_BIN` to use a local Chrome instead of a download.
 
 ### Kill / restart
 

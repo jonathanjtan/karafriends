@@ -1,16 +1,31 @@
 import { execFileSync } from "child_process";
-import "fs";
 
 console.log(
   `Dev port: ${process.env.KARAFRIENDS_DEV_PORT}, remocon port: ${process.env.KARAFRIENDS_REMOCON_PORT}`,
 );
 
+// Set CHROME_BIN and CHROMEDRIVER_BIN to use a particular local install.
+const { CHROME_BIN, CHROMEDRIVER_BIN } = process.env;
+
+// The iOS run needs Xcode with the iPhone 15 / iOS 18.1 simulator.
+const withSafari =
+  process.platform === "darwin" && process.env.KARAFRIENDS_WDIO_SAFARI === "1";
+
 export const config = {
   capabilities: [
     {
       browserName: "chrome",
-      browserVersion: "stable",
+      // With a given binary there is nothing to download.
+      ...(CHROME_BIN ? {} : { browserVersion: "stable" }),
+      ...(CHROMEDRIVER_BIN
+        ? { "wdio:chromedriverOptions": { binary: CHROMEDRIVER_BIN } }
+        : {}),
       "goog:chromeOptions": {
+        ...(CHROME_BIN ? { binary: CHROME_BIN } : {}),
+        args: [
+          "--headless=new",
+          ...(process.platform === "linux" ? ["--no-sandbox"] : []),
+        ],
         mobileEmulation: {
           // Pixel 6-esque settings
           deviceMetrics: {
@@ -23,7 +38,7 @@ export const config = {
         },
       },
     },
-    ...(process.platform === "darwin"
+    ...(withSafari
       ? [
           {
             browserName: "Safari",
@@ -34,8 +49,11 @@ export const config = {
         ]
       : []),
   ],
+  cacheDir: process.env.KARAFRIENDS_WDIO_CACHE,
   connectionRetryTimeout: 10 * 60 * 1000,
   framework: "mocha",
+  // Both browsers drive the same app, so they take turns.
+  maxInstances: 1,
   logLevel: "warn",
   mochaOpts: {
     timeout: 10 * 60 * 1000,

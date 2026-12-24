@@ -52,3 +52,7 @@ __generated__
 .claude/repro/
 .claude/common/
 .claude/*proxy*
+
+# Screenshots from yarn test:wdio
+/renderer.png
+/remocon-*.png

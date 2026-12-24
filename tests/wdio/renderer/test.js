@@ -43,13 +43,11 @@ describe("Electron tests", () => {
     const pngBase64 =
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
 
-    // The protocol handler serves app.getPath("temp")/karafriends_tmp/<file>.
-    // Ask the main process for that temp dir, then write the probe from here
-    // (the WDIO Node process) -- the bundled main context doesn't expose
-    // require(), so writing from inside browser.electron.execute doesn't work.
-    const tempDir = await browser.electron.execute((electron) =>
-      electron.app.getPath("temp"),
-    );
+    // The protocol handler serves app.getPath("temp")/karafriends_tmp/<file>,
+    // and run.mjs points the app's temp dir at TMPDIR. Asking the app through
+    // browser.electron.execute fails now and then when the service's debugger
+    // connection times out.
+    const tempDir = process.env.TMPDIR;
     const dir = path.join(tempDir, "karafriends_tmp");
     fs.mkdirSync(dir, { recursive: true });
     const full = path.join(dir, fileName);
