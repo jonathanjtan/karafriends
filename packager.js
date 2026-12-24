@@ -64,6 +64,16 @@ const { glob } = require("glob");
   }
 
   console.log(`Built ${output}. Zipping...`);
-  spawnSync(sevenBin.path7za, ["a", "-r", `${output}.zip`, output]);
+  // 7za adds to an existing archive, which would keep files from older builds.
+  fs.rmSync(`${output}.zip`, { force: true });
+  const zip = spawnSync(sevenBin.path7za, [
+    "a",
+    "-r",
+    `${output}.zip`,
+    String(output),
+  ]);
+  if (zip.status !== 0) {
+    throw zip.error || new Error(`7za failed: ${zip.stderr}`);
+  }
   console.log(`Built ${output}.zip.`);
 })();
