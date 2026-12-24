@@ -60,6 +60,31 @@ function hasMacFfmpegForTarget(ffmpegPath) {
   );
 }
 
+// Like macTargetArch, so that arm64 Linux gets an ffmpeg it can run.
+function linuxTargetArch() {
+  const cargoArgs = process.env.CARGO_ARGS || "";
+  if (cargoArgs.includes("aarch64-unknown-linux")) return "arm64";
+  if (cargoArgs.includes("x86_64-unknown-linux")) return "x86_64";
+  return process.arch === "arm64" ? "arm64" : "x86_64";
+}
+
+const linuxFfmpegUrl = `https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-${
+  linuxTargetArch() === "arm64" ? "linuxarm64" : "linux64"
+}-gpl.tar.xz`;
+
+// Reads the ELF header's machine type, for the same reason as the check above.
+function hasLinuxFfmpegForTarget(ffmpegPath) {
+  if (!fs.existsSync(ffmpegPath)) return false;
+  const header = Buffer.alloc(20);
+  const fd = fs.openSync(ffmpegPath, "r");
+  fs.readSync(fd, header, 0, 20, 0);
+  fs.closeSync(fd);
+  const machine = linuxTargetArch() === "arm64" ? 0xb7 : 0x3e;
+  return (
+    header.readUInt32BE(0) === 0x7f454c46 && header.readUInt16LE(18) === machine
+  );
+}
+
 // Gunzip a *.gz single-file executable. Renamed into place when complete, so an
 // interrupted build doesn't leave half a binary that the next one accepts.
 async function gunzipExecutable(srcPath, destPath) {
@@ -69,6 +94,19 @@ async function gunzipExecutable(srcPath, destPath) {
     fs.createWriteStream(`${destPath}.tmp`, { mode: 0o755 }),
   );
   fs.renameSync(`${destPath}.tmp`, destPath);
+}
+
+// mv copies when the temp dir is on another filesystem, so it goes to a
+// temporary name first, or an interrupted copy passes for the whole file.
+function moveIntoPlace(srcPath, destPath, done) {
+  mv(srcPath, `${destPath}.tmp`, (err) => {
+    if (err) {
+      console.error(err);
+      throw err;
+    }
+    fs.renameSync(`${destPath}.tmp`, destPath);
+    done();
+  });
 }
 
 // Retries thrown network errors as well as bad statuses: some of these hosts
@@ -150,16 +188,10 @@ const winTasks = {
         `-o${tmpDir}/ffmpeg/win/contents`,
       ],
       (error, stdout, stderr) => {
-        mv(
+        moveIntoPlace(
           `${tmpDir}/ffmpeg/win/contents/ffmpeg.exe`,
           `${extraResourcesDir}/ffmpeg/win/ffmpeg.exe`,
-          (err) => {
-            if (err) {
-              console.error(err);
-              throw err;
-            }
-            hasFinishedExtracting[0] = true;
-          },
+          () => (hasFinishedExtracting[0] = true),
         );
       },
     );
@@ -225,7 +257,7 @@ const linuxTasks = {
   ytdlpPath: `${extraResourcesDir}/ytdlp/yt-dlp`,
   doChecks: () => [
     fs.existsSync(`${extraResourcesDir}/ytdlp/yt-dlp`),
-    fs.existsSync(`${extraResourcesDir}/ffmpeg/linux/ffmpeg`),
+    hasLinuxFfmpegForTarget(`${extraResourcesDir}/ffmpeg/linux/ffmpeg`),
     fs.existsSync(buildResourcesDir),
   ],
   prepareDirs: async (tmpDir) =>
@@ -245,11 +277,8 @@ const linuxTasks = {
         "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp",
         `${extraResourcesDir}/ytdlp/yt-dlp`,
       ),
-      downloadFile(
-        // GitHub-hosted; johnvansickle.com resets connections from some IPs.
-        "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz",
-        `${tmpDir}/ffmpeg/linux/ffmpeg.tar.xz`,
-      ),
+      // GitHub-hosted; johnvansickle.com resets connections from some IPs.
+      downloadFile(linuxFfmpegUrl, `${tmpDir}/ffmpeg/linux/ffmpeg.tar.xz`),
     ]),
   extractAssets: async (tmpDir, hasFinishedExtracting) => {
     execFile(
@@ -270,16 +299,10 @@ const linuxTasks = {
             `-o${tmpDir}/ffmpeg/linux/contents`,
           ],
           (error, stdout, stderr) => {
-            mv(
+            moveIntoPlace(
               `${tmpDir}/ffmpeg/linux/contents/ffmpeg`,
               `${extraResourcesDir}/ffmpeg/linux/ffmpeg`,
-              (err) => {
-                if (err) {
-                  console.error(err);
-                  throw err;
-                }
-                hasFinishedExtracting[0] = true;
-              },
+              () => (hasFinishedExtracting[0] = true),
             );
           },
         );
