@@ -2194,7 +2194,7 @@ let lastMirroredHistory: string | null = null;
 
 function writeHistoryMirror(): void {
   // saveDb runs on every mutation, a slider drag included, but the history
-  // only moves on popSong, so skip the write unless it actually changed.
+  // only moves when a song starts, so skip the write unless it changed.
   const fingerprint = `${db.songHistory.length}:${
     db.songHistory.length ? historyKey(db.songHistory[0]) : ""
   }`;
@@ -2212,6 +2212,29 @@ function writeHistoryMirror(): void {
   } catch (e) {
     console.error("[history] failed to write mirror", e);
   }
+}
+
+// The current song as a history entry, or null when it has one already or
+// shouldn't get one.
+//
+// The warm-up never does: it is queued and played like a song for the
+// renderer's benefit, but nobody sang it, and letting it in would put an
+// exercise in the room's history and count it toward "3rd time you've sung
+// this". SongHistory's query enumerates the real song types, so it would also
+// render as a blank row.
+function unrecordedPlay(): SongHistoryItem | null {
+  if (
+    !db.currentSong ||
+    !db.historyRecordingEnabled ||
+    db.currentSong.__typename === "TuningQueueItem"
+  ) {
+    return null;
+  }
+  // A song that was playing when the app went down is played again, and may
+  // not be the newest entry: loadDb sorts by when songs were queued.
+  const entry: SongHistoryItem = { song: db.currentSong };
+  const key = historyKey(entry);
+  return db.songHistory.some((item) => historyKey(item) === key) ? null : entry;
 }
 
 function readHistoryMirror(): SongHistoryItem[] {
@@ -3773,7 +3796,8 @@ const resolvers = {
         personId: string | null;
       },
     ): number =>
-      db.songHistory.filter(({ song }) => {
+      // The TV asks as the song loads, before it has entered the history.
+      [unrecordedPlay() ?? [], db.songHistory].flat().filter(({ song }) => {
         if (song.__typename !== args.songType || song.songId !== args.songId) {
           return false;
         }
@@ -4446,6 +4470,15 @@ const resolvers = {
       // happens: pollQueue reaches popSong when a song ends, on a skip, and
       // while the queue is idle, but never mid-song.
       releaseJoysoundAnnotationOverride();
+
+      // The one place a song enters the history, so the one place the
+      // recording gate has to sit. Not in popSong, which can't know whether the
+      // song will play: a failed download would be listed as sung.
+      const play = playing && positionMs > 0 ? unrecordedPlay() : null;
+      if (play) {
+        db.songHistory.unshift(play);
+        saveDb();
+      }
       applyJoysoundAnnotationOverride(newSong);
 
       db.currentSongAdhocLyrics = [];
@@ -4487,29 +4520,6 @@ const resolvers = {
           newQueue: db.songQueue,
         },
       });
-
-      // The one place a song enters the history, so the one place the
-      // recording gate has to sit. Play counts and anything else keyed off
-      // songHistory inherit it for free.
-      //
-      // The warm-up is excluded on top of that gate: it is queued and played
-      // like a song for the renderer's benefit, but nobody sang it, and letting
-      // it in would put an exercise in the room's history and count it toward
-      // "3rd time you've sung this". SongHistory's query enumerates the real
-      // song types, so it would also render as a blank row.
-      if (
-        db.currentSong &&
-        db.historyRecordingEnabled &&
-        db.currentSong.__typename !== "TuningQueueItem"
-      ) {
-        // A song that was playing when the app went down is played again, and
-        // may not be the newest entry: loadDb sorts by when songs were queued.
-        const entry: SongHistoryItem = { song: db.currentSong };
-        const key = historyKey(entry);
-        if (!db.songHistory.some((item) => historyKey(item) === key)) {
-          db.songHistory.unshift(entry);
-        }
-      }
 
       saveDb();
       // Player.tsx polls popSong every few seconds whenever the queue is

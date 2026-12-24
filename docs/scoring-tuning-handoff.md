@@ -378,7 +378,8 @@ DAM takes never enter the corpus at all. See the blind spot above.
 - `src/main/scores.ts`: persisted scores and `scoreHistoryFor`.
 - `src/main/joysoundMelody.ts`: melody extraction, the userData mirror.
 - `src/main/graphql.ts`: `songPlayCount`, `scoreHistory`, `recordScore`,
-  `backfillGuideMelody`, and the `historyRecordingEnabled` gate on `popSong`.
+  `backfillGuideMelody`, and the `historyRecordingEnabled` gate in
+  `unrecordedPlay`.
 - `native/karafriends-lib/src/pitch_framer.rs`: the sliding window, its hop,
   and the synthetic-tone tests.
 - `scripts/replayScoring.mjs`: replay a corpus, print the distribution,
