@@ -156,6 +156,28 @@ There are three layers of tests:
 - **TypeScript unit tests** beside the code as `src/**/*.test.ts`, run on
   Node's test runner with `yarn test:unit`.
 
+## CI
+
+[The build workflow](../.github/workflows/build.yaml) builds and tests every
+push to `master` and every pull request on GitHub's machines. The Linux job
+also runs the browser tests and packages the app. GitHub drops a Mac job that
+has waited 15 minutes for a free machine, and shows it as cancelled. "Re-run
+failed jobs" on the run's page tries again.
+
+To run the Apple Silicon job on your own Mac instead:
+
+1. Register the Mac under Settings, Actions, Runners, with the label
+   `karafriends-integration`.
+2. In the Actions tab, open Build, choose "Run workflow" and tick the box for
+   your own Mac. That run also does the browser tests there.
+
+A pull request runs its own copy of the workflow file, so it can ask for any
+registered runner, and its code then runs on that Mac. On a public repository,
+set Settings, Actions, General to require approval for all outside
+contributors, or remove the runner when you are not using it.
+
+None of this is needed to build on your own machine with the commands above.
+
 ## Code style
 
 The Husky `pre-commit` hook (configured under `lint-staged` in

@@ -246,7 +246,9 @@ See `docs/architecture.md` for the architecture tour.
 
 GraphQL on **:8080** is **POST-only** (Apollo CSRF protection); it also serves
 graphql-ws subscriptions over WebSocket. The remocon talks to it; in dev,
-non-GraphQL requests are reverse-proxied to the Parcel dev server.
+non-GraphQL requests are reverse-proxied to the Parcel dev server. A WebSocket
+opened by a page from another site is refused (`main/webSocketOrigin.ts`), so a
+proxy in front of the app has to pass the `Host` or `X-Forwarded-Host` header on.
 
 ### Synced settings (`NotARealDb` + `src/common/settings/`)
 

@@ -17,9 +17,9 @@ this pipeline). JOYSOUND-only (DAM has no youtubeVideoId concept). Searches
 YouTube via **youtubei.js** (`Innertube`), then ranks candidates by a **trust
 tier** (artist's own channel / bracketed `[Official Video]` tag on a title that
 names the artist / official-title plus related-channel), with
-duration-closeness only a within-tier tiebreak, song-name-in-title as a hard filter, and an exclusion
-list of cover/karaoke/lyric/live keywords (English + Japanese + Korean +
-Thai). **The Innertube client is created with `lang: "ja", location: "JP"`.**
+duration-closeness only a within-tier tiebreak, song-name-in-title as a hard
+filter, and an exclusion list of cover/karaoke/lyric/live keywords (English +
+Japanese + Korean + Thai). **The Innertube client is created with `lang: "ja", location: "JP"`.**
 Without it, YouTube machine-romanizes JP titles (e.g. 晩餐歌 → "Bansanka"),
 which breaks the song-name filter and hides the JP exclusion keywords.
 

@@ -19,9 +19,10 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build-macos-aarch64:
-    # Your own Mac is used only when a run is started by hand and asks for it, so
-    # a pull request can't run its code there. It needs a self-hosted runner with
-    # the label karafriends-integration.
+    # Your own Mac is used only when a run is started by hand and asks for it. It
+    # needs a self-hosted runner with the label karafriends-integration. This does
+    # not stop a pull request from using that runner, because a pull request runs
+    # its own copy of this file. See docs/development.md.
     runs-on: ${{ inputs.self_hosted_mac && fromJSON('["self-hosted", "karafriends-integration"]') || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7

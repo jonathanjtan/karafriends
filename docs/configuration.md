@@ -24,10 +24,11 @@ is the generic `Electron` directory instead (e.g.
 its `config.yaml`, and companion files like `youtube-cookies.txt`, from
 there, not from the `karafriends` folder.
 
-On every startup, karafriends re-reads the file and then _writes it back_
-merged with defaults. That means any new fields added in a future
-version will appear in your file automatically; it also means comments
-and key ordering won't survive a restart.
+karafriends reads the file once, at startup. If a newer version has added
+settings, it appends them with their defaults and leaves the rest of the file,
+comments included, as you wrote it. A setting with a value of the wrong kind is
+ignored, and a file that can't be parsed at all is left untouched while the
+defaults apply. Either way a dialog on the TV says what was ignored.
 
 ## Fields
 
