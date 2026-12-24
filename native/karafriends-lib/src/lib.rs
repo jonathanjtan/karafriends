@@ -43,6 +43,9 @@ const PITCH_HOP_DIVISOR: u32 = 100;
 // memory the framer holds.
 const PITCH_MAX_BACKLOG_SECS: f32 = 1.0;
 
+// Resampler chunk when the backend does not say how large its buffers are.
+const DEFAULT_RESAMPLER_CHUNK: usize = 256;
+
 /// Rounds a window length up to the next size the FFT is fast at: even, and
 /// with no prime factor above 5.
 ///
@@ -126,28 +129,30 @@ impl InputDevice {
 
     pub fn new(name: &str, channel_selection: usize) -> Result<Self> {
         let mut input_devices = INPUT_DEVICES.lock().unwrap();
-        let input_device = match input_devices.get(name) {
-            Some(device) => device,
-            None => {
-                input_devices.insert(
-                    name.to_string(),
-                    _input_devices()?
-                        .find(|(input_device, device_type)| {
-                            _device_name(input_device, device_type) == name
-                        })
-                        .ok_or(format!("Could not find device: {}", name))?
-                        .0,
-                );
-                &input_devices[name]
+        // A cached device can go stale: CoreAudio gives a replugged mic a new ID.
+        if !input_devices
+            .get(name)
+            .is_some_and(DeviceTrait::supports_input)
+        {
+            if let Some((device, _)) = _input_devices()?
+                .find(|(device, device_type)| _device_name(device, device_type) == name)
+            {
+                input_devices.insert(name.to_string(), device);
             }
-        };
+        }
+        let input_device = input_devices
+            .get(name)
+            .ok_or(format!("Could not find device: {}", name))?;
         let mut supported_input_configs: Vec<_> = input_device.supported_input_configs()?.collect();
         supported_input_configs.sort_by(|a, b| compare_configs(a, b, None));
         let best_supported_input_config = supported_input_configs
             .last()
             .ok_or("No supported input configs")?;
         let input_config = supported_config_to_config(best_supported_input_config);
-        let _input_channels = input_config.channels as usize;
+        // Out of range would panic in the audio callback and take the process down.
+        if channel_selection >= input_config.channels as usize {
+            return Err(format!("{} has no channel {}", name, channel_selection).into());
+        }
 
         println!(
             "Created input device {} with config {:#?}, sample format {:#?}",
@@ -245,6 +250,8 @@ impl InputDevice {
             cpal::SampleFormat::U64 => input_stream_for!(u64),
             cpal::SampleFormat::I8 => input_stream_for!(i8),
             cpal::SampleFormat::I16 => input_stream_for!(i16),
+            cpal::SampleFormat::I24 => input_stream_for!(cpal::I24),
+            cpal::SampleFormat::U24 => input_stream_for!(cpal::U24),
             cpal::SampleFormat::I32 => input_stream_for!(i32),
             cpal::SampleFormat::I64 => input_stream_for!(i64),
             cpal::SampleFormat::F32 => input_stream_for!(f32),
@@ -270,6 +277,8 @@ impl InputDevice {
             cpal::SampleFormat::U64 => output_stream_for!(u64),
             cpal::SampleFormat::I8 => output_stream_for!(i8),
             cpal::SampleFormat::I16 => output_stream_for!(i16),
+            cpal::SampleFormat::I24 => output_stream_for!(cpal::I24),
+            cpal::SampleFormat::U24 => output_stream_for!(cpal::U24),
             cpal::SampleFormat::I32 => output_stream_for!(i32),
             cpal::SampleFormat::I64 => output_stream_for!(i64),
             cpal::SampleFormat::F32 => output_stream_for!(f32),
@@ -353,9 +362,7 @@ impl InputDevice {
 
         let resampler_chunk_size = match input_config.buffer_size {
             cpal::BufferSize::Fixed(count) => count as usize,
-            cpal::BufferSize::Default => {
-                (input_config.sample_rate / output_config.sample_rate) as usize
-            }
+            cpal::BufferSize::Default => DEFAULT_RESAMPLER_CHUNK,
         };
         // The input and output sample rates are both known from the cpal stream
         // configs, so use rubato's synchronous FFT resampler with a fixed input
@@ -374,6 +381,8 @@ impl InputDevice {
         // them once at startup so the output stream stays aligned with the input
         // (this removes latency rather than adding any).
         let mut resampler_delay = resampler.output_delay();
+        // Callbacks need not be a whole number of chunks, so the rest waits here.
+        let mut resampler_input: Vec<f32> = Vec::new();
 
         Ok(move |samples: &[Sample]| {
             let mono_samples: Vec<_> = samples
@@ -402,7 +411,7 @@ impl InputDevice {
                 reverb_samples = reverb.process(reverb_samples.as_slice());
             }
 
-            let mut output_samples: Vec<_> = dry_samples
+            let output_samples: Vec<_> = dry_samples
                 .iter()
                 .zip_longest(reverb_samples.iter())
                 .map(|s| match s {
@@ -412,43 +421,42 @@ impl InputDevice {
                 .collect();
 
             if input_config.sample_rate != output_config.sample_rate {
-                output_samples
-                    .chunks(resampler_chunk_size)
-                    .for_each(|chunk| {
-                        let input = InterleavedSlice::new(chunk, 1, chunk.len()).unwrap();
-                        let mut output = InterleavedSlice::new_mut(
-                            &mut resampler_output,
-                            1,
-                            resampler_output_len,
-                        )
-                        .unwrap();
-                        match resampler.process_into_buffer(&input, &mut output, None) {
-                            Err(e) => eprintln!("resampling error: {}", e),
-                            Ok((_input_samples_consumed, output_samples_produced)) => {
-                                let skip = resampler_delay.min(output_samples_produced);
-                                resampler_delay -= skip;
-                                let samples_written = output_tx.push_iter(
-                                    &mut resampler_output[skip..output_samples_produced]
-                                        .iter()
-                                        .flat_map(|sample| {
-                                            std::iter::repeat_n(*sample, output_channels)
-                                        }),
-                                );
-                                if samples_written
-                                    < (output_samples_produced - skip) * output_channels
-                                {
-                                    eprintln!("output fell behind (with sample rate conversion)!");
-                                }
+                resampler_input.extend_from_slice(&output_samples);
+                let chunk_len = resampler.input_frames_next();
+                let chunks = resampler_input.chunks_exact(chunk_len);
+                let consumed = resampler_input.len() - chunks.remainder().len();
+                chunks.for_each(|chunk| {
+                    let input = InterleavedSlice::new(chunk, 1, chunk.len()).unwrap();
+                    let mut output =
+                        InterleavedSlice::new_mut(&mut resampler_output, 1, resampler_output_len)
+                            .unwrap();
+                    match resampler.process_into_buffer(&input, &mut output, None) {
+                        Err(e) => eprintln!("resampling error: {}", e),
+                        Ok((_input_samples_consumed, output_samples_produced)) => {
+                            let skip = resampler_delay.min(output_samples_produced);
+                            resampler_delay -= skip;
+                            let samples_written = output_tx.push_iter(
+                                &mut resampler_output[skip..output_samples_produced]
+                                    .iter()
+                                    .flat_map(|sample| {
+                                        std::iter::repeat_n(*sample, output_channels)
+                                    }),
+                            );
+                            if samples_written < (output_samples_produced - skip) * output_channels
+                            {
+                                eprintln!("output fell behind (with sample rate conversion)!");
                             }
                         }
-                    });
+                    }
+                });
+                resampler_input.drain(..consumed);
             } else {
                 let samples_written = output_tx.push_iter(
                     &mut output_samples
-                        .iter_mut()
+                        .iter()
                         .flat_map(|sample| std::iter::repeat_n(*sample, output_channels)),
                 );
-                if samples_written < resampler_output_len {
+                if samples_written < output_samples.len() * output_channels {
                     eprintln!("output fell behind (without sample rate conversion)!");
                 }
             }
@@ -854,6 +862,49 @@ mod tests {
         // Pitch signal does not get resampled
         assert_eq!(input_samples[..pitch_samples.len()], pitch_samples);
 
+        Ok(())
+    }
+
+    // Backends do not promise buffers that match the resampler's chunk.
+    #[test]
+    fn test_input_callback_resamples_any_buffer_size() -> Result<()> {
+        let input_config = cpal::StreamConfig {
+            channels: 1,
+            sample_rate: 44100,
+            buffer_size: cpal::BufferSize::Fixed(256),
+        };
+        let output_config = cpal::StreamConfig {
+            channels: 1,
+            sample_rate: 48000,
+            buffer_size: cpal::BufferSize::Default,
+        };
+
+        let (pitch_tx, _pitch_rx) = ringbuf::HeapRb::new(2048).split();
+        let (output_tx, mut output_rx) = ringbuf::HeapRb::new(4096).split();
+
+        let mut input_callback = InputDevice::input_data_callback::<f32>(
+            &input_config,
+            &output_config,
+            0,
+            pitch_tx,
+            output_tx,
+            Arc::new(AtomicBool::new(true)),
+        )?;
+
+        let mut produced = 0;
+        for size in [100usize, 300, 17, 511].iter().cycle().take(400) {
+            input_callback(&vec![0.5; *size]);
+            produced += output_rx.pop_iter().count();
+        }
+
+        // 100 rounds of 928 frames, scaled by 48/44.1, less what is still buffered.
+        let expected = 92800 * 48000 / 44100;
+        assert!(
+            produced <= expected && expected - produced < 1000,
+            "{} frames out, expected about {}",
+            produced,
+            expected
+        );
         Ok(())
     }
 
