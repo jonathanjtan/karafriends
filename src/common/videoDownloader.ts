@@ -2301,8 +2301,13 @@ function padJoysoundVideoPromise(
           videoPadFrameFilename,
           "-c",
           "copy",
+          // With -c copy, -t cuts on decode time, which runs behind display
+          // time when there are B-frames, so the pad came out a few frames
+          // long. Drop by display time, and let -t only end the loop.
+          "-bsf:v",
+          `noise=drop=gte(pts*tb\\,${offset / 1000})`,
           "-t",
-          `${offset}ms`,
+          `${offset + 1000}ms`,
           "-y",
           videoPadFilename,
         ],
@@ -2310,11 +2315,13 @@ function padJoysoundVideoPromise(
       );
     })
     .then(() => {
-      let listFile = "";
-
-      listFile += `file '${videoPadFilename.replace(/\\/g, "/")}'`;
-      listFile += "\n";
-      listFile += `file '${videoNoSoundFilename.replace(/\\/g, "/")}'`;
+      // The temp path can hold an apostrophe (a Windows user name), which the
+      // concat list has to escape.
+      const listFile = [videoPadFilename, videoNoSoundFilename]
+        .map(
+          (name) => `file '${name.replace(/\\/g, "/").replace(/'/g, "'\\''")}'`,
+        )
+        .join("\n");
 
       fs.writeFileSync(videoListFilename, listFile);
 
