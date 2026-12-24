@@ -685,6 +685,16 @@ function Player(props: {
         clearTimeout(pollTimeoutRef.current);
         pollTimeoutRef.current = null;
       }
+      // A reload or crash during a pause leaves a new player with nothing
+      // loaded. Hold until someone resumes or skips, so the room stays quiet.
+      if (
+        !force &&
+        playbackStateRef.current === "PAUSED" &&
+        !videoRef.current?.getAttribute("src")
+      ) {
+        pollTimeoutRef.current = setTimeout(pollQueue, 1000);
+        return;
+      }
       // popSong takes a song off the server's queue the moment it is called, so
       // a second call while one is out loses a song: both responses start
       // playing and the slower one wins. DAM pops take seconds, which is ample
