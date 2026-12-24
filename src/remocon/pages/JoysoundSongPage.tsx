@@ -6,6 +6,7 @@ import { Link, useParams } from "react-router";
 import useRetryableLazyLoadQuery from "../hooks/useRetryableLazyLoadQuery";
 
 import environment from "../../common/graphqlEnvironment";
+import accessibleClick from "../components/accessibleClick";
 import Button from "../components/Button";
 import JoysoundQueueButtons from "../components/JoysoundQueueButtons";
 import JoysoundYouTubeInfo from "../components/JoysoundYouTubeInfo";
@@ -156,7 +157,7 @@ const JoysoundSongPage = () => {
     clearLuckyState();
 
     history.replaceState(
-      {},
+      history.state,
       "",
       `#/joysoundSong/${song.id}/${candidateVideoId}`,
     );
@@ -177,7 +178,7 @@ const JoysoundSongPage = () => {
       setWaitForVideoIdInput(false);
 
       history.replaceState(
-        {},
+        history.state,
         "",
         `#/joysoundSong/${song.id}/${newYoutubeVideoId}`,
       );
@@ -192,7 +193,7 @@ const JoysoundSongPage = () => {
     setValidatedYoutubeVideoId("");
     clearLuckyState();
 
-    history.replaceState({}, "", `#/joysoundSong/${song.id}`);
+    history.replaceState(history.state, "", `#/joysoundSong/${song.id}`);
   };
 
   const visibleLuckyCandidates =
@@ -266,7 +267,9 @@ const JoysoundSongPage = () => {
           {visibleLuckyCandidates.map((candidate) => (
             <div
               key={candidate.videoId}
-              onClick={() => onPickLuckyCandidate(candidate.videoId)}
+              {...accessibleClick(() =>
+                onPickLuckyCandidate(candidate.videoId),
+              )}
             >
               <ListItem>
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -302,6 +305,10 @@ const JoysoundSongPage = () => {
             <input
               ref={inputRef}
               placeholder="Youtube video URL or ID"
+              aria-label="YouTube video URL or ID"
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
               onInput={(e) => e.currentTarget.setCustomValidity("")}
               defaultValue={youtubeVideoId}
             />

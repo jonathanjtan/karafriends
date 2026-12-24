@@ -30,11 +30,12 @@ const ArtistSearchPage = ({
       <h2>Search JOYSOUND/DAM by artist name</h2>
       <DebouncedInput
         period={500}
+        aria-label="Artist name"
         placeholder="Start typing..."
         onChange={(e) => {
           setQuery(e.target.value === "" ? null : e.target.value);
           history.replaceState(
-            {},
+            history.state,
             "",
             `#${routeBase}/${encodeURIComponent(e.target.value)}`,
           );

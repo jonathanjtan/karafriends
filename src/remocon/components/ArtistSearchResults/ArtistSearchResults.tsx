@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React from "react";
 import { graphql, usePaginationFragment } from "react-relay";
 
+import useHistoryState from "../../hooks/useHistoryState";
 import useRetryableLazyLoadQuery from "../../hooks/useRetryableLazyLoadQuery";
 import Button from "../Button";
 import { List } from "../List";
@@ -76,7 +77,10 @@ const ArtistSearchResultsForQuery = ({
   query: string;
   initialSource: SearchSource | null;
 }) => {
-  const [source, setSource] = useState<SearchSource | null>(initialSource);
+  const [source, setSource] = useHistoryState<SearchSource | null>(
+    "artistSource",
+    initialSource,
+  );
 
   const queryData = useRetryableLazyLoadQuery<ArtistSearchResultsViewQuery>(
     artistSearchResultsViewQuery,

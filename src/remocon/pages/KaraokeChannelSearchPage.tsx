@@ -22,11 +22,12 @@ function KaraokeChannelSearchPage() {
       <h2>Search curated YouTube karaoke channels</h2>
       <DebouncedInput
         period={500}
+        aria-label="Song or artist"
         placeholder="Start typing..."
         onChange={(e) => {
           setQuery(e.target.value === "" ? null : e.target.value);
           history.replaceState(
-            {},
+            history.state,
             "",
             `#/search/karaoke/${encodeURIComponent(e.target.value)}`,
           );

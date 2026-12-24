@@ -32,11 +32,12 @@ function SongSearchPage({
       <h2>Search JOYSOUND/DAM by song title</h2>
       <DebouncedInput
         period={500}
+        aria-label="Song title"
         placeholder="Start typing..."
         onChange={(e) => {
           setQuery(e.target.value === "" ? null : e.target.value);
           history.replaceState(
-            {},
+            history.state,
             "",
             `#${routeBase}/${encodeURIComponent(e.target.value)}`,
           );

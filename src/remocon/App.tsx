@@ -4,6 +4,7 @@ import { HashRouter, Route, Routes, useParams } from "react-router";
 import ControlBar from "./components/ControlBar";
 import IdentityGate from "./components/IdentityGate";
 import NavBar from "./components/NavBar";
+import ScrollRestoringMain from "./components/ScrollRestoringMain";
 import { ToastProvider } from "./components/Toast/ToastContext";
 import useUserIdentity from "./hooks/useUserIdentity";
 import AdhocLyricsPage from "./pages/AdhocLyricsPage";
@@ -64,7 +65,7 @@ const App = () => {
             <header>
               <NavBar />
             </header>
-            <main>
+            <ScrollRestoringMain>
               <Routes>
                 <Route
                   path="/song/:id"
@@ -168,7 +169,7 @@ const App = () => {
                 <Route path="/tuning" element={<TuningPage />} />
                 <Route path="/" element={<HomePage />} />
               </Routes>
-            </main>
+            </ScrollRestoringMain>
             <footer>
               <ControlBar />
             </footer>
