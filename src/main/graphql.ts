@@ -1,7 +1,7 @@
 // Aliased: `app` is the express Application in applyGraphQLMiddleware below.
 import { app as electronApp, dialog } from "electron"; // tslint:disable-line:no-implicit-dependencies
 import fs from "fs";
-import { createServer } from "http";
+import { createServer, IncomingMessage } from "http";
 import path from "path";
 import { WebSocketServer } from "ws";
 
@@ -140,6 +140,7 @@ import {
   loadVocalRanges,
   recordVocalRange as persistVocalRange,
 } from "./vocalRanges";
+import { isAllowedWebSocketOrigin } from "./webSocketOrigin";
 
 import "regenerator-runtime/runtime"; // tslint:disable-line:no-submodule-imports
 import { isRomaji, toHiragana, toKana, toKatakana } from "wanakana";
@@ -5399,6 +5400,23 @@ export function applyGraphQLMiddleware(app: Application) {
   const wsServer = new WebSocketServer({
     server: httpServer,
     path: "/graphql",
+    verifyClient: ({
+      origin,
+      req,
+    }: {
+      origin: string;
+      req: IncomingMessage;
+    }) => {
+      const hosts = [
+        req.headers.host,
+        req.headers["x-forwarded-host"]?.toString(),
+      ];
+      if (isAllowedWebSocketOrigin(origin, hosts)) return true;
+      console.warn(
+        `Refused a WebSocket from a page on ${origin}. If that is this app behind a proxy, the proxy has to pass the Host header on (got ${hosts}).`,
+      );
+      return false;
+    },
   });
 
   // Both are EventEmitters, so an unhandled "error" (almost always the remocon
