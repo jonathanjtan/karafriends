@@ -30,11 +30,13 @@ jobs:
           toolchain: nightly
           target: aarch64-apple-darwin
           components: clippy, rustfmt
+          cache: false
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           toolchain: stable
           target: aarch64-apple-darwin
           components: clippy, rustfmt
+          cache-workspaces: native
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
@@ -72,11 +74,13 @@ jobs:
           toolchain: nightly
           target: x86_64-apple-darwin
           components: clippy, rustfmt
+          cache: false
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           toolchain: stable
           target: x86_64-apple-darwin
           components: clippy, rustfmt
+          cache-workspaces: native
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
@@ -103,11 +107,13 @@ jobs:
           toolchain: nightly
           target: x86_64-pc-windows-msvc
           components: clippy, rustfmt
+          cache: false
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           toolchain: stable
           target: x86_64-pc-windows-msvc
           components: clippy, rustfmt
+          cache-workspaces: native
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
@@ -134,11 +140,13 @@ jobs:
           toolchain: nightly
           target: x86_64-unknown-linux-gnu
           components: clippy, rustfmt
+          cache: false
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           toolchain: stable
           target: x86_64-unknown-linux-gnu
           components: clippy, rustfmt
+          cache-workspaces: native
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
@@ -167,3 +175,6 @@ jobs:
           path: |
             renderer.png
             remocon-*.png
+      # Releases and local installs both run the packaged app.
+      - run: yarn build-prod
+      - run: yarn package-prod
