@@ -1,8 +1,8 @@
 import { app } from "electron"; // tslint:disable-line:no-implicit-dependencies
 import fs from "fs";
 import path from "path";
-import { parse, stringify } from "yaml";
 
+import { parseConfig } from "./configFile";
 import { writeFileAtomic } from "./persistedFile";
 
 export interface KarafriendsConfig {
@@ -103,11 +103,13 @@ function applyEnvironmentOverrides(config: KarafriendsConfig) {
   return config;
 }
 
+// Set when config.yaml, or part of it, was ignored. main shows it on screen,
+// since the packaged app has no terminal to read.
+export let configProblem: string | null = null;
+
 function getConfig(): KarafriendsConfig {
   // Refer to https://www.electronjs.org/docs/latest/api/app#appgetpathname
   // for where the config file should be placed. On Windows, it should be %APPDATA%/karafriends/config.yaml
-  let config = DEFAULT_CONFIG;
-
   const configFilepath: string = path.join(
     app.getPath("userData"),
     "config.yaml",
@@ -115,38 +117,39 @@ function getConfig(): KarafriendsConfig {
 
   console.log(`Checking ${configFilepath} for configs`);
 
-  if (fs.existsSync(configFilepath)) {
-    console.log(`Configs found. Loading them up.`);
-    try {
-      const localConfig: KarafriendsConfig = parse(
-        fs.readFileSync(configFilepath, { encoding: "utf8", flag: "r" }),
-      );
-      config = { ...DEFAULT_CONFIG, ...localConfig };
-    } catch (err) {
-      // config.yaml is hand-edited by the user (for DAM/Joysound credentials),
-      // so a YAML typo must not crash the app on startup. Fall back to defaults
-      // for this session and, crucially, return before the write-back below so
-      // the user's (fixable) config -- and their credentials -- are preserved.
-      console.error(
-        `Failed to parse ${configFilepath}; using defaults for this session. ` +
-          "Fix the YAML and relaunch to restore your settings:",
-        err,
-      );
-      return applyEnvironmentOverrides({ ...DEFAULT_CONFIG });
-    }
-  } else {
-    console.log("No local configs found. Using default.");
-  }
-
-  // write back defaults (persists any newly-added config fields); best-effort
-  // so an unwritable userData directory doesn't crash startup.
+  let parsed;
   try {
-    writeFileAtomic(configFilepath, stringify(config));
+    let text: string | null = null;
+    if (fs.existsSync(configFilepath)) {
+      console.log(`Configs found. Loading them up.`);
+      text = fs.readFileSync(configFilepath, { encoding: "utf8", flag: "r" });
+    } else {
+      console.log("No local configs found. Using default.");
+    }
+    parsed = parseConfig(text, DEFAULT_CONFIG);
   } catch (err) {
-    console.error(`Failed to write config to ${configFilepath}:`, err);
+    // A typo must not crash the app on startup, and the file must stay as it
+    // is so that the user's settings and credentials can be recovered.
+    configProblem = `Could not read ${configFilepath}, so the default settings are in use.\n\n${(err as Error).message}\n\nFix the file and relaunch.`;
+    console.error(configProblem);
+    return applyEnvironmentOverrides({ ...DEFAULT_CONFIG });
   }
 
-  return applyEnvironmentOverrides(config);
+  if (parsed.problems.length > 0) {
+    configProblem = `Some settings in ${configFilepath} were ignored:\n\n${parsed.problems.join("\n")}`;
+    console.error(configProblem);
+  }
+
+  // Best-effort, so an unwritable userData directory doesn't crash startup.
+  if (parsed.newText !== null) {
+    try {
+      writeFileAtomic(configFilepath, parsed.newText);
+    } catch (err) {
+      console.error(`Failed to write config to ${configFilepath}:`, err);
+    }
+  }
+
+  return applyEnvironmentOverrides(parsed.config);
 }
 
 const karafriendsConfig: KarafriendsConfig = getConfig();

@@ -59,7 +59,7 @@ import {
 import isDev from "electron-is-dev";
 import express from "express";
 
-import karafriendsConfig from "../common/config";
+import karafriendsConfig, { configProblem } from "../common/config";
 import { TEMP_FOLDER } from "./../common/videoDownloader";
 import { MinseiAPI } from "./damApi";
 import { applyGraphQLMiddleware, flushReadingCacheOnShutdown } from "./graphql";
@@ -428,7 +428,17 @@ function createWindow() {
   });
 }
 
-app.on("ready", createWindow);
+app.on("ready", () => {
+  createWindow();
+  if (configProblem && rendererWindow) {
+    dialog
+      .showMessageBox(rendererWindow, {
+        type: "warning",
+        message: configProblem,
+      })
+      .catch((err) => console.error("Failed to show the config warning:", err));
+  }
+});
 
 app.on("window-all-closed", () => {
   app.quit();
