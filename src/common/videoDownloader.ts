@@ -27,6 +27,7 @@ import { GuideMelodyNote, parseScoringData } from "./guideMelody";
 import { decodeJoysoundBase64Field, getSongDuration } from "./joysoundParser";
 import { joysoundVideoFilename } from "./joysoundVideo";
 import { writeFileAtomic } from "./persistedFile";
+import { toArrayBuffer } from "./toArrayBuffer";
 
 export const TEMP_FOLDER: string = `${app.getPath("temp")}/karafriends_tmp`;
 // YouTube's caption codes are not all two letters: "en-US", "zh-Hant", "fil".
@@ -371,8 +372,7 @@ function getJoysoundOggPlaytime(oggBuffer: Buffer): number {
 
     fieldOffset = i + FIELD_TAG.length;
 
-    const fieldLengthView = new DataView(oggBuffer.buffer, i - 4, 4);
-    fieldLength = fieldLengthView.getUint32(0, true) - FIELD_TAG.length;
+    fieldLength = oggBuffer.readUInt32LE(i - 4) - FIELD_TAG.length;
 
     break;
   }
@@ -2174,8 +2174,7 @@ function composeJoysoundVideoPromise(
         // Malformed telop data throws here.
         try {
           const metadata: JoysoundVideoData = {
-            songDuration:
-              getSongDuration(telopBuffer.buffer as ArrayBuffer) * 1000,
+            songDuration: getSongDuration(toArrayBuffer(telopBuffer)) * 1000,
             songPlaytime: getJoysoundOggPlaytime(oggBuffer),
             songId,
             oggBuffer,
@@ -2495,7 +2494,7 @@ export function downloadJoysoundData(
 
       queueItem = {
         ...queueItem,
-        playtime: getSongDuration(telopBuffer.buffer),
+        playtime: getSongDuration(toArrayBuffer(telopBuffer)),
       };
 
       // The composited video's audio stream is the ogg (copied), so it can

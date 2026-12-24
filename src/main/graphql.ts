@@ -56,6 +56,7 @@ import {
   queueItemKey,
   TelopAnnotation,
 } from "../common/telopLayout";
+import { toArrayBuffer } from "../common/toArrayBuffer";
 import {
   buildTuningExercise,
   DEFAULT_PRESET_ID,
@@ -3901,12 +3902,7 @@ const resolvers = {
           dataSources.joysound,
         );
 
-        const lines = getJoysoundLyricsLines(
-          telopBuffer.buffer.slice(
-            telopBuffer.byteOffset,
-            telopBuffer.byteOffset + telopBuffer.byteLength,
-          ) as ArrayBuffer,
-        );
+        const lines = getJoysoundLyricsLines(toArrayBuffer(telopBuffer));
 
         if (lines.length === 0) {
           return {
@@ -3966,9 +3962,7 @@ const resolvers = {
         searchResultsPromise,
       ]);
 
-      const expectedDurationSec = getSongDuration(
-        telopBuffer.buffer as ArrayBuffer,
-      );
+      const expectedDurationSec = getSongDuration(toArrayBuffer(telopBuffer));
 
       const videos = (searchResults.videos ??
         []) as unknown as YoutubeSearchVideoItem[];
