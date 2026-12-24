@@ -152,8 +152,8 @@
     "webdriverio": "9.31.4"
   },
   "lint-staged": {
-    "**/*": "prettier --write --ignore-unknown",
-    "**/*.(ts|tsx)": "tslint --fix",
+    "**/*": "yarn prettier --write --ignore-unknown",
+    "**/*.(ts|tsx)": "yarn tslint --fix",
     "**/*.rs": "rustfmt"
   },
   "resolutions": {
