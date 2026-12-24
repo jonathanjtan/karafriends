@@ -359,7 +359,16 @@ function createWindow() {
 
   ipcMain.on("config", (event: IpcMainEvent) => {
     console.log("Sending config over ipc");
-    event.returnValue = karafriendsConfig;
+    // The pages have no use for account or proxy credentials.
+    event.returnValue = {
+      ...karafriendsConfig,
+      damUsername: "",
+      damPassword: "",
+      joysoundEmail: "",
+      joysoundPassword: "",
+      proxyUser: "",
+      proxyPass: "",
+    };
   });
 
   // Save a PNG of the renderer window (the score card overlaid on the video)
