@@ -141,8 +141,8 @@ const RoomSettings = ({ onNavigate }: { onNavigate?: () => void }) => {
           def={{
             kind: "toggle",
             section: "display",
-            label: "Darker Blue (experimental)",
-            hint: "Makes the buttons and bars easier to read. Changes only this phone, and only in the light theme.",
+            label: "Darker Blue",
+            hint: "Makes the buttons and bars easier to read. Off brings back the brighter blue. Changes only this phone, and only in the light theme.",
             get: () => darkerBlue,
           }}
           settings={settings}

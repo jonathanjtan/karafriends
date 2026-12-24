@@ -1,16 +1,16 @@
 import { useSyncExternalStore } from "react";
 
-// Whether this phone uses the darker blue in the light theme. It is a trial, so
-// it is off by default. A per-device preference like dark mode, not a synced
-// setting. The colors are under `html.darkerBlue` in theme.scss.
+// Whether this phone uses the darker blue in the light theme. On unless someone
+// turned it off. A per-device preference like dark mode, not a synced setting.
+// The colors are under `html.darkerBlue` in theme.scss.
 
 const STORAGE_KEY = "darkerBlue";
 
 function readStored(): boolean {
   try {
-    return localStorage.getItem(STORAGE_KEY) === "true";
+    return localStorage.getItem(STORAGE_KEY) !== "false";
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -35,8 +35,8 @@ function setDarkerBlue(next: boolean) {
   enabled = next;
   applyClass();
   try {
-    if (next) localStorage.setItem(STORAGE_KEY, "true");
-    else localStorage.removeItem(STORAGE_KEY);
+    if (next) localStorage.removeItem(STORAGE_KEY);
+    else localStorage.setItem(STORAGE_KEY, "false");
   } catch {
     // Without storage the choice lasts until the page is reloaded.
   }

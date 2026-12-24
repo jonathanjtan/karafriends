@@ -91,8 +91,8 @@
   --on-warning: #3e2723;
 }
 
-/* A trial of a darker brand blue, switched on per phone under "This phone" in
-   the settings (hooks/useDarkerBlue.ts). White text on it is 4.7:1, against
+/* A darker brand blue, on by default and switched off per phone under "This
+   phone" in the settings (hooks/useDarkerBlue.ts). White text on it is 4.7:1, against
    2.3:1 on the standard blue. Light theme only, since the dark theme has blues
    of its own. */
 html.darkerBlue:not(.dark) {
