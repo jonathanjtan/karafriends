@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 // tslint:disable-next-line:no-submodule-imports
 import { MdEdit } from "react-icons/md";
 import { graphql, useMutation } from "react-relay";
@@ -40,6 +40,9 @@ const EmoteButtons = () => {
     }
   };
 
+  // Closing the drawer under a held button sends no release event.
+  useEffect(() => endEmotes, []);
+
   const startEmotes = (emote: string) => {
     endEmotes();
     sendEmote(emote);
@@ -77,7 +80,12 @@ const EmoteButtons = () => {
             onMouseLeave={() => endEmotes()}
             onMouseUp={() => endEmotes()}
             onTouchStart={() => startEmotes(emote)}
-            onTouchEnd={() => endEmotes()}
+            onTouchEnd={(event) => {
+              // Or the browser follows with mouse events, which send a second.
+              event.preventDefault();
+              endEmotes();
+            }}
+            onTouchCancel={() => endEmotes()}
           >
             {emote}
           </div>

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import formatDuration from "format-duration";
 import useQueue from "../../common/hooks/useQueue";
@@ -31,6 +31,8 @@ async function showNotification(
 
 export default function useQueueNotifications(myDeviceId: string) {
   const queue = useQueue();
+  // Songs already announced. The queue updates often; say it once per song.
+  const notified = useRef(new Set<string>());
 
   // Register once so the first notification does not wait on it.
   useEffect(() => {
@@ -45,8 +47,12 @@ export default function useQueueNotifications(myDeviceId: string) {
       if (
         item.userIdentity &&
         item.userIdentity.deviceId === myDeviceId &&
-        eta <= 10 * 60
+        eta <= 10 * 60 &&
+        // Left unmarked until allowed, so allowing it later still notifies.
+        notificationsGranted() &&
+        !notified.current.has(item.timestamp!)
       ) {
+        notified.current.add(item.timestamp!);
         showNotification("karafriends", {
           body: `Your song ${
             item.name
