@@ -218,7 +218,11 @@ function kanaReadingToRomaji(kanaReading: string) {
   //
   // passRomaji because furigana can already be Latin ("LOVE" over 愛), which
   // toKatakana would otherwise convert too, and lose letters doing it.
-  const normalized = toKatakana(kanaReading, { passRomaji: true });
+  // Kuroshiro turns only the first of a run of ー into a macron.
+  const normalized = toKatakana(kanaReading, { passRomaji: true }).replace(
+    /ー+/g,
+    "ー",
+  );
 
   if (normalized.slice(-1) === "ッ") {
     return Kuroshiro.Util.kanaToRomaji(normalized.slice(0, -1), "hepburn");
@@ -240,6 +244,81 @@ function kanjiPhraseToRomaji(
   return kanaReadingToRomaji(hiraganaPhrase);
 }
 
+// The fixed part of a lyrics block, up to its first glyph.
+const LYRICS_BLOCK_HEADER_SIZE = 14;
+
+// The kana that ゝ and ゞ stand for, given the one before.
+function expandIterationMark(mark: string, previous: string): string {
+  const base = previous.normalize("NFD").charAt(0);
+
+  if (mark === "ゝ" || mark === "ヽ") {
+    return base;
+  }
+
+  const voiced = `${base}\u3099`.normalize("NFC");
+
+  return voiced.length === 1 ? voiced : base;
+}
+
+// っ doubles the consonant of whatever is sung next, which can be in another
+// romaji block: the next ruby annotation, or a kana after a kanji's ruby.
+// Returns that consonant, for the block holding the っ to end in.
+function getSokuonConsonant(
+  chars: JoysoundLyricsChar[],
+  furigana: JoysoundLyricsFurigana[],
+  nextIndex: number,
+): string {
+  for (let i = nextIndex; i < chars.length; i++) {
+    const unicodeChar = decodeJoysoundText(chars[i].charCode, chars[i].font);
+
+    if (isSpaceUnicodeChar(unicodeChar)) {
+      continue;
+    }
+
+    const ruby = furigana[chars[i].furiganaIndex];
+    const reading = ruby
+      ? ruby.chars.map((charCode) => decodeJoysoundText(charCode)).join("")
+      : unicodeChar;
+
+    if (!isKanaUnicodeChar(reading)) {
+      return "";
+    }
+
+    const consonant = kanaReadingToRomaji(reading).charAt(0);
+
+    // Hepburn writes っち as "tchi".
+    if (consonant === "c") {
+      return "t";
+    }
+
+    return /[bdfghjkmnprstvz]/.test(consonant) ? consonant : "";
+  }
+
+  return "";
+}
+
+// Hepburn marks a ん before a vowel or y, so it can't be read as な or にゃ.
+function needsApostrophe(before: string, after: string): boolean {
+  return before.endsWith("n") && /^[aiueoyāīūēō]/.test(after);
+}
+
+// The ruby annotations that sit over kana alone, and so replace their reading.
+// One that is only wide enough to spill off a kanji doesn't.
+function getKanaOnlyRubies(chars: JoysoundLyricsChar[]): Set<number> {
+  const rubies = new Set<number>();
+  const mixed = new Set<number>();
+
+  for (const char of chars) {
+    const unicodeChar = decodeJoysoundText(char.charCode, char.font);
+
+    (isKanaUnicodeChar(unicodeChar) ? rubies : mixed).add(char.furiganaIndex);
+  }
+
+  mixed.add(-1).forEach((furiganaIndex) => rubies.delete(furiganaIndex));
+
+  return rubies;
+}
+
 function getRawLyrics(chars: JoysoundLyricsChar[]): string {
   let lyrics = "";
 
@@ -254,6 +333,7 @@ function getRawLyrics(chars: JoysoundLyricsChar[]): string {
 
 function getMainRomajiBlocks(
   chars: JoysoundLyricsChar[],
+  furigana: JoysoundLyricsFurigana[],
   tokenizedLyrics: AnalyzerResult[],
   wordSegmentation: boolean,
 ): JoysoundLyricsRomaji[] {
@@ -274,8 +354,11 @@ function getMainRomajiBlocks(
   let tokenizedLyricsIndex = 0;
   let tokenizedLyricsCharIndex = 0;
 
-  for (const currGlyph of chars) {
+  const kanaOnlyRubies = getKanaOnlyRubies(chars);
+
+  for (const [glyphIndex, currGlyph] of chars.entries()) {
     const unicodeChar = decodeJoysoundText(currGlyph.charCode, currGlyph.font);
+    const hasOwnRuby = kanaOnlyRubies.has(currGlyph.furiganaIndex);
     const prevUnicodeChar =
       prevGlyph !== null
         ? decodeJoysoundText(prevGlyph.charCode, currGlyph.font)
@@ -305,17 +388,30 @@ function getMainRomajiBlocks(
     if (
       prevUnicodeChar !== null &&
       isKanaUnicodeChar(prevUnicodeChar) &&
-      !(isKanaUnicodeChar(unicodeChar) && prevUnicodeChar === "っ") &&
-      !SUTEGANA.includes(unicodeChar) &&
-      !(
-        isKatakanaUnicodeChar(prevUnicodeChar) &&
-        isKatakanaUnicodeChar(unicodeChar)
-      ) &&
-      unicodeChar !== "ー" &&
-      !isContinuationOfSameKanaWord
+      (hasOwnRuby ||
+        (!(isKanaUnicodeChar(unicodeChar) && prevUnicodeChar === "っ") &&
+          !SUTEGANA.includes(unicodeChar) &&
+          !(
+            isKatakanaUnicodeChar(prevUnicodeChar) &&
+            isKatakanaUnicodeChar(unicodeChar)
+          ) &&
+          unicodeChar !== "ー" &&
+          !isContinuationOfSameKanaWord))
     ) {
+      let phrase = kanaReadingToRomaji(currPhrase);
+
+      if (/[っッ]$/.test(currPhrase)) {
+        phrase += getSokuonConsonant(chars, furigana, glyphIndex);
+      } else if (
+        /[んン]$/.test(currPhrase) &&
+        unicodeChar !== "を" &&
+        needsApostrophe(phrase, kanaReadingToRomaji(unicodeChar))
+      ) {
+        phrase += "'";
+      }
+
       mainRomajiBlocks.push({
-        phrase: kanaReadingToRomaji(currPhrase),
+        phrase,
         xPos: currXPos,
         sourceWidth: currPhraseWidth,
       });
@@ -325,11 +421,21 @@ function getMainRomajiBlocks(
       currPhraseWidth = 0;
     }
 
-    if (!isKanaUnicodeChar(unicodeChar) || unicodeChar === "・") {
+    if (!isKanaUnicodeChar(unicodeChar) || unicodeChar === "・" || hasOwnRuby) {
       currXPos += currGlyph.width;
     } else {
       if (
+        /[ゝゞヽヾ]/.test(unicodeChar) &&
+        prevUnicodeChar !== null &&
+        /[ぁ-ゖァ-ヺ]/.test(prevUnicodeChar)
+      ) {
+        currPhrase += expandIterationMark(unicodeChar, prevUnicodeChar);
+      } else if (
         tokenizedLyrics[tokenizedLyricsIndex].pronunciation &&
+        // Kuromoji respells some words (ヴェ as ベ). A reading of another
+        // length can't be indexed by position in the surface form.
+        tokenizedLyrics[tokenizedLyricsIndex].pronunciation.length ===
+          tokenizedLyrics[tokenizedLyricsIndex].surface_form.length &&
         !Kuroshiro.Util.hasKanji(
           tokenizedLyrics[tokenizedLyricsIndex].surface_form,
         ) &&
@@ -341,7 +447,7 @@ function getMainRomajiBlocks(
         ] !== "ー" &&
         !(
           tokenizedLyricsIndex === 0 &&
-          tokenizedLyrics[tokenizedLyricsIndex].surface_form === "は"
+          /^[はへ]$/.test(tokenizedLyrics[tokenizedLyricsIndex].surface_form)
         )
       ) {
         currPhrase +=
@@ -394,16 +500,25 @@ function getMainRomajiBlocks(
 }
 
 function getFuriganaRomajiBlocks(
+  chars: JoysoundLyricsChar[],
   furigana: JoysoundLyricsFurigana[],
 ): JoysoundLyricsRomaji[] {
   const furiganaRomajiBlocks = [];
 
-  for (const furiganaBlock of furigana) {
+  for (const [furiganaIndex, furiganaBlock] of furigana.entries()) {
     const furiganaPhrase = furiganaBlock.chars
       .map((charCode) => decodeJoysoundText(charCode))
       .join("");
 
-    const romajiPhrase = kanaReadingToRomaji(furiganaPhrase);
+    let romajiPhrase = kanaReadingToRomaji(furiganaPhrase);
+
+    if (/[っッ]$/.test(furiganaPhrase)) {
+      let nextIndex = chars.length;
+      chars.forEach((char, i) => {
+        if (char.furiganaIndex === furiganaIndex) nextIndex = i + 1;
+      });
+      romajiPhrase += getSokuonConsonant(chars, furigana, nextIndex);
+    }
 
     furiganaRomajiBlocks.push({
       phrase: romajiPhrase,
@@ -505,6 +620,9 @@ function mergeRomajiByWord(
       tokenIndex !== undefined &&
       tokenIndex === prevTokenIndex
     ) {
+      if (needsApostrophe(prevBlock.phrase, block.phrase)) {
+        prevBlock.phrase += "'";
+      }
       prevBlock.phrase += block.phrase;
       prevBlock.sourceWidth += block.sourceWidth;
     } else {
@@ -821,6 +939,9 @@ async function parseLyricsBlock(
     currOffset += 4 + furiganaLength * 2;
   }
 
+  // The next block starts blockSize further on, so zero would never advance.
+  invariant(blockSize >= LYRICS_BLOCK_HEADER_SIZE, "Bad lyrics block size");
+
   let romaji: JoysoundLyricsRomaji[] = [];
 
   if (!skipRomaji) {
@@ -841,10 +962,11 @@ async function parseLyricsBlock(
 
     const mainRomaji = getMainRomajiBlocks(
       chars,
+      furigana,
       tokenizedLyrics,
       wordSegmentation,
     );
-    const furiganaRomaji = getFuriganaRomajiBlocks(furigana);
+    const furiganaRomaji = getFuriganaRomajiBlocks(chars, furigana);
     // For kanji without furigana and no kana (i.e. 空), dictionary.json takes
     // priority, falling back to kuroshiro.
     const nonKanaRomaji = getNonKanaRomajiBlocks(chars, tokenizedLyrics);
@@ -1297,7 +1419,7 @@ export function getJoysoundLyricsLines(data: ArrayBuffer): string[] {
 
     // A zero-length block would spin forever. Telops in the wild don't have
     // one, but this parses bytes straight off the network.
-    if (blockSize === 0) {
+    if (blockSize < LYRICS_BLOCK_HEADER_SIZE) {
       break;
     }
 
@@ -1305,7 +1427,7 @@ export function getJoysoundLyricsLines(data: ArrayBuffer): string[] {
     const yPos = lyricsView.getUint16(currOffset + 6, true);
     const charCount = lyricsView.getUint16(currOffset + 12, true);
 
-    let charOffset = currOffset + 14;
+    let charOffset = currOffset + LYRICS_BLOCK_HEADER_SIZE;
     let blockText = "";
 
     for (let i = 0; i < charCount; i++) {
