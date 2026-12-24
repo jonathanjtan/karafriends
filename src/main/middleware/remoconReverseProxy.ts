@@ -3,6 +3,17 @@ import path from "path";
 import isDev from "electron-is-dev";
 import express, { Request, Response } from "express";
 
+// These describe the dev server's own connection and the encoding fetch() has
+// already undone. Express sets its own, and a response that has both a chunked
+// encoding and a length is rejected by strict clients.
+const UNFORWARDED_HEADERS = new Set([
+  "connection",
+  "content-encoding",
+  "content-length",
+  "keep-alive",
+  "transfer-encoding",
+]);
+
 function remoconReverseProxy(devPort: number) {
   if (isDev) {
     // In dev, non-GraphQL requests are proxied to the remocon dev server.
@@ -35,7 +46,9 @@ function remoconReverseProxy(devPort: number) {
       )
         .then((proxiedRes) => {
           res.status(proxiedRes.status);
-          proxiedRes.headers.forEach((value, name) => res.set(name, value));
+          proxiedRes.headers.forEach((value, name) => {
+            if (!UNFORWARDED_HEADERS.has(name)) res.set(name, value);
+          });
           return proxiedRes.arrayBuffer();
         })
         .then((buf) => {
