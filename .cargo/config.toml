@@ -1,2 +1,6 @@
 [env]
 CPAL_ASIO_DIR = { value = "buildResources/asio/asiosdk", relative = true }
+# bindgen reads the C++ headers of the ASIO SDK with its own Clang, which is often
+# older than the newest Visual Studio headers ask for. This turns that version
+# check off.
+BINDGEN_EXTRA_CLANG_ARGS_x86_64_pc_windows_msvc = "-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"
