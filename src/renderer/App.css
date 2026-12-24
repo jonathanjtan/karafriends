@@ -50,6 +50,9 @@
   flex-direction: column;
   position: relative;
   overflow-y: auto;
+  /* The QR drifts a few pixels in OLED mode (see oledQrWiggle), which would
+     otherwise bring up a horizontal scrollbar. */
+  overflow-x: hidden;
   /* Settings rows reflow against the sidebar's own drag-resized width (see
      the @container blocks below), not the window's. */
   container-type: inline-size;
@@ -83,6 +86,13 @@
 #toast-container {
   top: 0px;
   right: 10px;
+}
+
+/* A toast is a flex row, so without these a title with no spaces is cut off at
+   the edge of the screen. */
+#toast-container .toast h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* Half-circle tab that slides against the right edge of the screen (or the

@@ -6,6 +6,9 @@
   left: 0;
   overflow: hidden;
   pointer-events: none;
+  /* Above the intermission screen (10) and the score and range cards (40).
+     People react most between songs. */
+  z-index: 50;
 }
 
 #effects > div {

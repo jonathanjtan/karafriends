@@ -2,6 +2,13 @@
   overflow: hidden;
 }
 
+/* A long queue is mostly scrolled out of sight. This stops the browser doing
+   layout and animation for those rows on every frame. */
+.queueQueue .collection-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 43px;
+}
+
 .queueMarquee {
   white-space: nowrap;
   overflow: hidden;
@@ -12,6 +19,8 @@
 }
 
 .queueMarqueeInner > span {
+  /* Transforms do not apply to inline boxes. */
+  display: inline-block;
   animation: queueMarquee 10s linear infinite;
 }
 
@@ -32,11 +41,29 @@
   border-image-source: url("../common/images/pmd-frame-female.png");
 }
 
+/* A transform, not a margin: an animated margin lays the page out again on
+   every frame. The row is repeated four times, so a quarter is one copy. */
 @keyframes queueMarquee {
-  0% {
-    margin-left: 0%;
+  from {
+    transform: translateX(0);
   }
-  100% {
-    margin-left: -25%;
+  to {
+    transform: translateX(-25%);
+  }
+}
+
+/* In a narrow sidebar the source badge and the time leave the song name almost
+   no width, so the name gets a line to itself. */
+@container sidebar (max-width: 259px) {
+  .queueQueue .collection-item {
+    flex-wrap: wrap;
+  }
+
+  .queueMarquee {
+    flex-basis: 100%;
+  }
+
+  .queueQueue .collection-item .secondary-content {
+    margin-left: auto;
   }
 }
