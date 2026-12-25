@@ -85,9 +85,9 @@ Entry: [src/renderer/index.tsx](../src/renderer/index.tsx).
 
 This is the UI shown on the TV. It's a React app. Specifically:
 
-- `Player.tsx` plays the current song: HLS video for DAM, downloaded
-  files for JOYSOUND/YouTube/Niconico, with a `<video>` element doing
-  the work. Lyrics overlay on top.
+- `Player.tsx` plays the current song in a `<video>` element: a downloaded
+  file, or for a DAM song that isn't downloaded yet, its HLS stream. Lyrics
+  overlay on top.
 - `JoysoundRenderer.tsx` parses JOYSOUND's binary lyric format and draws
   the lyrics in the JOYSOUND visual style (colored highlights, and a
   reading guide above and below each line, each of which can be furigana,
@@ -119,18 +119,20 @@ This is the UI the _guests_ use, loaded in their phone browsers. Same
 codebase, different bundle target. It's also a React app, organized into
 pages routed by `react-router`:
 
-- `HomePage.tsx`: the search-method tile grid (DAM title / DAM artist /
-  JOYSOUND title / JOYSOUND artist / YouTube / Niconico).
-- `SongSearchPage.tsx`, `ArtistSearchPage.tsx`, equivalents for JOYSOUND,
-  `YouTubePage.tsx`, `NiconicoPage.tsx`: the actual search forms.
+- `HomePage.tsx`: the search-method tile grid (title / artist / YouTube /
+  Niconico, and the charts).
+- `SongSearchPage.tsx`, `ArtistSearchPage.tsx`: search DAM and JOYSOUND at
+  once. `KaraokeChannelSearchPage.tsx`, `YouTubePage.tsx`,
+  `NiconicoPage.tsx`: the search forms for the video sites.
 - `SongPage.tsx`, `JoysoundSongPage.tsx`: song detail with a "queue"
   button.
 - `HistoryPage.tsx`: past songs.
 - `AdhocLyricsPage.tsx`: the lyrics-entry form for YouTube/Niconico
   songs.
 
-A footer `ControlBar` is always visible with pause/skip/pitch controls,
-and a top `NavBar` shows what's playing.
+A footer `ControlBar` always shows what's playing and opens to the queue and
+the pause/skip/pitch controls. A top `NavBar` leads to the home page, the
+accounts, the settings and the history.
 
 The remocon is just a website. The Electron app happens to serve it, but
 a phone's browser knows nothing about Electron. Communication is GraphQL
@@ -140,7 +142,7 @@ over HTTP for queries/mutations and over WebSocket for subscriptions
 The remocon also installs a **service worker**
 ([notificationServiceWorker.ts](../src/remocon/notificationServiceWorker.ts))
 so it can show a desktop/mobile notification when your queued song is
-about to start.
+coming up in the next ten minutes.
 
 ### 4. The preload script: [src/preload/index.ts](../src/preload/index.ts)
 
@@ -208,9 +210,9 @@ port.
 
 On the client side, both UIs use **Relay**, Facebook's GraphQL client.
 Relay does compile-time code generation: a tool called `relay-compiler`
-reads the `graphql\`...\``template literals in`.tsx`files, validates
+reads the `graphql` template literals in the source files, validates
 them against the schema, and produces TypeScript types and runtime
-artifacts in`**generated**/` folders next to each component. You'll see
+artifacts in `__generated__/` folders next to each component. You'll see
 these generated files referenced as imports. They're real code, just
 re-derived from the schema and the queries every build.
 
@@ -245,16 +247,15 @@ A concrete walk-through:
 
 1. A guest taps **Queue** on the JOYSOUND song page in their phone's
    remocon. Their phone fires the `queueJoysoundSong` GraphQL mutation
-   over HTTP at `http://karafriends.local:8080/graphql`.
-2. mDNS resolves the hostname to the renderer machine. Express routes
-   `/graphql` to Apollo. Apollo invokes the `queueJoysoundSong` resolver
-   in the main process.
-3. The resolver kicks off two parallel jobs: a `yt-dlp` download for the
-   accompanying YouTube video (JOYSOUND songs are paired with a YouTube
-   ID in this codebase) and a JOYSOUND API call to fetch the binary
-   lyrics file. Both stream into the temp folder.
-4. The resolver appends the song to the in-memory queue and emits a
-   `queueChanged` PubSub event.
+   over HTTP to `/graphql` on the address that the page was loaded from.
+2. Express routes `/graphql` to Apollo. Apollo invokes the
+   `queueJoysoundSong` resolver in the main process.
+3. The resolver kicks off two parallel jobs: a download of the video, with
+   `yt-dlp` if the guest picked a YouTube video and from JOYSOUND if not, and
+   a JOYSOUND API call to fetch the audio and the binary lyrics file.
+   `ffmpeg` then combines video and audio into one file in the temp folder.
+4. When that file is ready, the song is appended to the queue, and a
+   `queueChanged` PubSub event goes out.
 5. Every subscriber to `queueChanged`, both phones and the TV
    renderer, receives the update over their WebSocket. Phones update
    their queue UI; the TV updates its sidebar.

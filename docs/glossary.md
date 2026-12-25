@@ -9,8 +9,8 @@ into karaoke-domain terms and stack/tooling terms.
 A major Japanese karaoke service operated by Daiichikosho. Real DAM
 machines are the boxes you see in karaoke booths in Japan; their
 back-end is also available to consumer apps through an account-gated
-API. Karafriends pretends to be one of those apps. Acronym for "Daiichi
-Karaoke Multimedia". See `damApi.ts`.
+API. Karafriends pretends to be one of those apps. Acronym for
+"Daiichikosho Amusement Multimedia". See `damApi.ts`.
 
 **DAMtomo**
 DAM's consumer-facing membership program. The `damUsername` /
@@ -18,10 +18,9 @@ DAM's consumer-facing membership program. The `damUsername` /
 
 **JOYSOUND**
 The other major Japanese karaoke service. Functionally similar to DAM
-but operated by Xing. JOYSOUND songs are paired with a YouTube video ID
-in this codebase because the karaoke video itself is hosted on YouTube;
-the lyrics and timing data come from JOYSOUND's API. See
-`joysoundApi.ts`.
+but operated by Xing. The audio, the lyrics and their timing come from
+JOYSOUND's API. The background video is JOYSOUND's own, or a YouTube video
+picked when the song is queued. See `joysoundApi.ts`.
 
 **Niconico** (also "Nico Nico Douga")
 Japanese video sharing site, comparable to a smaller YouTube. Used as a
@@ -64,8 +63,8 @@ existing lyrics data.
 **Scoring / pitch graph / piano roll**
 The piano-roll-style visualization that shows the singer's detected
 pitch versus the song's target pitch. Real karaoke machines do this to
-give a "score" at the end of a song. Karafriends draws the graph but
-does not (yet) tally a final score.
+give a "score" at the end of a song. So does karafriends, on a score card,
+while the experimental scoring setting is on.
 
 **Vocal type**
 DAM songs come in versions: NORMAL (instrumental only), GUIDE_MALE
@@ -87,8 +86,9 @@ exposes Node APIs to it. See [Architecture](architecture.md).
 
 **IPC**
 "Inter-process communication", Electron's named-channel message bus
-between main and renderer processes. Karafriends uses it for one thing:
-the renderer asking the main process for the config.
+between main and renderer processes. Karafriends uses it for the config,
+for saving score cards and probe logs, and for the pop-out windows.
+Everything else goes through GraphQL.
 
 **GraphQL**
 A query language for APIs. Clients describe the shape of data they
@@ -104,8 +104,9 @@ Express in [src/main/graphql.ts](../src/main/graphql.ts).
 **Relay**
 Facebook's GraphQL client library. Unusual in that it does compile-
 time code generation: a build step (`relay-compiler`) reads your
-`graphql\`...\``template literals, type-checks them against the
-schema, and writes generated TypeScript files. The`**generated**/` folders next to components are Relay output.
+`graphql` template literals, type-checks them against the schema, and
+writes generated TypeScript files. The `__generated__/` folders next to
+components are Relay output.
 
 **Subscription**
 A GraphQL feature for server-pushed updates over a WebSocket. Used in
@@ -133,13 +134,14 @@ at the cost of requiring tools to support PnP.
 
 **Husky**
 A Git hooks manager. Hooks live under `.husky/`. Karafriends uses
-`pre-commit` to run Prettier, TSLint, and rustfmt over staged files.
+`pre-commit` to run Clippy on the Rust code, and Prettier, TSLint, and
+rustfmt over staged files.
 
 **Neon**
 A framework for writing Node.js native modules in Rust. Karafriends'
 native audio module is a Neon module: Rust code that exports
-JavaScript-callable functions and gets compiled to a `.node` file the
-main process loads at runtime.
+JavaScript-callable functions and gets compiled to a `.node` file that
+the preload script loads at runtime.
 
 **cpal**
 A Rust crate that provides cross-platform low-level audio I/O. The
