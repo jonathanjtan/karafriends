@@ -13,6 +13,8 @@ export default class KarafriendsAudio {
   private videoInputNode: GainNode;
   private guideMelodyGainNode: GainNode;
   private guideMelodySynthGainNode: GainNode;
+  // Kept here because the room's key can arrive before the worklet has loaded.
+  private pitchFactor = 1;
 
   audioContext: AudioContext;
 
@@ -48,6 +50,7 @@ export default class KarafriendsAudio {
           this.vocoderNode = new AudioWorkletNode(
             this.audioContext,
             "phase-vocoder",
+            { parameterData: { pitchFactor: this.pitchFactor } },
           );
           this.gainNode.disconnect();
           this.gainNode.connect(this.vocoderNode);
@@ -63,12 +66,10 @@ export default class KarafriendsAudio {
   }
 
   pitchShift(semitones: number) {
+    this.pitchFactor = Math.pow(2, semitones / 12);
     if (this.vocoderNode) {
       // @ts-expect-error i swear there's a .get method on this object.
-      this.vocoderNode.parameters.get("pitchFactor").value = Math.pow(
-        2,
-        semitones / 12,
-      );
+      this.vocoderNode.parameters.get("pitchFactor").value = this.pitchFactor;
     }
   }
 
