@@ -39,7 +39,7 @@ const AdhocLyricsControls = ({ id }: Props) => {
   // Navigating away belongs in an effect rather than directly in the render
   // body, which would update the router while this component is rendering.
   useEffect(() => {
-    if (noLyrics) navigate("/");
+    if (noLyrics) navigate("/", { replace: true });
   }, [noLyrics, navigate]);
 
   if (currentSong === undefined) return <Loader />;

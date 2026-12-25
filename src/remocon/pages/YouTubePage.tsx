@@ -105,7 +105,7 @@ const YouTubePage = () => {
 
   useEffect(() => {
     if (isYouTubeVideoWithLyricsPlaying(currentSong, videoId, nickname)) {
-      navigate(`/adhocLyrics/${videoId}`);
+      navigate(`/adhocLyrics/${videoId}`, { replace: true });
     }
   }, [currentSong, videoId, nickname, navigate]);
 
