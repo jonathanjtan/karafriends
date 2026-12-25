@@ -28,6 +28,11 @@ const BASE_MINSEI_REQUEST = {
 // after it, not only its own.
 const LOGIN_TIMEOUT_MS = 20 * 1000;
 
+// DAM ends a session on its own schedule, and the retries of a request that
+// found it ended would all fail the same way. A login this old is replaced, so
+// that they can succeed; a newer one is not to blame.
+const RELOGIN_MIN_AGE_MS = 15 * 60 * 1000;
+
 // Structurally matches promise-retry's OperationOptions (from the "retry"
 // package, which PnP does not allow importing directly since it is not a
 // declared dependency).
@@ -39,10 +44,10 @@ export type RetryOptions = {
   randomize?: boolean;
 };
 
-export type MinseiCredentialsProvider = () => Promise<{
+export type MinseiCredentialsProvider = (() => Promise<{
   userCode: string;
   authToken: string;
-}>;
+}>) & { resetIfOlderThan?: (ms: number) => boolean };
 
 interface MinseiResponse {
   message: string;
@@ -176,6 +181,7 @@ export class MinseiAPI extends RESTDataSource {
           .then(MinseiAPI.checkError)
           .catch((err) => {
             console.error(err);
+            this.credsProvider.resetIfOlderThan?.(RELOGIN_MIN_AGE_MS);
             return retry(err);
           }),
       retryOptions,
@@ -205,6 +211,7 @@ export class MinseiAPI extends RESTDataSource {
           })
           .catch((err) => {
             console.error(err);
+            this.credsProvider.resetIfOlderThan?.(RELOGIN_MIN_AGE_MS);
             return retry(err);
           }),
       retryOptions,
