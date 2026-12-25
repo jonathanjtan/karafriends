@@ -64,7 +64,8 @@ Platform notes:
   to the server root and serves a layout inconsistent with the on-disk build,
   which whitescreens the remocon behind the `/remocon/`-prefixing reverse
   proxy.)
-- `corepack yarn build-prod`: production build (relay + native + parcel).
+- `corepack yarn build-prod`: production build (relay + native + parcel). It
+  empties `build/prod` first.
 - `corepack yarn package-prod`: packages a platform-native bundle under
   `dist/` (+ `.zip`): `karafriends-win32-x64/` (`.exe`) on Windows,
   `karafriends-darwin-<arch>/karafriends.app` on macOS, `karafriends-linux-x64/`

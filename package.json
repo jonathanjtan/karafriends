@@ -12,7 +12,7 @@
     "build-parcel-dev": "parcel build --dist-dir build/dev --public-url . --no-optimize",
     "build-parcel-prod": "parcel build --dist-dir build/prod --public-url . --no-source-maps --no-cache",
     "build-dev": "concurrently \"yarn get-external-resources && yarn build-native-dev\" \"yarn build-relay-dev\" && yarn build-parcel-dev",
-    "build-prod": "concurrently \"yarn get-external-resources && yarn build-native-prod\" \"yarn build-relay-prod\" && yarn build-parcel-prod",
+    "build-prod": "yarn _rm build/prod && concurrently \"yarn get-external-resources && yarn build-native-prod\" \"yarn build-relay-prod\" && yarn build-parcel-prod",
     "run-dev": "cross-env NODE_ENV=development yarn _run-dev",
     "_run-dev": "yarn build-dev && concurrently --success !command-0 --kill-others \"parcel watch --target remocon --target renderer --dist-dir build/dev --public-url .\" \"node scripts/devStaticServer.mjs 3000 build/dev\" \"wait-on http://127.0.0.1:3000/renderer/ && node electron.js build/dev/main_/index.js\"",
     "package-prod": "node ./packager.js",
