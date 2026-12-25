@@ -488,15 +488,31 @@ function refreshRendererWindow() {
     });
 }
 
-app.on("browser-window-focus", () => {
-  globalShortcut.register("CommandOrControl+R", refreshRendererWindow);
-  globalShortcut.register("F5", refreshRendererWindow);
-});
+if (process.platform === "linux") {
+  // Under Wayland a global shortcut either never arrives, or stays taken for
+  // the whole computer once a window has had the focus. So read the keys from
+  // the windows.
+  app.on("browser-window-created", (_event, window) => {
+    window.webContents.on("before-input-event", (event, input) => {
+      const { alt, control, key, meta, shift, type } = input;
+      if (type !== "keyDown" || alt || meta || shift) return;
+      if (control ? key.toLowerCase() !== "r" : key !== "F5") return;
+      // Or the default menu reloads the window without asking.
+      event.preventDefault();
+      refreshRendererWindow();
+    });
+  });
+} else {
+  app.on("browser-window-focus", () => {
+    globalShortcut.register("CommandOrControl+R", refreshRendererWindow);
+    globalShortcut.register("F5", refreshRendererWindow);
+  });
 
-app.on("browser-window-blur", () => {
-  globalShortcut.unregister("CommandOrControl+R");
-  globalShortcut.unregister("F5");
-});
+  app.on("browser-window-blur", () => {
+    globalShortcut.unregister("CommandOrControl+R");
+    globalShortcut.unregister("F5");
+  });
+}
 
 app.on("login", (event, _webContents, _request, authInfo, callback) => {
   const { host, isProxy, port } = authInfo;
