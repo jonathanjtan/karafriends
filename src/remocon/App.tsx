@@ -6,7 +6,6 @@ import IdentityGate from "./components/IdentityGate";
 import NavBar from "./components/NavBar";
 import ScrollRestoringMain from "./components/ScrollRestoringMain";
 import { ToastProvider } from "./components/Toast/ToastContext";
-import useUserIdentity from "./hooks/useUserIdentity";
 import AdhocLyricsPage from "./pages/AdhocLyricsPage";
 import ArtistPage from "./pages/ArtistPage";
 import ArtistSearchPage from "./pages/ArtistSearchPage";
@@ -40,13 +39,16 @@ const KeyedByParams = ({ children }: { children: React.ReactNode }) => (
   </React.Fragment>
 );
 
-const App = () => {
-  // A first-time device no longer needs a redirect to the profile page: the
-  // identity gate below asks who's holding the phone before anything else
-  // mounts, and its "new account" flow collects the name and avatar.
-  const { deviceId } = useUserIdentity();
-  useQueueNotifications(deviceId);
+// A component only so that the hook is inside the ToastProvider.
+const QueueNotifications = () => {
+  useQueueNotifications();
+  return null;
+};
 
+// A first-time device needs no redirect to the profile page: the identity gate
+// asks who's holding the phone before anything else mounts, and its "new
+// account" flow collects the name and avatar.
+const App = () => {
   // NavBar owns the dark-mode toggle, but it doesn't mount behind the
   // identity gate. Without this, an unclaimed device on a dark-mode phone
   // gets a white gate. Applying the persisted choice here covers both.
@@ -62,6 +64,7 @@ const App = () => {
       <div className={styles.app}>
         <IdentityGate>
           <ToastProvider>
+            <QueueNotifications />
             <header>
               <NavBar />
             </header>

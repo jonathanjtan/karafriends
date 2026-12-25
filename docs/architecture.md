@@ -142,7 +142,9 @@ over HTTP for queries/mutations and over WebSocket for subscriptions
 The remocon also installs a **service worker**
 ([notificationServiceWorker.ts](../src/remocon/notificationServiceWorker.ts))
 so it can show a desktop/mobile notification when your queued song is
-coming up in the next ten minutes.
+coming up in the next ten minutes, or is next. Browsers only allow that over
+https or on localhost. A phone that joined with the QR code is on plain http, so
+it shows the same message inside the page instead.
 
 ### 4. The preload script: [src/preload/index.ts](../src/preload/index.ts)
 
