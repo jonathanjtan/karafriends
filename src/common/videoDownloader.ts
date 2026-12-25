@@ -611,6 +611,11 @@ function downloadJoysoundVideoPromise(
     let ffmpegLog = "";
 
     const ffmpegArgs = [
+      // Goes on from where the connection broke off.
+      "-reconnect",
+      "1",
+      "-reconnect_delay_max",
+      "5",
       "-i",
       videoUrl,
       "-c",
@@ -651,11 +656,15 @@ function downloadJoysoundVideoPromise(
     };
 
     const onExit = (code: number, signal: number) => {
-      if (code === 0) {
+      // Out of attempts to reconnect, ffmpeg keeps what it has and exits 0. A
+      // video that is damaged on the server is kept: it would never get better.
+      const cutOff = /Error during demuxing: (?!Invalid data)/.test(ffmpegLog);
+
+      if (code === 0 && !cutOff) {
         resolve(code);
       } else {
         console.error(
-          `Error downloading Joysound video with ID ${songId}: url=${videoUrl}, code=${code}, signal=${signal}, log=${ffmpegLogFilename}`,
+          `Error downloading Joysound video with ID ${songId}: url=${videoUrl}, code=${code}, signal=${signal}, cutOff=${cutOff}, log=${ffmpegLogFilename}`,
         );
 
         reject(code);
