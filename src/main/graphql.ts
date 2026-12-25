@@ -1820,6 +1820,7 @@ enum PlaybackState {
 type PushAdhocLyricsInput = {
   readonly lyric: string;
   readonly lyricIndex: number;
+  readonly songKey?: string | null;
 };
 
 type AdhocLyricsEntry = {
@@ -4501,6 +4502,9 @@ const resolvers = {
       _: any,
       args: { input: PushAdhocLyricsInput },
     ): boolean => {
+      const { songKey } = args.input;
+      if (songKey && songKey !== currentSongKey()) return false;
+
       db.currentSongAdhocLyrics.push({
         lyric: args.input.lyric,
         lyricIndex: args.input.lyricIndex,

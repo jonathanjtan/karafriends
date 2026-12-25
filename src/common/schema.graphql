@@ -1081,6 +1081,8 @@ type StreamingUrlInfo {
 input PushAdhocLyricsInput {
   lyric: String!
   lyricIndex: Int!
+  # The song the line belongs to. Ignored once another song is playing.
+  songKey: String
 }
 
 interface QueueItemInterface {

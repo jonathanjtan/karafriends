@@ -18,8 +18,11 @@ const adhocLyricsControlsPushLyricsMutation = graphql`
   mutation AdhocLyricsControlsPushLyricsMutation(
     $lyric: String!
     $lyricIndex: Int!
+    $songKey: String
   ) {
-    pushAdhocLyrics(input: { lyric: $lyric, lyricIndex: $lyricIndex })
+    pushAdhocLyrics(
+      input: { lyric: $lyric, lyricIndex: $lyricIndex, songKey: $songKey }
+    )
   }
 `;
 
@@ -56,14 +59,17 @@ const AdhocLyricsControls = ({ id }: Props) => {
   // Keyed by song, so the same video queued twice in a row starts at its first
   // line again.
   const songKey = nowPlayingKey(currentSong);
-  return <LyricsSender key={songKey} adhocLyrics={adhocLyrics} />;
+  return (
+    <LyricsSender key={songKey} songKey={songKey} adhocLyrics={adhocLyrics} />
+  );
 };
 
 type LyricsSenderProps = {
+  songKey: string | null;
   adhocLyrics: readonly string[];
 };
 
-const LyricsSender = ({ adhocLyrics }: LyricsSenderProps) => {
+const LyricsSender = ({ songKey, adhocLyrics }: LyricsSenderProps) => {
   const [selectedIndex, _setSelectedIndex] = useState<number>(0);
   const indexRef = useRef(selectedIndex);
   const setSelectedIndex = (index: number) => {
@@ -88,6 +94,7 @@ const LyricsSender = ({ adhocLyrics }: LyricsSenderProps) => {
       variables: {
         lyric: adhocLyrics[index],
         lyricIndex: index,
+        songKey,
       },
     });
     setSelectedIndex(index + 1);
