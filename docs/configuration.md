@@ -128,6 +128,9 @@ The file must stay **writable**: yt-dlp writes back any cookies YouTube
 rotates during a download. If age-restricted downloads start failing
 again months later, re-export the file the same way.
 
+This file is the only way to give yt-dlp cookies. The app ignores the config
+file of your own yt-dlp installation, if you have one.
+
 ### Scoring calibration
 
 | Field                     | Default | Meaning                                                                                                                                                                                                              |
