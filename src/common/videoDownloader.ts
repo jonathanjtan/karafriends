@@ -658,7 +658,11 @@ function downloadJoysoundVideoPromise(
     const onExit = (code: number, signal: number) => {
       // Out of attempts to reconnect, ffmpeg keeps what it has and exits 0. A
       // video that is damaged on the server is kept: it would never get better.
-      const cutOff = /Error during demuxing: (?!Invalid data)/.test(ffmpegLog);
+      // The second wording is that of ffmpeg 6.0, which Apple Silicon gets.
+      const cutOff =
+        /Error (during demuxing|demuxing input file \d+): (?!Invalid data)/.test(
+          ffmpegLog,
+        );
 
       if (code === 0 && !cutOff) {
         resolve(code);
