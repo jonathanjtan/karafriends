@@ -2,9 +2,9 @@ import React from "react";
 import { graphql, usePaginationFragment } from "react-relay";
 
 import useRetryableLazyLoadQuery from "../../hooks/useRetryableLazyLoadQuery";
-import Button from "../Button";
 import { List } from "../List";
-import { default as Loader, withLoader } from "../Loader";
+import { withLoader } from "../Loader";
+import LoadMore from "../LoadMore";
 import JoysoundArtistSongItem from "./JoysoundArtistSongItem";
 import { JoysoundArtistPaginationQuery } from "./__generated__/JoysoundArtistPaginationQuery.graphql";
 import { JoysoundArtistViewQuery } from "./__generated__/JoysoundArtistViewQuery.graphql";
@@ -69,15 +69,13 @@ const JoysoundArtist = ({ id }: Props) => {
           <JoysoundArtistSongItem key={node.id} {...node} />
         ))}
       </List>
-      {isLoadingNext ? (
-        <Loader />
-      ) : (
-        hasNext && (
-          <Button full disabled={isLoadingNext} onClick={() => loadNext(100)}>
-            More
-          </Button>
-        )
-      )}
+      <LoadMore
+        key={id}
+        count={100}
+        hasNext={hasNext}
+        isLoadingNext={isLoadingNext}
+        loadNext={loadNext}
+      />
     </div>
   );
 };

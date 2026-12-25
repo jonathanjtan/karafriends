@@ -5,9 +5,9 @@ import { useNavigationType } from "react-router";
 import { invariant } from "ts-invariant";
 import useRetryableLazyLoadQuery from "../../hooks/useRetryableLazyLoadQuery";
 
-import Button from "../Button";
 import { List } from "../List";
-import { default as Loader, withLoader } from "../Loader";
+import { withLoader } from "../Loader";
+import LoadMore from "../LoadMore";
 import SongHistoryItem from "./SongHistoryItem";
 import { SongHistoryPaginationQuery } from "./__generated__/SongHistoryPaginationQuery.graphql";
 import { SongHistoryViewQuery } from "./__generated__/SongHistoryViewQuery.graphql";
@@ -133,15 +133,12 @@ const History = () => {
           })}
         </List>
       )}
-      {isLoadingNext ? (
-        <Loader />
-      ) : (
-        hasNext && (
-          <Button full disabled={isLoadingNext} onClick={() => loadNext(30)}>
-            More
-          </Button>
-        )
-      )}
+      <LoadMore
+        count={30}
+        hasNext={hasNext}
+        isLoadingNext={isLoadingNext}
+        loadNext={loadNext}
+      />
     </>
   );
 };

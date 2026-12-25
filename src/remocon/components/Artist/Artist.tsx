@@ -2,9 +2,9 @@ import React from "react";
 import { graphql, usePaginationFragment } from "react-relay";
 
 import useRetryableLazyLoadQuery from "../../hooks/useRetryableLazyLoadQuery";
-import Button from "../Button";
 import { List } from "../List";
-import { default as Loader, withLoader } from "../Loader";
+import { withLoader } from "../Loader";
+import LoadMore from "../LoadMore";
 import ArtistSongItem from "./ArtistSongItem";
 import { ArtistPaginationQuery } from "./__generated__/ArtistPaginationQuery.graphql";
 import { ArtistQuery } from "./__generated__/ArtistQuery.graphql";
@@ -66,15 +66,13 @@ const Artist = ({ id }: Props) => {
           <ArtistSongItem key={node.id} {...node} />
         ))}
       </List>
-      {isLoadingNext ? (
-        <Loader />
-      ) : (
-        hasNext && (
-          <Button full disabled={isLoadingNext} onClick={() => loadNext(30)}>
-            More
-          </Button>
-        )
-      )}
+      <LoadMore
+        key={id}
+        count={30}
+        hasNext={hasNext}
+        isLoadingNext={isLoadingNext}
+        loadNext={loadNext}
+      />
     </div>
   );
 };

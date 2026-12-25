@@ -3,9 +3,9 @@ import { graphql, usePaginationFragment } from "react-relay";
 
 import useHistoryState from "../../hooks/useHistoryState";
 import useRetryableLazyLoadQuery from "../../hooks/useRetryableLazyLoadQuery";
-import Button from "../Button";
 import { List } from "../List";
-import { default as Loader, withLoader } from "../Loader";
+import { withLoader } from "../Loader";
+import LoadMore from "../LoadMore";
 import SearchSourceFilter, {
   SearchSource,
   SourceUnavailableNotice,
@@ -135,19 +135,14 @@ const ArtistSearchResultsForQuery = ({
           ))}
         </List>
       )}
-      {isLoadingNext ? (
-        <Loader />
-      ) : (
-        hasNext && (
-          <Button
-            full
-            disabled={isLoadingNext}
-            onClick={() => loadNext(PAGE_SIZE)}
-          >
-            More
-          </Button>
-        )
-      )}
+      <LoadMore
+        key={query}
+        count={PAGE_SIZE}
+        hasNext={hasNext}
+        isLoadingNext={isLoadingNext}
+        loadNext={loadNext}
+        unavailable={unavailable}
+      />
     </>
   );
 };
