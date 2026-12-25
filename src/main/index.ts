@@ -498,23 +498,14 @@ app.on("browser-window-blur", () => {
   globalShortcut.unregister("F5");
 });
 
-app.on("login", (event, webContents, request, authInfo, callback) => {
-  console.log(
-    `login event received: authinfo=${authInfo} callback=${callback}`,
-  );
-  if (karafriendsConfig.proxyEnable) {
-    const { proxyHost, proxyPort, proxyUser, proxyPass } = karafriendsConfig;
-    console.log(`Time to login to ${proxyHost}:${proxyPort}`);
-    callback(proxyUser, proxyPass);
-    event.preventDefault();
-  } else {
-    // Unexpected: a login challenge with the proxy disabled.
-    console.log("Received login event even though proxy is not enabled?");
-    if (rendererWindow) {
-      dialog.showMessageBoxSync(rendererWindow, {
-        message:
-          "Received login event even though proxy is not enabled. Proceed with caution",
-      });
-    }
+app.on("login", (event, _webContents, _request, authInfo, callback) => {
+  const { host, isProxy, port } = authInfo;
+  // Any website can ask for a password as well, and must not get the proxy's.
+  // Unanswered, the request fails like any other that is refused.
+  if (!isProxy || !karafriendsConfig.proxyEnable) {
+    console.warn(`Ignored a request to log in from ${host}:${port}`);
+    return;
   }
+  event.preventDefault();
+  callback(karafriendsConfig.proxyUser, karafriendsConfig.proxyPass);
 });
