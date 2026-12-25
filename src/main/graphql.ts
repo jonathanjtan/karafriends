@@ -5270,6 +5270,8 @@ export const joysoundCredentialsProvider = memoizeWithFailureEviction(
   },
 );
 
+const YOUTUBE_FETCH_TIMEOUT_MS = 15 * 1000;
+
 // Failure eviction so one failed Innertube.create (e.g. launching offline or
 // mid-VPN-flap) doesn't poison YouTube search until relaunch.
 const innertubeApiProvider = memoizeWithFailureEviction(async () => {
@@ -5278,7 +5280,17 @@ const innertubeApiProvider = memoizeWithFailureEviction(async () => {
   // (e.g. tuki.'s 晩餐歌 as "tuki.『Bansanka』Official Music Video"), which
   // breaks the MV picker's song-name-in-title filter and hides JP keywords
   // (カラオケ, 弾き語り, ...) from its exclusion list.
-  return Innertube.create({ lang: "ja", location: "JP" });
+  return Innertube.create({
+    lang: "ja",
+    location: "JP",
+    // Every YouTube lookup waits for this session, so a request that hangs while
+    // it is being made would hold them all up.
+    fetch: (input, init) =>
+      fetch(input, {
+        ...init,
+        signal: AbortSignal.timeout(YOUTUBE_FETCH_TIMEOUT_MS),
+      }),
+  });
 });
 
 // Known-good DAM song, per DAM-DEBUG-HANDOFF.md, used as a health check
