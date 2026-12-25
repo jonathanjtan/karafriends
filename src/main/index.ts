@@ -23,6 +23,12 @@ function handleError(err: unknown) {
 process.on("uncaughtException", handleError);
 process.on("unhandledRejection", handleError);
 
+// When whatever reads the app's output has gone away (a closed pipe), every
+// write to it is an "error" event. With nothing listening for that, the next log
+// line would exit the app.
+process.stdout.on("error", () => undefined);
+process.stderr.on("error", () => undefined);
+
 // `_run-dev` runs under `concurrently --kill-others`, which SIGTERMs this
 // process the instant the dev server is stopped. Node's default SIGTERM/
 // SIGINT handling exits immediately without draining pending debounce
