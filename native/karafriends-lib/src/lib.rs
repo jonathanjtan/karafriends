@@ -7,7 +7,6 @@ mod reverb_module;
 #[cfg(not(target_os = "linux"))]
 use std::cmp::Ordering;
 use std::collections::HashMap;
-use std::iter::{FromIterator, Iterator};
 use std::sync::atomic::{AtomicBool, Ordering as AtomicOrdering};
 use std::sync::{Arc, LazyLock, Mutex};
 
@@ -97,6 +96,15 @@ enum DeviceType {
     Usb,
 }
 
+/// A mic that can be picked.
+pub struct InputDeviceInfo {
+    /// Its id, which stays the same: the mic is opened and remembered by it.
+    pub name: String,
+    /// What to call it on screen.
+    pub label: String,
+    pub channel_count: u16,
+}
+
 pub struct InputDevice {
     // The mic's stream and the speakers'. None once stopped.
     streams: Option<(cpal::Stream, cpal::Stream)>,
@@ -113,11 +121,10 @@ unsafe impl Send for InputDevice {}
 impl Finalize for InputDevice {}
 
 impl InputDevice {
-    pub fn collect_devices<Collector: FromIterator<(String, cpal::StreamConfig)>>(
-    ) -> Result<Collector> {
+    pub fn collect_devices() -> Result<Vec<InputDeviceInfo>> {
         // One device that won't open mustn't hide the others. ALSA lists plugins
         // that can't record, and a mic can be in use or have just been unplugged.
-        Ok(_input_devices()?
+        let mut infos: Vec<_> = _input_devices()?
             .filter_map(|(input_device, device_type)| {
                 let name = _device_name(&input_device, &device_type);
                 let configs = match input_device.supported_input_configs() {
@@ -128,9 +135,23 @@ impl InputDevice {
                     }
                 };
                 let (input_config, _) = best_config(configs, None)?;
-                Some((name, input_config))
+                Some(InputDeviceInfo {
+                    label: _device_label(&input_device, &device_type)
+                        .unwrap_or_else(|| name.clone()),
+                    name,
+                    channel_count: input_config.channels,
+                })
             })
-            .collect())
+            .collect();
+
+        // Two of the same mic, or ALSA's many ways to open one, share a label.
+        let label_counts = infos.iter().map(|info| info.label.clone()).counts();
+        for info in &mut infos {
+            if label_counts[&info.label] > 1 && info.label != info.name {
+                info.label = format!("{}, {}", info.label, info.name);
+            }
+        }
+        Ok(infos)
     }
 
     pub fn new(name: &str, channel_selection: usize) -> Result<Self> {
@@ -694,6 +715,16 @@ fn _device_name(device: &cpal::Device, device_type: &DeviceType) -> String {
             DeviceType::Usb => "USB",
         }
     )
+}
+
+fn _device_label(device: &cpal::Device, device_type: &DeviceType) -> Option<String> {
+    let description = device.description().ok()?;
+    let label = description.name().trim();
+    Some(match device_type {
+        #[cfg(feature = "asio")]
+        DeviceType::Asio => format!("{} (ASIO)", label),
+        DeviceType::Usb => label.to_string(),
+    })
 }
 
 #[cfg(test)]

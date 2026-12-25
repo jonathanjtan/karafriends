@@ -449,8 +449,8 @@ html.oledFriendly
   margin: 4px 0;
 }
 
-/* A long device name ("coreaudio:BuiltInMicrophoneDevice (Channel 0)") used to
-   run straight out of the field and under the dropdown caret. */
+/* A long device name used to run straight out of the field and under the
+   dropdown caret. */
 .appSidebar .select-wrapper input.select-dropdown {
   /* Materialize authors its inputs content-box, so the caret gap below would
      otherwise be added *outside* the 100% width and overflow the sidebar. */

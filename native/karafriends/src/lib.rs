@@ -19,17 +19,19 @@ fn alloc_console(mut cx: FunctionContext) -> JsResult<JsUndefined> {
 }
 
 fn input_devices(mut cx: FunctionContext) -> JsResult<JsArray> {
-    let input_devices: Vec<_> = match karafriends_lib::InputDevice::collect_devices() {
+    let input_devices = match karafriends_lib::InputDevice::collect_devices() {
         Ok(devices) => devices,
         Err(e) => return cx.throw_error(e.to_string()),
     };
     let js_array = JsArray::new(&mut cx, input_devices.len());
-    for (i, (name, config)) in input_devices.iter().enumerate() {
-        let js_name = cx.string(name);
-        let js_channel_count = cx.number(config.channels);
-        let inner_array = JsArray::new(&mut cx, 2);
+    for (i, info) in input_devices.iter().enumerate() {
+        let js_name = cx.string(&info.name);
+        let js_channel_count = cx.number(info.channel_count);
+        let js_label = cx.string(&info.label);
+        let inner_array = JsArray::new(&mut cx, 3);
         inner_array.set(&mut cx, 0, js_name)?;
         inner_array.set(&mut cx, 1, js_channel_count)?;
+        inner_array.set(&mut cx, 2, js_label)?;
         js_array.set(&mut cx, i as u32, inner_array)?;
     }
     Ok(js_array)

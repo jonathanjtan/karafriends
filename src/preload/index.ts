@@ -16,7 +16,8 @@ let karafriendsConfig: KarafriendsConfig | null = null;
 
 // Kept, and listed again only when a person asks, because repeatedly asking
 // CPAL for input devices can release the default output device.
-let listedInputDevices: [name: string, channelCount: number][] | null = null;
+let listedInputDevices:
+  [name: string, channelCount: number, label: string][] | null = null;
 
 contextBridge.exposeInMainWorld("karafriends", {
   ipAddresses,
@@ -82,7 +83,7 @@ contextBridge.exposeInMainWorld("karafriends", {
     // time, which leaves it out of the new list, so the ones in use stay.
     rescanInputDevices: (namesInUse: string[]): boolean => {
       try {
-        const found: [string, number][] = nativeAudio.inputDevices();
+        const found: [string, number, string][] = nativeAudio.inputDevices();
         const foundNames = found.map(([name]) => name);
         const stillInUse = (listedInputDevices ?? []).filter(
           ([name]) => namesInUse.includes(name) && !foundNames.includes(name),
