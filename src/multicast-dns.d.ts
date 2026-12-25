@@ -17,5 +17,7 @@ declare module "multicast-dns" {
     ): void;
     // Goes to everyone on the network when there is no peer.
     respond(packet: object, peer?: RemoteInfo): void;
+    // Joins the multicast group on interfaces that have come up.
+    update(): void;
   };
 }

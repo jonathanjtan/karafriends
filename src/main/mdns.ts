@@ -18,6 +18,16 @@ export default function setupMdns() {
   (mdnsObj as unknown as EventEmitter).on("error", (err: unknown) => {
     console.error("mDNS error:", err);
   });
+  // It also lists the network interfaces from a timer of its own, which throws
+  // while the process is out of file descriptors.
+  const { update } = mdnsObj;
+  mdnsObj.update = () => {
+    try {
+      update();
+    } catch (err) {
+      console.error("mDNS could not list the network interfaces:", err);
+    }
+  };
   mdnsObj.on("query", (query, peer) => {
     try {
       const addresses = addressesOnNetworkOf(
