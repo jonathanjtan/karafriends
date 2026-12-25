@@ -200,7 +200,8 @@ set, with the identity hardcoded in `packager.js`; without it you get an
 unsigned `.app`.
 
 [The release workflow](../.github/workflows/release.yaml) builds and
-packages each platform and attaches the zips to a GitHub Release.
+packages each platform and attaches the zips to a GitHub Release. Started by
+hand on a branch, it keeps them as artifacts on the run's page instead.
 
 ## decryptor/
 
