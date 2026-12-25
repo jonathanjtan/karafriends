@@ -19,7 +19,10 @@ const ATTEMPT_TIMEOUT_MS = 10000;
 //
 // refetch() starts over, for when the answer may have changed. It lets go of the
 // request in flight first: Relay would otherwise wait for that one's answer
-// instead of asking again, and after a lost connection none may ever come.
+// instead of asking again, and after a lost connection none may ever come. Two
+// components can be waiting for the same request, and Relay drops it only when
+// both have let go, so the new one is sent once every listener of the event that
+// asked for it has run.
 export default function fetchQueryWithRetry<TQuery extends OperationType>(
   environment: Environment,
   query: GraphQLTaggedNode,
@@ -88,7 +91,10 @@ export default function fetchQueryWithRetry<TQuery extends OperationType>(
   return {
     refetch: () => {
       stop();
-      attempt(INITIAL_RETRY_DELAY_MS);
+      retryTimeout = setTimeout(() => {
+        retryTimeout = null;
+        attempt(INITIAL_RETRY_DELAY_MS);
+      }, 0);
     },
     unsubscribe: () => {
       cancelled = true;
