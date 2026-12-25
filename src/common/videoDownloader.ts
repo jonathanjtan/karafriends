@@ -2767,12 +2767,12 @@ export function downloadYoutubeVideo(
   const progressKey = downloadKey(1, videoId, null);
   failedDownloads.delete(progressKey);
 
+  // The captions are optional, so a problem with them must not fail the song.
   if (captionCode !== null && !captionCodeRe.test(captionCode)) {
     console.error(
-      `Error downloading Youtube Video. ${captionCode} is not a valid caption code`,
+      `${captionCode} is not a valid caption code, leaving out the captions of ${videoId}`,
     );
-    failedDownloads.add(progressKey);
-    return;
+    captionCode = null;
   }
 
   if (!fs.existsSync(TEMP_FOLDER)) {
@@ -2829,6 +2829,8 @@ export function downloadYoutubeVideo(
   if (hadVideo && !captionCode) {
     console.info(`${videoFilename} already exists, not redownloading`);
     onComplete();
+    // Anyone who came in while this video's captions were being fetched.
+    finishWaitingDownloads(downloadQueue, downloadQueueItem, true);
     return;
   }
 
@@ -2838,7 +2840,8 @@ export function downloadYoutubeVideo(
 
   console.info(`Downloading YouTube video to ${videoFilename}`);
 
-  const ytdlpLogStream = fs.createWriteStream(ytdlpLogFilename);
+  // Appended to, so that the reason for leaving out the captions stays in there.
+  const ytdlpLogStream = fs.createWriteStream(ytdlpLogFilename, { flags: "a" });
 
   const captionArgs = captionCode
     ? ["--write-subs", "--sub-langs", captionCode]
@@ -2877,6 +2880,13 @@ export function downloadYoutubeVideo(
     handleYoutubeDownloadLog(data.toString(), downloadQueueItem);
   });
 
+  // yt-dlp fetches the captions first, and doesn't go on to the video when
+  // YouTube refuses them. YouTube limits the two separately.
+  let ytdlpErrors = "";
+  ytdlp.stderr.on("data", (data) => {
+    ytdlpErrors += data.toString();
+  });
+
   // If yt-dlp fails to even launch (e.g. missing binary), Node emits "error"
   // instead of "exit". An unhandled "error" event throws, which is an
   // uncaughtException that kills the whole app rather than just this
@@ -2908,10 +2918,30 @@ export function downloadYoutubeVideo(
       // take half a file for a finished one.
       if (!hadVideo) removeTempFile(videoFilename);
 
-      failedDownloads.add(progressKey);
       console.error(
         `Error downloading Youtube Video with ID ${videoId}: code=${code}, signal=${signal}, log=${ytdlpLogFilename}`,
       );
+
+      if (
+        captionCode &&
+        (hadVideo || ytdlpErrors.includes("Unable to download video subtitles"))
+      ) {
+        console.info(`Going on without the captions of ${videoId}`);
+        try {
+          downloadYoutubeVideo(
+            downloadQueue,
+            userIdentity,
+            videoId,
+            null,
+            onComplete,
+          );
+          return;
+        } catch (e) {
+          console.error(`Failed starting the download of ${videoId} again`, e);
+        }
+      }
+
+      failedDownloads.add(progressKey);
       finishWaitingDownloads(downloadQueue, downloadQueueItem, false);
       return;
     }
