@@ -349,20 +349,29 @@ impl InputDevice {
             cpal::BufferSize::Fixed(count) => count as usize,
             cpal::BufferSize::Default => DEFAULT_RESAMPLER_CHUNK,
         };
-        // The input and output sample rates are both known from the cpal stream
-        // configs, so use rubato's synchronous FFT resampler with a fixed input
-        // chunk size.
-        let mut resampler = rubato::Fft::<f32>::new(
-            input_config.sample_rate as usize,
-            output_config.sample_rate as usize,
+        // Not rubato's FFT resampler: its filter is only as long as the chunk, and
+        // the 14 or so frames macOS uses made one that muffles the voice. This
+        // filter has a length of its own, and delays the mic by half of it: 32
+        // samples at the lower of the two rates.
+        let ratio = output_config.sample_rate as f64 / input_config.sample_rate as f64;
+        let mut resampler = rubato::Async::<f32>::new_sinc(
+            ratio,
+            1.0,
+            &rubato::SincInterpolationParameters {
+                sinc_len: (64.0 / ratio.min(1.0)) as usize,
+                f_cutoff: None,
+                interpolation: rubato::SincInterpolationType::Linear,
+                oversampling_factor: 256,
+                window: rubato::WindowFunction::Blackman,
+            },
             resampler_chunk_size,
             1,
-            rubato::FixedSync::Input,
+            rubato::FixedAsync::Input,
         )?;
         let mut resampler_output = vec![0.0; resampler.output_frames_max()];
         let resampler_output_len = resampler_output.len();
-        // The FFT resampler primes its overlap-add buffers with silence, so the
-        // first `output_delay()` output frames are the algorithmic delay. Drop
+        // The resampler starts out with silence in its filter, so the first
+        // `output_delay()` output frames are the algorithmic delay. Drop
         // them once at startup so the output stream stays aligned with the input
         // (this removes latency rather than adding any).
         let mut resampler_delay = resampler.output_delay();
@@ -901,6 +910,54 @@ mod tests {
         let output_samples: Vec<f32> = output_rx.pop_iter().collect();
         assert!(output_samples.iter().any(|s| s.abs() > 0.01));
 
+        Ok(())
+    }
+
+    #[test]
+    fn test_resampling_does_not_muffle_the_voice() -> Result<()> {
+        let level = |input_rate: u32, output_rate: u32| -> Result<f32> {
+            let config = |sample_rate| cpal::StreamConfig {
+                channels: 1,
+                sample_rate,
+                buffer_size: cpal::BufferSize::Fixed(14),
+            };
+            let (pitch_tx, _pitch_rx) = ringbuf::HeapRb::new(1).split();
+            let (output_tx, mut output_rx) = ringbuf::HeapRb::new(output_rate as usize * 2).split();
+            let mut input_callback = InputDevice::input_data_callback::<f32>(
+                &config(input_rate),
+                &config(output_rate),
+                0,
+                pitch_tx,
+                output_tx,
+                Arc::new(AtomicBool::new(true)),
+            )?;
+            wf!(f32, input_rate as f32, sine!(5000.0_f32, 1.0_f32, 0.0_f32))
+                .iter()
+                .take(input_rate as usize)
+                .collect_vec()
+                .chunks(14)
+                .for_each(&mut input_callback);
+            // The reverb takes a moment to settle.
+            let output_samples = output_rx.pop_iter().collect_vec();
+            Ok(rms(&output_samples[output_samples.len() / 2..]))
+        };
+
+        for (input_rate, output_rate) in [
+            (16000, 48000),
+            (48000, 96000),
+            (96000, 48000),
+            (192000, 48000),
+            (44100, 48000),
+        ] {
+            let ratio = level(input_rate, output_rate)? / level(input_rate, input_rate)?;
+            assert!(
+                (ratio - 1.0).abs() < 0.02,
+                "{} to {}: {}",
+                input_rate,
+                output_rate,
+                ratio
+            );
+        }
         Ok(())
     }
 
