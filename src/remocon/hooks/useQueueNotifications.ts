@@ -40,7 +40,7 @@ async function showNotification(
 }
 
 export default function useQueueNotifications() {
-  const { deviceId } = useUserIdentity();
+  const { deviceId, personId } = useUserIdentity();
   const { showToast } = useToast();
   const queue = useQueue();
 
@@ -53,13 +53,19 @@ export default function useQueueNotifications() {
   }, []);
 
   useEffect(() => {
-    const queued = queue.map(([item]) => item.timestamp!);
     const notified: string[] = JSON.parse(
       localStorage.getItem(NOTIFIED_STORAGE_KEY) || "[]",
     );
 
     queue.forEach(([item, eta], i) => {
-      if (item.userIdentity?.deviceId !== deviceId) return;
+      // By account, as everywhere else: a person can use two phones, and a phone
+      // can change hands. Without accounts to compare, the phone has to do.
+      const owner = item.userIdentity;
+      const isMine =
+        personId && owner?.personId
+          ? owner.personId === personId
+          : owner?.deviceId === deviceId;
+      if (!isMine) return;
       // The next song up counts however long the current one is: the estimate
       // is only worked out again when the queue changes.
       if (eta > 10 * 60 && i > 0) return;
@@ -71,7 +77,9 @@ export default function useQueueNotifications() {
       notified.push(item.timestamp!);
       localStorage.setItem(
         NOTIFIED_STORAGE_KEY,
-        JSON.stringify(notified.filter((song) => queued.includes(song))),
+        // Not only the ones still queued: after a restart of the app, the song
+        // that was playing is back in the queue for a moment.
+        JSON.stringify(notified.slice(-100)),
       );
 
       const body = `Your song ${
