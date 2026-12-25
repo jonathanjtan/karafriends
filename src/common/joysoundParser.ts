@@ -249,6 +249,64 @@ function fixNanReadings(tokenizedLyrics: AnalyzerResult[]): void {
   });
 }
 
+// Words that kuromoji reads the way prose means them, where lyrics hardly ever
+// do. Those that sound the same whatever stands next to them are in
+// dictionary.json.
+function fixSungReadings(tokenizedLyrics: AnalyzerResult[]): void {
+  tokenizedLyrics.forEach((token, i) => {
+    const prev = tokenizedLyrics[i - 1];
+    const next = tokenizedLyrics[i + 1];
+
+    switch (token.surface_form) {
+      case "君":
+        // くん after a name (太郎君), but きみ in 今日君に.
+        if (token.reading === "クン" && prev?.pos_detail_2 !== "人名") {
+          token.reading = "キミ";
+        }
+        break;
+      case "今":
+        // The こん of 今大会. 今心に is いま.
+        if (token.reading === "コン") {
+          token.reading = "イマ";
+        }
+        break;
+      case "色":
+        // 恋色, 何色. The しょく of 三色 is a counter.
+        if (token.reading === "ショク" && !isCounterToken(token)) {
+          token.reading = "イロ";
+        }
+        break;
+      case "側":
+        // 君の側に and ずっと側に are そば, 向こう側 is がわ.
+        if (!prev || /^(助詞|副詞)$/.test(prev.pos)) {
+          token.reading = "ソバ";
+        }
+        break;
+      case "愛":
+        // 愛おしい
+        if (next?.surface_form.startsWith("おし")) {
+          token.reading = "イト";
+        }
+        break;
+      case "夜":
+        // 夜が明ける
+        if (
+          /^[がも]$/.test(next?.surface_form) &&
+          tokenizedLyrics[i + 2]?.surface_form.startsWith("明け")
+        ) {
+          token.reading = "ヨ";
+        }
+        break;
+      case "着":
+        // 辿り着いた
+        if (prev?.surface_form === "辿り") {
+          token.reading = "ツ";
+        }
+        break;
+    }
+  });
+}
+
 // Kuromoji splits the words with 々 that it doesn't know and has no reading for
 // the mark: 神々 is 神 and 々. The mark repeats the kanji before it, and voices
 // its first kana (かみがみ) unless it has a voiced kana already. Two marks repeat
@@ -1264,6 +1322,7 @@ async function parseLyricsBlock(
       rawLyrics.replace(/[ 　]/g, ""),
     );
     fixNanReadings(tokenizedLyrics);
+    fixSungReadings(tokenizedLyrics);
     fixIterationMarkReadings(tokenizedLyrics);
     // Kuroshiro joins 走っ to the token after it and puts that into a RegExp
     // unescaped. A half-width bracket there throws, which costs every line of
@@ -1279,11 +1338,10 @@ async function parseLyricsBlock(
       },
     );
     // Kuromoji takes the 愛し of 愛してる for 愛しい (いとしい) after a word like
-    // ごめん or ねえ.
-    const okuriganaLyrics = convertedLyrics.replace(
-      /愛¬いと¬し(?=て)/g,
-      "愛¬あい¬し",
-    );
+    // ごめん or ねえ, and the first 来る of 来る日も来る日も for きたる.
+    const okuriganaLyrics = convertedLyrics
+      .replace(/愛¬いと¬し(?=て)/g, "愛¬あい¬し")
+      .replace(/来¬きた¬る/g, "来¬く¬る");
 
     const unreadTokens = getUnreadTokens(chars, tokenizedLyrics);
     const mainRomaji = getMainRomajiBlocks(
