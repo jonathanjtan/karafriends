@@ -50,9 +50,8 @@ export class InputDevice {
     );
   }
 
-  // Never throws. Windows refuses to pause a mic that has been unplugged, and
-  // callers stop the old one on the way to replacing it: an error here left
-  // the dead mic selected, with no way to pick another until a relaunch.
+  // Never throws. Callers stop the old mic on the way to replacing it: an error
+  // here left it selected, with no way to pick another until a relaunch.
   stop() {
     try {
       window.karafriends.nativeAudio.inputDevice_stop(this.deviceId);

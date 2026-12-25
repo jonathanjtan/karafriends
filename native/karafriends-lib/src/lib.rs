@@ -91,14 +91,9 @@ enum DeviceType {
     Usb,
 }
 
-struct Stream(cpal::Stream);
-
-unsafe impl Send for Stream {}
-unsafe impl Sync for Stream {}
-
 pub struct InputDevice {
-    input_stream: Arc<Mutex<Stream>>,
-    output_stream: Arc<Mutex<Stream>>,
+    // The mic's stream and the speakers'. None once stopped.
+    streams: Option<(cpal::Stream, cpal::Stream)>,
     pitch_rx: ringbuf::HeapCons<f32>,
     pitch_framer: pitch_framer::PitchFramer,
     // Shared with the input callback, which reads it every buffer. Gates only
@@ -284,8 +279,7 @@ impl InputDevice {
         output_stream.play()?;
 
         Ok(InputDevice {
-            input_stream: Arc::new(Mutex::new(Stream(input_stream))),
-            output_stream: Arc::new(Mutex::new(Stream(output_stream))),
+            streams: Some((input_stream, output_stream)),
             pitch_rx,
             pitch_framer,
             mic_output_enabled,
@@ -319,14 +313,11 @@ impl InputDevice {
         Ok(self.pitch_framer.analyze(&samples[..popped]))
     }
 
-    pub fn stop(&self) -> Result<()> {
-        // Pause both before reporting either: an unplugged mic refuses, and its
-        // half of the speakers would otherwise keep running.
-        let input_result = self.input_stream.lock().unwrap().0.pause();
-        let output_result = self.output_stream.lock().unwrap().0.pause();
-        input_result?;
-        output_result?;
-        Ok(())
+    /// Closes both streams. Pausing them is not enough: ALSA's PulseAudio and
+    /// PipeWire plugins can't pause, nor can a mic that has been unplugged, and
+    /// a paused one stays open until the garbage collector gets to it.
+    pub fn stop(&mut self) {
+        drop(self.streams.take());
     }
 
     fn input_data_callback<Sample: cpal::Sample + Copy>(

@@ -83,9 +83,7 @@ fn input_device__set_mic_output_enabled(mut cx: FunctionContext) -> JsResult<JsU
 
 fn input_device__stop(mut cx: FunctionContext) -> JsResult<JsUndefined> {
     let device = cx.argument::<JsBox<RefCell<karafriends_lib::InputDevice>>>(0)?;
-    if let Err(e) = device.borrow().stop() {
-        return cx.throw_error(e.to_string());
-    }
+    device.borrow_mut().stop();
     Ok(cx.undefined())
 }
 
