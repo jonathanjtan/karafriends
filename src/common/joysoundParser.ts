@@ -1265,12 +1265,12 @@ async function parseLyricsBlock(
     );
     fixNanReadings(tokenizedLyrics);
     fixIterationMarkReadings(tokenizedLyrics);
-    // Kuroshiro joins 走っ to what follows it and puts that into a RegExp
+    // Kuroshiro joins 走っ to the token after it and puts that into a RegExp
     // unescaped. A half-width bracket there throws, which costs every line of
-    // the song its romaji, so those symbols are made full-width. Kuromoji can
-    // put the spaces before a symbol in the same token.
+    // the song its romaji, so the symbols a RegExp treats as its own are made
+    // full-width.
     const convertedLyrics = await kuroshiro.kuroshiro.convert(
-      rawLyrics.replace(/(?<=[っッ][!-~ 　]*)[!-~]/g, toFullWidth),
+      rawLyrics.replace(/[$(-+?[-^{|}]/g, toFullWidth),
       {
         mode: "okurigana",
         to: "hiragana",
