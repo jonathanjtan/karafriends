@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchQuery, graphql, requestSubscription } from "react-relay";
+import { graphql, requestSubscription } from "react-relay";
 
 import environment, {
   WS_RECONNECTED_EVENT,
@@ -136,20 +136,13 @@ export default function useNowPlaying() {
         return;
       }
 
-      fetchQuery<useNowPlayingQuery>(
-        environment,
-        nowPlayingQuery,
-        {},
-      ).subscribe({
-        next: (response: useNowPlayingQuery$data) =>
-          setCurrentSong(response.currentSong),
-      });
+      query.refetch();
     }
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener(WS_RECONNECTED_EVENT, handleVisibilityChange);
 
-    const initialQuery = fetchQueryWithRetry<useNowPlayingQuery>(
+    const query = fetchQueryWithRetry<useNowPlayingQuery>(
       environment,
       nowPlayingQuery,
       {},
@@ -169,7 +162,7 @@ export default function useNowPlaying() {
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener(WS_RECONNECTED_EVENT, handleVisibilityChange);
-      initialQuery.unsubscribe();
+      query.unsubscribe();
       subscription.dispose();
     };
   }, []);

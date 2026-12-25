@@ -16,12 +16,16 @@ const ATTEMPT_TIMEOUT_MS = 10000;
 // Sentry's require patching; see CLAUDE.md). A plain fetchQuery with no error
 // handler fails silently and the setting never syncs, so retry with capped
 // backoff until the query succeeds or the hook unmounts.
+//
+// refetch() starts over, for when the answer may have changed. It lets go of the
+// request in flight first: Relay would otherwise wait for that one's answer
+// instead of asking again, and after a lost connection none may ever come.
 export default function fetchQueryWithRetry<TQuery extends OperationType>(
   environment: Environment,
   query: GraphQLTaggedNode,
   variables: TQuery["variables"],
   onNext: (response: TQuery["response"]) => void,
-): { unsubscribe: () => void } {
+): { refetch: () => void; unsubscribe: () => void } {
   let cancelled = false;
   let retryTimeout: ReturnType<typeof setTimeout> | null = null;
   let attemptTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -43,7 +47,7 @@ export default function fetchQueryWithRetry<TQuery extends OperationType>(
       settled = true;
       if (subscription) subscription.unsubscribe();
       console.warn(
-        `Initial query hung for ${ATTEMPT_TIMEOUT_MS}ms, retrying in ${delayMs}ms`,
+        `Query hung for ${ATTEMPT_TIMEOUT_MS}ms, retrying in ${delayMs}ms`,
       );
       scheduleRetry();
     }, ATTEMPT_TIMEOUT_MS);
@@ -67,20 +71,28 @@ export default function fetchQueryWithRetry<TQuery extends OperationType>(
         settled = true;
         clearAttemptTimeout();
         if (cancelled) return;
-        console.warn(`Initial query failed, retrying in ${delayMs}ms`, error);
+        console.warn(`Query failed, retrying in ${delayMs}ms`, error);
         scheduleRetry();
       },
     });
   };
 
+  const stop = () => {
+    if (retryTimeout !== null) clearTimeout(retryTimeout);
+    if (attemptTimeout !== null) clearTimeout(attemptTimeout);
+    if (subscription) subscription.unsubscribe();
+  };
+
   attempt(INITIAL_RETRY_DELAY_MS);
 
   return {
+    refetch: () => {
+      stop();
+      attempt(INITIAL_RETRY_DELAY_MS);
+    },
     unsubscribe: () => {
       cancelled = true;
-      if (retryTimeout !== null) clearTimeout(retryTimeout);
-      if (attemptTimeout !== null) clearTimeout(attemptTimeout);
-      if (subscription) subscription.unsubscribe();
+      stop();
     },
   };
 }

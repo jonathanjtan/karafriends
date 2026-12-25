@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { fetchQuery, requestSubscription, useMutation } from "react-relay";
+import { requestSubscription, useMutation } from "react-relay";
 import {
   GraphQLTaggedNode,
   MutationParameters,
@@ -51,16 +51,13 @@ export default function useSyncedServerValue<
         return;
       }
 
-      fetchQuery<TQuery>(environment, config.query, {}).subscribe({
-        next: (response: TQuery["response"]) =>
-          applyRemoteValue(config.getQueryValue(response)),
-      });
+      query.refetch();
     }
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener(WS_RECONNECTED_EVENT, handleVisibilityChange);
 
-    const initialQuery = fetchQueryWithRetry<TQuery>(
+    const query = fetchQueryWithRetry<TQuery>(
       environment,
       config.query,
       {},
@@ -79,7 +76,7 @@ export default function useSyncedServerValue<
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener(WS_RECONNECTED_EVENT, handleVisibilityChange);
 
-      initialQuery.unsubscribe();
+      query.unsubscribe();
       subscription.dispose();
     };
   }, []);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchQuery, graphql } from "react-relay";
+import { graphql } from "react-relay";
 
 import environment, {
   WS_RECONNECTED_EVENT,
@@ -26,15 +26,12 @@ export default function useConfig() {
     // The app reads its config when it starts, so the answer can only change
     // over a restart.
     function handleReconnected() {
-      fetchQuery<useConfigQuery>(environment, configQuery, {}).subscribe({
-        next: (response: useConfigQuery["response"]) =>
-          setConfig(response.config),
-      });
+      query.refetch();
     }
 
     window.addEventListener(WS_RECONNECTED_EVENT, handleReconnected);
 
-    const initialQuery = fetchQueryWithRetry<useConfigQuery>(
+    const query = fetchQueryWithRetry<useConfigQuery>(
       environment,
       configQuery,
       {},
@@ -43,7 +40,7 @@ export default function useConfig() {
 
     return () => {
       window.removeEventListener(WS_RECONNECTED_EVENT, handleReconnected);
-      initialQuery.unsubscribe();
+      query.unsubscribe();
     };
   }, []);
 

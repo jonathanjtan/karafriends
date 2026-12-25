@@ -1,10 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  fetchQuery,
-  graphql,
-  requestSubscription,
-  useMutation,
-} from "react-relay";
+import { graphql, requestSubscription, useMutation } from "react-relay";
 
 import environment, { WS_RECONNECTED_EVENT } from "../graphqlEnvironment";
 import fetchQueryWithRetry from "./fetchQueryWithRetry";
@@ -63,20 +58,13 @@ export default function useBreakMessage() {
         return;
       }
 
-      fetchQuery<useBreakMessageQuery>(
-        environment,
-        breakMessageQuery,
-        {},
-      ).subscribe({
-        next: (response: useBreakMessageQuery["response"]) =>
-          setLocalBreakMessage(normalizeBreakMessage(response.breakMessage)),
-      });
+      query.refetch();
     }
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener(WS_RECONNECTED_EVENT, handleVisibilityChange);
 
-    const initialQuery = fetchQueryWithRetry<useBreakMessageQuery>(
+    const query = fetchQueryWithRetry<useBreakMessageQuery>(
       environment,
       breakMessageQuery,
       {},
@@ -102,7 +90,7 @@ export default function useBreakMessage() {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener(WS_RECONNECTED_EVENT, handleVisibilityChange);
 
-      initialQuery.unsubscribe();
+      query.unsubscribe();
       subscription.dispose();
     };
   }, []);

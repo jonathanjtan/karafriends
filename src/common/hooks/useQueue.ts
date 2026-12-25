@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchQuery, graphql, requestSubscription } from "react-relay";
+import { graphql, requestSubscription } from "react-relay";
 
 import environment, { WS_RECONNECTED_EVENT } from "../graphqlEnvironment";
 import fetchQueryWithRetry from "./fetchQueryWithRetry";
@@ -114,16 +114,13 @@ export default function useQueue() {
         return;
       }
 
-      fetchQuery<useQueueQueueQuery>(environment, queueQuery, {}).subscribe({
-        next: ({ currentSong, queue }: useQueueQueueQuery["response"]) =>
-          setQueueState(withETAs(currentSong, queue)),
-      });
+      query.refetch();
     }
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener(WS_RECONNECTED_EVENT, handleVisibilityChange);
 
-    const initialQuery = fetchQueryWithRetry<useQueueQueueQuery>(
+    const query = fetchQueryWithRetry<useQueueQueueQuery>(
       environment,
       queueQuery,
       {},
@@ -152,7 +149,7 @@ export default function useQueue() {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener(WS_RECONNECTED_EVENT, handleVisibilityChange);
 
-      initialQuery.unsubscribe();
+      query.unsubscribe();
       subscription.dispose();
     };
   }, []);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchQuery, graphql, requestSubscription } from "react-relay";
+import { graphql, requestSubscription } from "react-relay";
 
 import environment, {
   WS_RECONNECTED_EVENT,
@@ -45,16 +45,13 @@ export default function usePeople() {
     function refetch() {
       if (document.hidden) return;
 
-      fetchQuery<usePeopleQuery>(environment, peopleQuery, {}).subscribe({
-        next: (response: usePeopleQuery["response"]) =>
-          setPeople(response.people),
-      });
+      query.refetch();
     }
 
     document.addEventListener("visibilitychange", refetch);
     window.addEventListener(WS_RECONNECTED_EVENT, refetch);
 
-    const initialQuery = fetchQueryWithRetry<usePeopleQuery>(
+    const query = fetchQueryWithRetry<usePeopleQuery>(
       environment,
       peopleQuery,
       {},
@@ -76,7 +73,7 @@ export default function usePeople() {
       document.removeEventListener("visibilitychange", refetch);
       window.removeEventListener(WS_RECONNECTED_EVENT, refetch);
 
-      initialQuery.unsubscribe();
+      query.unsubscribe();
       subscription.dispose();
     };
   }, []);
