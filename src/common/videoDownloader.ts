@@ -74,6 +74,10 @@ export const resourcePaths: ResourcePaths =
       ? macosResourcePaths
       : linuxResourcePaths;
 
+// For every yt-dlp run. A config file someone keeps for their own yt-dlp use can
+// make it skip a video it has had before, or keep only the audio.
+const YTDLP_BASE_ARGS = ["--ignore-config"];
+
 // Extra yt-dlp args pointing at a Netscape-format cookies.txt with
 // youtube.com cookies, letting yt-dlp download age-restricted or
 // bot-checked videos. Uses config.yaml's youtubeCookiesPath, falling back
@@ -641,6 +645,7 @@ function downloadJoysoundYoutubeVideoPromise(
     const ytdlp = spawn(
       resourcePaths.ytdlp,
       [
+        ...YTDLP_BASE_ARGS,
         ...youtubeCookieArgs(),
         ...youtubeJsRuntimeArgs(),
         "-S",
@@ -2858,6 +2863,7 @@ export function downloadYoutubeVideo(
   const ytdlp = spawn(
     resourcePaths.ytdlp,
     [
+      ...YTDLP_BASE_ARGS,
       ...youtubeCookieArgs(),
       ...youtubeJsRuntimeArgs(),
       ...captionArgs,
@@ -2993,6 +2999,7 @@ export async function fetchNicoVideoInfo(
   const ytdlp = spawn(
     resourcePaths.ytdlp,
     [
+      ...YTDLP_BASE_ARGS,
       "--dump-single-json",
       "--ignore-no-formats-error",
       "--",
@@ -3098,6 +3105,7 @@ export function downloadNicoVideo(
   const ytdlp = spawn(
     resourcePaths.ytdlp,
     [
+      ...YTDLP_BASE_ARGS,
       "-N",
       "4",
       // Niconico serves video and audio separately. Without ffmpeg yt-dlp
