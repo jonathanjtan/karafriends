@@ -36,13 +36,16 @@ export default function useSyncedServerValue<
 }) {
   const [value, setLocalValue] = useState<TValue>(config.defaultValue);
   const [commit] = useMutation<TMutation>(config.mutation);
-  const stepsInFlight = useRef(0);
-  // The newest remote value that came in since the last step.
-  const heldValue = useRef<{ value: TValue } | null>(null);
+  // Held is the newest remote value that came in since the last step.
+  const steps = useRef<{ inFlight: number; held: { value: TValue } | null }>({
+    inFlight: 0,
+    held: null,
+  });
 
   useEffect(() => {
     function applyRemoteValue(remoteValue: TValue) {
-      if (stepsInFlight.current > 0) heldValue.current = { value: remoteValue };
+      if (steps.current.inFlight > 0)
+        steps.current.held = { value: remoteValue };
       else setLocalValue(remoteValue);
     }
 
@@ -54,8 +57,15 @@ export default function useSyncedServerValue<
       query.refetch();
     }
 
+    function handleReconnect() {
+      // A step sent while the connection was going can hang for minutes, and the
+      // value on screen would stay as old as that.
+      steps.current = { inFlight: 0, held: null };
+      handleVisibilityChange();
+    }
+
     document.addEventListener("visibilitychange", handleVisibilityChange);
-    window.addEventListener(WS_RECONNECTED_EVENT, handleVisibilityChange);
+    window.addEventListener(WS_RECONNECTED_EVENT, handleReconnect);
 
     const query = fetchQueryWithRetry<TQuery>(
       environment,
@@ -74,7 +84,7 @@ export default function useSyncedServerValue<
 
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-      window.removeEventListener(WS_RECONNECTED_EVENT, handleVisibilityChange);
+      window.removeEventListener(WS_RECONNECTED_EVENT, handleReconnect);
 
       query.unsubscribe();
       subscription.dispose();
@@ -88,13 +98,14 @@ export default function useSyncedServerValue<
       return;
     }
 
-    stepsInFlight.current++;
-    heldValue.current = null;
+    const current = steps.current;
+    current.inFlight++;
+    current.held = null;
     const onSettled = () => {
-      stepsInFlight.current--;
-      if (stepsInFlight.current > 0 || heldValue.current === null) return;
-      setLocalValue(heldValue.current.value);
-      heldValue.current = null;
+      current.inFlight--;
+      if (current.inFlight > 0 || current.held === null) return;
+      setLocalValue(current.held.value);
+      current.held = null;
     };
     commit({
       variables: config.makeMutationVariables(newValue),
