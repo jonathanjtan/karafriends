@@ -1338,10 +1338,13 @@ async function parseLyricsBlock(
       },
     );
     // Kuromoji takes the 愛し of 愛してる for 愛しい (いとしい) after a word like
-    // ごめん or ねえ, and the first 来る of 来る日も来る日も for きたる.
+    // ごめん or ねえ, and the first 来る of 来る日も来る日も for きたる. It also
+    // reads 彷徨い as うろつい, and この間 as このかん.
     const okuriganaLyrics = convertedLyrics
       .replace(/愛¬いと¬し(?=て)/g, "愛¬あい¬し")
-      .replace(/来¬きた¬る/g, "来¬く¬る");
+      .replace(/来¬きた¬る/g, "来¬く¬る")
+      .replace(/彷徨¬うろつ¬/g, "彷徨¬さまよ¬")
+      .replace(/(?<=[こそ]の)間¬かん¬/g, "間¬あいだ¬");
 
     const unreadTokens = getUnreadTokens(chars, tokenizedLyrics);
     const mainRomaji = getMainRomajiBlocks(
