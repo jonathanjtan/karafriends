@@ -24,7 +24,9 @@ if (process.platform !== "win32") {
 }
 const buildResourcesDir = `${process.cwd()}/buildResources`;
 const extraResourcesDir = `${process.cwd()}/extraResources`;
-const maxMsToWaitForExtraction = 20000;
+// ffmpeg takes half a minute to unpack on a slow or busy machine. A failed
+// extraction stops the script by itself, so this is only for one that hangs.
+const maxMsToWaitForExtraction = 5 * 60 * 1000;
 
 // ffmpeg for macOS must match the *target* arch, which isn't necessarily the
 // build host's: CI builds both the arm64 and x86_64 macOS releases on the same
