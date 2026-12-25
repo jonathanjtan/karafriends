@@ -427,7 +427,9 @@ class PhaseVocoderProcessor extends OLAProcessor {
       const advance =
         (2 * Math.PI * this.peakShifts[i] * this.hopSize) / this.fftSize;
       this.phases.fill(
-        (this.phases[peakIndex] + advance) % (2 * Math.PI),
+        // A broken sample (NaN) would otherwise stay in the phases and mute
+        // every song until the key is back at the original.
+        (this.phases[peakIndex] + advance) % (2 * Math.PI) || 0,
         this.regionStart(i),
         this.regionEnd(i),
       );
