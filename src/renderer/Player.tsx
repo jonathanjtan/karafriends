@@ -829,8 +829,13 @@ function Player(props: {
               // Both are null when DAM doesn't answer for them. The song can
               // still play from its local file, and without scoring data it
               // plays with no piano roll, guide or score.
-              const streamingUrl =
-                popSong.streamingUrls?.[popSong.streamingUrlIdx]?.url;
+              //
+              // DAM can list fewer versions than the song page offered. The
+              // first one is the closest thing to what was asked for.
+              const streamingUrl = (
+                popSong.streamingUrls?.[popSong.streamingUrlIdx] ??
+                popSong.streamingUrls?.[0]
+              )?.url;
               const damScoringData = popSong.scoringData ?? [];
 
               setShouldShowPianoRoll(damScoringData.length > 0);
