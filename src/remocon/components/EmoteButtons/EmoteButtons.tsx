@@ -6,6 +6,7 @@ import { graphql, useMutation } from "react-relay";
 import useUserIdentity from "../../hooks/useUserIdentity";
 import accessibleClick from "../accessibleClick";
 import * as styles from "./EmoteButtons.module.scss";
+import splitEmojis from "./splitEmojis";
 import { EmoteButtonsMutation } from "./__generated__/EmoteButtonsMutation.graphql";
 
 const emoteButtonsMutation = graphql`
@@ -52,9 +53,10 @@ const EmoteButtons = () => {
   const showEmotesPrompt = () => {
     const input =
       prompt("Enter a list of emojis", emotes.join("")) || emotes.join("");
-    const emojis =
-      input.match(/\p{Emoji_Presentation}|\p{Emoji}\uFE0F/gu) || DEFAULT_EMOTES;
-    const uniqueEmojis = [...new Set(emojis)];
+    const emojis = splitEmojis(input);
+    const uniqueEmojis = [
+      ...new Set(emojis.length > 0 ? emojis : DEFAULT_EMOTES),
+    ];
     localStorage.setItem("emotes", JSON.stringify(uniqueEmojis));
     setEmotes(uniqueEmojis);
   };
