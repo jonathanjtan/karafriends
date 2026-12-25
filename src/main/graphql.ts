@@ -1582,6 +1582,7 @@ interface YoutubeVideoInfo extends VideoInfo {
   readonly keywords: string[];
   readonly availableInUs: boolean | null;
   readonly embeddable: boolean;
+  readonly gainValue: number;
 }
 
 interface YoutubeVideoInfoError {
@@ -3878,7 +3879,7 @@ const resolvers = {
       return dataSources
         .youtube()
         .then((youtube) => youtube.getBasicInfo(args.videoId))
-        .then((rawData) => {
+        .then((rawData): YoutubeVideoInfoResult => {
           // youtubei.js types most basic_info fields as optionally undefined,
           // but getBasicInfo() reliably populates the ones we read; assert the
           // narrower shape we depend on (see YTVideoInfo above).
@@ -3930,6 +3931,15 @@ const resolvers = {
             // Not every video reports one.
             viewCount: data.basic_info.view_count ?? 0,
             gainValue: 10 ** ((-1 * loudnessDb) / 20),
+          };
+        })
+        .catch((e) => {
+          // youtubei.js throws for a video that was deleted or never existed,
+          // where it returns the status of any other one that can't be played.
+          if (e?.info?.status !== "ERROR") throw e;
+          return {
+            __typename: "YoutubeVideoInfoError",
+            reason: e.info.reason || e.message,
           };
         });
     },
