@@ -145,11 +145,14 @@ const JoysoundSongPage = () => {
   };
 
   const onPickLuckyCandidate = (candidateVideoId: string) => {
-    setYoutubeVideoId(candidateVideoId);
-    // Re-gate the queue buttons on the new video's validation. A stale
-    // validated ID would otherwise queue the previously selected video (or
-    // one whose validation failed) while the UI shows the new pick.
-    setValidatedYoutubeVideoId("");
+    // The video that's already set isn't validated again.
+    if (candidateVideoId !== youtubeVideoId) {
+      setYoutubeVideoId(candidateVideoId);
+      // Re-gate the queue buttons on the new video's validation. A stale
+      // validated ID would otherwise queue the previously selected video (or
+      // one whose validation failed) while the UI shows the new pick.
+      setValidatedYoutubeVideoId("");
+    }
     // Picking a suggestion IS setting the video. Leaving the URL form open
     // behind it (with a "Set video" button still to press) reads as if the
     // pick hadn't taken.
@@ -176,6 +179,7 @@ const JoysoundSongPage = () => {
       // validated video satisfy the new one's validation.
       setValidatedYoutubeVideoId("");
       setWaitForVideoIdInput(false);
+      clearLuckyState();
 
       history.replaceState(
         history.state,
