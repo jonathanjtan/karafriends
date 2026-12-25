@@ -16,10 +16,10 @@
 // detector's window centre and anything unenumerated, because the singer's
 // alignment against the guide melody is the only thing being optimised.
 //
-// Capturing a take: set pitchProbeEnabled: true in config.yaml, run the app
-// capturing stdout (e.g. `... run-dev 2>&1 | tee /tmp/run.log`), sing one song
-// full-voice without seeking, and let it end. Each accepted pitch sample is
-// logged as PROBE_PITCH <videoTime> <midi> <shift>; pass that log as --log.
+// Capturing a take: set pitchProbeEnabled: true in config.yaml, run the app,
+// sing one song full-voice without seeking, and let it end. Each accepted pitch
+// sample is logged as PROBE_PITCH <songId> <videoTime> <midi> <shift> in
+// probe-logs/probe-<date>.log next to config.yaml; pass that log as --log.
 // The melody is the cached karafriends_tmp/joysound-<songId>-melody.bin for
 // that song. Turn the flag back off afterwards.
 //
@@ -34,7 +34,7 @@
 // good to the millisecond.
 //
 // Usage:
-//   node scripts/measureMicLatency.mjs --log <electron.log> --melody <melody.bin>
+//   node scripts/measureMicLatency.mjs --log <probe.log> --melody <melody.bin> [--song <songId>]
 //
 // The log is anything containing the PROBE_PITCH lines PianoRoll's pollPitch
 // emits when config.pitchProbeEnabled is set; the melody is the cached
@@ -66,7 +66,7 @@ function parseArgs() {
   }
   if (!out.log || !out.melody) {
     console.error(
-      "usage: node scripts/measureMicLatency.mjs --log <electron.log> --melody <melody.bin> [--song <songId>]",
+      "usage: node scripts/measureMicLatency.mjs --log <probe.log> --melody <melody.bin> [--song <songId>]",
     );
     process.exit(1);
   }

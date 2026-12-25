@@ -8,7 +8,8 @@ import { writeFileAtomic } from "./persistedFile";
 export interface KarafriendsConfig {
   // Whether to use the low bitrate URLs for DAM songs
   useLowBitrateUrl: boolean;
-  // Whether to download DAM songs locally instead of streaming them
+  // How many songs one non-admin guest may have queued at a time. 0 means no
+  // limit.
   paxSongQueueLimit: number;
   // Which port to connect to the development server on
   devPort: number;
@@ -52,12 +53,12 @@ export interface KarafriendsConfig {
   // see, chiefly the input/ADC/USB path, which the OS does not report
   // truthfully on macOS. Machine-specific: measure it with
   // scripts/measureMicLatency.mjs (its answer minus the ~25ms live output
-  // term) and set it here. 0 disables scoring compensation entirely.
+  // term) and set it here. 0 leaves only the live output latency.
   micLatencyCalibrationMs: number;
   // Log one PROBE_PITCH line per accepted pitch sample during scoring, for
   // recalibrating micLatencyCalibrationMs with scripts/measureMicLatency.mjs.
-  // Off in normal use (a line per sample is ~40/s of log spam). Turn it on
-  // here, run the app capturing stdout, sing a song, then turn it back off.
+  // The lines go to probe-logs/probe-<date>.log next to this config file. Off
+  // in normal use, since every sample adds a line.
   pitchProbeEnabled: boolean;
   // Log one PROBE_FRAME line per *detected* frame per mic during scoring, with
   // the level the mic gate judged it on and its verdict, for tuning the gate
