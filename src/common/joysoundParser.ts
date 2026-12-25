@@ -249,6 +249,42 @@ function fixNanReadings(tokenizedLyrics: AnalyzerResult[]): void {
   });
 }
 
+// Kuromoji splits the words with 々 that it doesn't know and has no reading for
+// the mark: 神々 is 神 and 々. The mark repeats the kanji before it, and voices
+// its first kana (かみがみ) unless it has a voiced kana already. Two marks repeat
+// two characters as they are (馬鹿々々しい).
+function fixIterationMarkReadings(tokenizedLyrics: AnalyzerResult[]): void {
+  const isMark = (token: AnalyzerResult | undefined) =>
+    token?.surface_form === "々";
+
+  tokenizedLyrics.forEach((token, i) => {
+    const reading = tokenizedLyrics[i - 1]?.reading;
+
+    if (!isMark(token) || isMark(tokenizedLyrics[i - 1]) || !reading) {
+      return;
+    }
+
+    const markCount = isMark(tokenizedLyrics[i + 1]) ? 2 : 1;
+
+    if (tokenizedLyrics[i - 1].surface_form.length !== markCount) {
+      return;
+    }
+
+    if (markCount === 2) {
+      token.reading = reading;
+      tokenizedLyrics[i + 1].reading = "";
+    } else {
+      const canVoice =
+        /^[カ-トハ-ホ]/.test(reading) &&
+        !reading.normalize("NFD").includes("\u3099");
+
+      token.reading = canVoice
+        ? expandIterationMark("ヾ", reading) + reading.slice(1)
+        : reading;
+    }
+  });
+}
+
 // Includes the 第 of 第一, which kuromoji calls 数接続.
 function isNumberToken(token: AnalyzerResult | undefined): boolean {
   return token?.pos_detail_1.startsWith("数") ?? false;
@@ -289,7 +325,9 @@ function findDictionaryEntry(
     (followsNumber && isCounterToken(token)) ||
     (isNumberToken(token) && isCounterToken(tokenizedLyrics[start + 1]));
 
-  return standsAlone && !isCounted && token.surface_form in kanjiToReading
+  return (standsAlone || !token.reading) &&
+    !isCounted &&
+    token.surface_form in kanjiToReading
     ? {
         reading: kanjiToReading[token.surface_form as DictionaryKanji],
         end: start + 1,
@@ -1208,6 +1246,7 @@ async function parseLyricsBlock(
       rawLyrics.replace(/[ 　]/g, ""),
     );
     fixNanReadings(tokenizedLyrics);
+    fixIterationMarkReadings(tokenizedLyrics);
     // Kuroshiro joins 走っ to what follows it and puts that into a RegExp
     // unescaped. A half-width bracket there throws, which costs every line of
     // the song its romaji, so those symbols are made full-width.
