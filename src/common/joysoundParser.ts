@@ -389,6 +389,7 @@ function getMainRomajiBlocks(
       prevUnicodeChar !== null &&
       isKanaUnicodeChar(prevUnicodeChar) &&
       (hasOwnRuby ||
+        unicodeChar === "・" ||
         (!(isKanaUnicodeChar(unicodeChar) && prevUnicodeChar === "っ") &&
           !SUTEGANA.includes(unicodeChar) &&
           !(
