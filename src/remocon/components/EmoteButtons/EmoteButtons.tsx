@@ -78,7 +78,10 @@ const EmoteButtons = () => {
           <div
             key={emote}
             className={styles.emoteItem}
-            onMouseDown={() => startEmotes(emote)}
+            onMouseDown={(event) => {
+              // The menu a right click opens swallows the release event.
+              if (event.button === 0) startEmotes(emote);
+            }}
             onMouseLeave={() => endEmotes()}
             onMouseUp={() => endEmotes()}
             onTouchStart={() => startEmotes(emote)}
