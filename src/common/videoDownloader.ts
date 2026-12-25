@@ -2884,8 +2884,13 @@ export function downloadYoutubeVideo(
   ytdlp.stderr.pipe(process.stderr);
   pipeToLog(ytdlp, ytdlpLogStream);
 
+  // The captions come first and reach 100% on their own, so progress counts from
+  // the first file that isn't captions.
+  let startedVideo = !captionCode;
   ytdlp.stdout.on("data", (data) => {
-    handleYoutubeDownloadLog(data.toString(), downloadQueueItem);
+    const ytdlpLog = data.toString();
+    startedVideo ||= /Destination: .*(?<!\.vtt)$/m.test(ytdlpLog);
+    if (startedVideo) handleYoutubeDownloadLog(ytdlpLog, downloadQueueItem);
   });
 
   // yt-dlp fetches the captions first, and doesn't go on to the video when
