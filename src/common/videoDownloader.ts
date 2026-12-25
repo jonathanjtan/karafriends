@@ -172,14 +172,19 @@ function deleteTempFiles(basename: string): void {
   }
 }
 
-// Sends a child's stdout and stderr to one log file. Piping both the plain way
-// ends the log when the first of them ends, and whatever the other still has
-// is then a write after end. That, like a full disk, is an "error" event on the
-// log, which exits the app unless something listens for it.
+// Sends a child's stdout and stderr to one log file and to the app's own output.
+// Piping both the plain way ends the log when the first of them ends, and
+// whatever the other still has is then a write after end. That, like a full
+// disk, is an "error" event on the log, which exits the app unless something
+// listens for it.
 function pipeToLog(child: ChildProcess, logStream: fs.WriteStream): void {
   logStream.on("error", (e) => console.error("Failed writing a log file", e));
   child.stdout?.pipe(logStream, { end: false });
   child.stderr?.pipe(logStream, { end: false });
+  // Not piped: once nothing reads the app's output any more, a pipe into it
+  // stops for good, and the child hangs because nobody takes the rest.
+  child.stdout?.on("data", (data) => process.stdout.write(data));
+  child.stderr?.on("data", (data) => process.stderr.write(data));
   child.on("close", () => logStream.end());
 }
 
@@ -492,8 +497,6 @@ export function downloadDamVideo(
 
   invariant(ffmpeg.stdout);
   invariant(ffmpeg.stderr);
-  ffmpeg.stdout.pipe(process.stdout);
-  ffmpeg.stderr.pipe(process.stderr);
   pipeToLog(ffmpeg, ffmpegLogStream);
   killWhenStalled(ffmpeg, tempFilename);
 
@@ -565,8 +568,6 @@ function makeJoysoundFFmpegCall(
   invariant(ffmpeg.stdout);
   invariant(ffmpeg.stderr);
 
-  ffmpeg.stdout.pipe(process.stdout);
-  ffmpeg.stderr.pipe(process.stderr);
   pipeToLog(ffmpeg, ffmpegLogStream);
 
   if (onStderrData) {
@@ -742,8 +743,6 @@ function downloadJoysoundYoutubeVideoPromise(
     invariant(ytdlp.stdout);
     invariant(ytdlp.stderr);
 
-    ytdlp.stdout.pipe(process.stdout);
-    ytdlp.stderr.pipe(process.stderr);
     pipeToLog(ytdlp, ytdlpLogStream);
 
     ytdlp.stdout.on("data", (data) => {
@@ -2951,8 +2950,6 @@ export function downloadYoutubeVideo(
   invariant(ytdlp.stdout);
   invariant(ytdlp.stderr);
 
-  ytdlp.stdout.pipe(process.stdout);
-  ytdlp.stderr.pipe(process.stderr);
   pipeToLog(ytdlp, ytdlpLogStream);
 
   // The captions come first and reach 100% on their own, so progress counts from
@@ -3191,8 +3188,6 @@ export function downloadNicoVideo(
   invariant(ytdlp.stdout);
   invariant(ytdlp.stderr);
 
-  ytdlp.stdout.pipe(process.stdout);
-  ytdlp.stderr.pipe(process.stderr);
   pipeToLog(ytdlp, ytdlpLogStream);
 
   ytdlp.stdout.on("data", (data) => {
