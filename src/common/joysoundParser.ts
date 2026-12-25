@@ -811,6 +811,30 @@ function getFillerRomajiBlocks(
     }
 
     charIndex += 1;
+
+    // Kuroshiro can't split a word with 々 (生々しい), so it reads the
+    // okurigana along with the kanji. The main row already has the okurigana.
+    const okurigana = /[ぁ-ゖ]*$/.exec(kanjiPhrase)![0];
+
+    if (okurigana.length > 0 && hiraganaPhrase.endsWith(okurigana)) {
+      const okuriganaWidth = chars
+        .slice(i + 1 - okurigana.length, i + 1)
+        .reduce((acc, curr) => acc + curr.width, 0);
+
+      fillerRomajiBlocks.push({
+        phrase: Kuroshiro.Util.kanaToRomaji(
+          hiraganaPhrase.slice(0, -okurigana.length),
+          "hepburn",
+        ),
+        xPos: currXPos,
+        sourceWidth: kanjiPhraseWidth - okuriganaWidth,
+      });
+
+      currXPos += kanjiPhraseWidth;
+      hiraganaPhrase = "";
+      kanjiPhrase = "";
+      kanjiPhraseWidth = 0;
+    }
   }
 
   if (hiraganaPhrase.length > 0) {
