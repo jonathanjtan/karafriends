@@ -380,9 +380,10 @@ class PhaseVocoderProcessor extends OLAProcessor {
         break;
       }
 
-      // find region of influence
+      // find region of influence; the transform fills the spectrum only up to
+      // the Nyquist bin and leaves intermediate values above it
       let startIndex = 0;
-      let endIndex = this.fftSize;
+      let endIndex = this.magnitudes.length;
       if (i > 0) {
         const peakIndexBefore = this.peakIndexes[i - 1];
         startIndex = peakIndex - Math.floor((peakIndex - peakIndexBefore) / 2);
@@ -393,7 +394,8 @@ class PhaseVocoderProcessor extends OLAProcessor {
       }
 
       // shift whole region of influence around peak to shifted peak
-      const startOffset = startIndex - peakIndex;
+      // (bins that would land below 0 Hz are dropped)
+      const startOffset = Math.max(startIndex - peakIndex, -peakIndexShifted);
       const endOffset = endIndex - peakIndex;
       for (let j = startOffset; j < endOffset; j++) {
         const binIndex = peakIndex + j;
