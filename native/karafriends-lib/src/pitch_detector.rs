@@ -23,6 +23,12 @@ impl PitchDetector {
 
         let squares: Vec<f32> = samples.iter().map(|sample| sample * sample).collect();
 
+        // Nothing to hear, or a NaN or an infinity. Beyond these levels, which no
+        // mic reaches, the arithmetic below under- or overflows into NaNs.
+        if !(1e-18..1e18).contains(&squares.iter().sum::<f32>()) {
+            return (0.0, 0.0);
+        }
+
         let mut sqdiff = vec![0.0; B];
         sqdiff[0] = squares[..W].iter().sum::<f32>() * 2.0;
         for tau in 1..W {
@@ -89,7 +95,7 @@ impl PitchDetector {
         let min_index = yin
             .iter()
             .enumerate()
-            .min_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap())
+            .min_by(|(_, a), (_, b)| a.total_cmp(b))
             .map(|(index, _)| index)
             .unwrap();
         if yin[min_index] > -0.00001 {
@@ -148,5 +154,34 @@ mod tests {
             assert_eq!(midi_number.round(), freq2midi(freq as f32).round());
             assert!(confidence > 0.99);
         }
+    }
+
+    // Silence is rarely exact: a filter's tail fades through levels where the
+    // arithmetic underflows.
+    #[test]
+    fn test_input_without_a_pitch() {
+        let sample_count = 1200;
+        let pd = PitchDetector::new(48000.0, sample_count);
+        let tone = |amplitude: f32| -> Vec<f32> {
+            wf!(f32, 48000.0_f32, sine!(220.0_f32, 1.0_f32, 0.0_f32))
+                .iter()
+                .take(sample_count)
+                .map(|sample: f32| sample * amplitude)
+                .collect()
+        };
+
+        assert_eq!(pd.detect(vec![0.0; sample_count]), (0.0, 0.0));
+        for exponent in (-45..-10).chain(8..38) {
+            assert_eq!(pd.detect(tone(10.0_f32.powi(exponent))), (0.0, 0.0));
+        }
+        for bad in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            let mut samples = tone(0.1);
+            samples[700] = bad;
+            assert_eq!(pd.detect(samples), (0.0, 0.0));
+        }
+
+        // The quietest thing a 24-bit mic can deliver still counts.
+        let (midi_number, _) = pd.detect(tone(1.2e-7));
+        assert_eq!(midi_number.round(), 57.0);
     }
 }

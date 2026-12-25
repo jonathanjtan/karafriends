@@ -373,7 +373,14 @@ impl InputDevice {
             let mono_samples: Vec<_> = samples
                 .chunks(input_channels)
                 .map(|channel_samples| {
-                    <f32 as cpal::Sample>::from_sample(channel_samples[channel_selection])
+                    let sample =
+                        <f32 as cpal::Sample>::from_sample(channel_samples[channel_selection]);
+                    // A NaN would stay in the reverb's feedback for good.
+                    if sample.is_finite() {
+                        sample
+                    } else {
+                        0.0
+                    }
                 })
                 .collect();
 
@@ -894,6 +901,35 @@ mod tests {
         let output_samples: Vec<f32> = output_rx.pop_iter().collect();
         assert!(output_samples.iter().any(|s| s.abs() > 0.01));
 
+        Ok(())
+    }
+
+    // The reverb feeds back into itself, so one bad sample would stay for good.
+    #[test]
+    fn test_input_callback_recovers_from_a_bad_sample() -> Result<()> {
+        let config = cpal::StreamConfig {
+            channels: 1,
+            sample_rate: 48000,
+            buffer_size: cpal::BufferSize::Fixed(256),
+        };
+        let (pitch_tx, mut pitch_rx) = ringbuf::HeapRb::new(256).split();
+        let (output_tx, mut output_rx) = ringbuf::HeapRb::new(256).split();
+        let mut input_callback = InputDevice::input_data_callback::<f32>(
+            &config,
+            &config,
+            0,
+            pitch_tx,
+            output_tx,
+            Arc::new(AtomicBool::new(true)),
+        )?;
+
+        for bad in [f32::NAN, f32::INFINITY, 0.0, 0.0] {
+            let mut samples = [0.1; 256];
+            samples[100] = bad;
+            input_callback(&samples);
+            assert!(output_rx.pop_iter().all(|sample| sample.is_finite()));
+            assert!(pitch_rx.pop_iter().all(|sample| sample.is_finite()));
+        }
         Ok(())
     }
 
