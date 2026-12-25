@@ -361,7 +361,7 @@ function getMainRomajiBlocks(
     const hasOwnRuby = kanaOnlyRubies.has(currGlyph.furiganaIndex);
     const prevUnicodeChar =
       prevGlyph !== null
-        ? decodeJoysoundText(prevGlyph.charCode, currGlyph.font)
+        ? decodeJoysoundText(prevGlyph.charCode, prevGlyph.font)
         : null;
 
     // Without this, every kana glyph flushes as its own single-mora block
