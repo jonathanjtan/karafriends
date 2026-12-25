@@ -300,6 +300,12 @@ interface GetMusicListByArtistResponse extends DkwebsysReponse {
   }[];
 }
 
+// Without this a DataLoader compares its keys by identity, so two requests for
+// the same page both go out.
+const pageCacheKey = {
+  cacheKeyFn: (key: object) => JSON.stringify(key),
+};
+
 export class DkwebsysAPI extends RESTDataSource {
   override baseURL = "https://csgw.clubdam.com";
 
@@ -356,6 +362,7 @@ export class DkwebsysAPI extends RESTDataSource {
           ).then(this.checkError),
         ),
       ),
+    pageCacheKey,
   );
 
   getMusicByKeyword(keyword: string, first: number, after: number) {
@@ -395,6 +402,7 @@ export class DkwebsysAPI extends RESTDataSource {
           ).then(this.checkError),
         ),
       ),
+    pageCacheKey,
   );
 
   getArtistByKeyword(keyword: string, first: number, after: number) {
@@ -434,6 +442,7 @@ export class DkwebsysAPI extends RESTDataSource {
           ).then(this.checkError),
         ),
       ),
+    pageCacheKey,
   );
 
   getMusicListByArtist(artistCode: string, first: number, after: number) {

@@ -5709,17 +5709,16 @@ export function applyGraphQLMiddleware(app: Application) {
       // the first run, persisted) before anyone opens the ranking pages. Prime
       // DAM's canonical readings for each resolved chart's rows too, so the
       // romaji is cached before anyone opens a page rather than on first visit.
-      const rankingDkwebsys = new DkwebsysAPI({
-        cache: server.cache,
-        fetch: fetcher,
-      });
+      // One DkwebsysAPI per chart, because it remembers its failed searches too.
+      const rankingDkwebsys = () =>
+        new DkwebsysAPI({ cache: server.cache, fetch: fetcher });
       primeRankings(
         new JoysoundAPI(joysoundCredentialsProvider, {
           cache: server.cache,
           fetch: fetcher,
         }),
-        (entries) => primeRankingReadings(entries, rankingDkwebsys),
-        (entries) => primeRankingArtistReadings(entries, rankingDkwebsys),
+        (entries) => primeRankingReadings(entries, rankingDkwebsys()),
+        (entries) => primeRankingArtistReadings(entries, rankingDkwebsys()),
       );
     })
     .catch((e) => {
