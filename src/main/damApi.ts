@@ -126,7 +126,11 @@ export class MinseiAPI extends RESTDataSource {
       {
         agent: proxyAgent,
         method: "POST",
-        body: `loginId=${loginId}&password=${password}&format=json`,
+        body: new URLSearchParams({
+          loginId,
+          password,
+          format: "json",
+        }).toString(),
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
           "User-Agent": "WindowsApplication",
