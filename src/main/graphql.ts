@@ -2812,9 +2812,10 @@ const resolvers = {
     // unreachable, resolve to null instead of rejecting. A rejection here
     // would null out the entire (non-nullable-field-bearing) popSong
     // response under GraphQL's error-propagation rules, silently dropping
-    // the song with no signal to the player. Player.tsx treats a null
-    // result as "unplayable, skip forward." An empty list is the same news:
-    // it is how DAM answers for a song it doesn't stream.
+    // the song with no signal to the player. Without URLs Player.tsx can still
+    // play the predownloaded file, and it skips the song only when there is
+    // none; without scoring data the song plays unscored. An empty list is the
+    // same news as null: it is how DAM answers for a song it doesn't stream.
     streamingUrls(parent: DamQueueItem, _: any, { dataSources }: IDataSources) {
       const urls = dataSources.minsei
         .getMusicStreamingUrls(parent.songId, POP_RETRY_OPTIONS)

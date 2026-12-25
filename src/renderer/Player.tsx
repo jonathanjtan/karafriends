@@ -826,28 +826,21 @@ function Player(props: {
 
           switch (popSong.__typename) {
             case "DamQueueItem":
-              if (!popSong.streamingUrls || !popSong.scoringData) {
-                console.error(
-                  `DAM data unavailable for song ${popSong.songId}, skipping`,
-                );
-                M.toast({
-                  html: `<span>Skipped "${escapeHtml(popSong.name)}" because DAM is unreachable</span>`,
-                });
-                pollQueue();
-                return;
-              }
+              // Both are null when DAM doesn't answer for them. The song can
+              // still play from its local file, and without scoring data it
+              // plays with no piano roll, guide or score.
+              const streamingUrl =
+                popSong.streamingUrls?.[popSong.streamingUrlIdx]?.url;
+              const damScoringData = popSong.scoringData ?? [];
 
-              const { streamingUrls } = popSong;
-
-              setShouldShowPianoRoll(true);
+              setShouldShowPianoRoll(damScoringData.length > 0);
               setPianoRollTitleCleared(true);
               setPianoRollDucked(false);
               setShouldShowJoysound(false);
               setShouldShowAdhocLyrics(false);
-              setScoringData(popSong.scoringData);
+              setScoringData(damScoringData);
               setScoringSongId(popSong.songId);
 
-              const damScoringData = popSong.scoringData;
               armTake(() =>
                 armScoring(
                   damScoringData,
@@ -872,7 +865,7 @@ function Player(props: {
                 props.audio.audioContext,
                 props.audio.guideMelodySynthSink(),
                 videoRef.current,
-                popSong.scoringData,
+                damScoringData,
               );
 
               // With predownload caching on, this local file exists for most
@@ -882,12 +875,10 @@ function Player(props: {
 
               let hlsFatalErrorRetries = 0;
 
-              const loadRemote = () => {
-                if (!videoRef.current) return;
-
+              const loadRemote = (video: HTMLVideoElement, url: string) => {
                 hls = new Hls({ maxBufferLength: 90 /* seconds */ });
-                hls.attachMedia(videoRef.current);
-                hls.loadSource(streamingUrls[popSong.streamingUrlIdx].url);
+                hls.attachMedia(video);
+                hls.loadSource(url);
 
                 hls.on(Hls.Events.ERROR, (_event, data) => {
                   if (!data.fatal) return;
@@ -935,20 +926,39 @@ function Player(props: {
               };
 
               fetch(fileUrl, { method: "HEAD" })
-                .then((response) => {
+                .then(
+                  (response) => response.ok,
+                  // karafriends:// passes through to the file system, so a file
+                  // that doesn't exist fails the request.
+                  () => false,
+                )
+                .then((hasLocalFile) => {
                   // I can guarantee this does not happen
                   if (!videoRef.current) return;
 
-                  if (response.ok) {
+                  if (hasLocalFile) {
                     console.log(`Using local file for ${popSong.songId}`);
                     // This throws a random DOMException about load requests but it's probably fine
                     videoRef.current.src = fileUrl;
-                  } else {
+                  } else if (streamingUrl) {
                     // Maybe it's not done downloading yet, or predownload is disabled
                     console.log(
                       `Local file for ${popSong.songId} doesn't seem available, using remote`,
                     );
-                    loadRemote();
+                    loadRemote(videoRef.current, streamingUrl);
+                  } else {
+                    console.error(
+                      `No local file or stream for DAM song ${popSong.songId}, skipping`,
+                    );
+                    M.toast({
+                      html: `<span>Skipped "${escapeHtml(popSong.name)}" because DAM is unreachable</span>`,
+                    });
+                    // Going to PLAYING starts the element, which still holds
+                    // the previous song.
+                    videoRef.current.removeAttribute("src");
+                    videoRef.current.load();
+                    pollQueue();
+                    return;
                   }
                   props.audio.gain(DAM_GAIN);
 
@@ -960,26 +970,11 @@ function Player(props: {
                   videoRef.current.play();
                 })
                 .catch((error) => {
-                  // This throws if the file doesn't exist (as karafriends:// is a file:// passthrough protocol)
-                  console.log(
-                    `Local file for ${popSong.songId} doesn't seem available, using remote`,
+                  console.error(
+                    `Failed to start DAM song ${popSong.songId}, skipping`,
+                    error,
                   );
-                  console.error(error);
-
-                  // I can guarantee this does not happen
-                  if (!videoRef.current) return;
-
-                  // Pretend nothing happened.
-                  loadRemote();
-
-                  props.audio.gain(DAM_GAIN);
-
-                  navigator.mediaSession.metadata = new MediaMetadata({
-                    title: popSong.name,
-                    artist: popSong.artistName,
-                  });
-
-                  videoRef.current.play();
+                  pollQueue();
                 });
               break;
             case "JoysoundQueueItem":
