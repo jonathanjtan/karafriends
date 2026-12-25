@@ -233,6 +233,22 @@ function kanaReadingToRomaji(kanaReading: string) {
   return Kuroshiro.Util.kanaToRomaji(normalized, "hepburn");
 }
 
+// Kuromoji reads 何 as ナニ before every particle, but it is なん before one that
+// starts with t, d or n: 何だろう, 何でも, 何の, 何て.
+function fixNanReadings(tokenizedLyrics: AnalyzerResult[]): void {
+  tokenizedLyrics.forEach((token, i) => {
+    const next = tokenizedLyrics[i + 1];
+
+    if (
+      token.surface_form === "何" &&
+      /^助(詞|動詞)$/.test(next?.pos) &&
+      /^(?!など)[だでとのてな]/.test(next.surface_form)
+    ) {
+      token.reading = "ナン";
+    }
+  });
+}
+
 // Includes the 第 of 第一, which kuromoji calls 数接続.
 function isNumberToken(token: AnalyzerResult | undefined): boolean {
   return token?.pos_detail_1.startsWith("数") ?? false;
@@ -1099,6 +1115,7 @@ async function parseLyricsBlock(
     const tokenizedLyrics = await kuroshiro.analyzer.parse(
       rawLyrics.replace(/[ 　]/g, ""),
     );
+    fixNanReadings(tokenizedLyrics);
     // Kuroshiro joins 走っ to what follows it and puts that into a RegExp
     // unescaped. A half-width bracket there throws, which costs every line of
     // the song its romaji, so those symbols are made full-width.
