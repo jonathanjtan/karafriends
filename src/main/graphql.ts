@@ -2078,8 +2078,7 @@ function publishJoysoundAnnotations(): void {
 
 // Gives the room's settings back when an overridden song ends. A change made
 // during the song is somebody's deliberate choice and is left standing: only
-// a room still showing exactly what was lent is restored. Idempotent, since
-// Player polls popSong while the queue is idle.
+// a room still showing exactly what was lent is restored.
 function releaseJoysoundAnnotationOverride(): void {
   const held = db.joysoundAnnotationOverride;
 
@@ -4521,10 +4520,14 @@ const resolvers = {
 
       const newSong = db.songQueue.shift() || null;
 
+      // Player polls every few seconds while the queue is empty, and the pop
+      // that ended the last song has already told everybody.
+      if (!newSong && !db.currentSong) return null;
+
       // The song that just ended hands the room's reading guides back before
       // the incoming one can ask for its own. This is the only place either
-      // happens: pollQueue reaches popSong when a song ends, on a skip, and
-      // while the queue is idle, but never mid-song.
+      // happens: pollQueue gets here when a song ends or is skipped, but never
+      // mid-song.
       releaseJoysoundAnnotationOverride();
       applyJoysoundAnnotationOverride(newSong);
 
@@ -4569,9 +4572,7 @@ const resolvers = {
       });
 
       saveDb();
-      // Player.tsx polls popSong every few seconds whenever the queue is
-      // idle/empty, so only trigger a health check on an actual song
-      // transition, not on every empty-queue poll.
+      // Only a song that is starting needs the services.
       if (newSong) triggerHealthCheck();
       return newSong;
     },

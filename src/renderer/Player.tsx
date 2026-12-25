@@ -777,7 +777,11 @@ function Player(props: {
               : null;
 
           if (!popSong) {
-            setPlaybackState("WAITING");
+            // Every change is saved and sent to every phone, and an idle room
+            // gets here on each poll.
+            if (playbackStateRef.current !== "WAITING") {
+              setPlaybackState("WAITING");
+            }
             pollTimeoutRef.current = setTimeout(pollQueue, POLL_INTERVAL_MS);
             return;
           }
