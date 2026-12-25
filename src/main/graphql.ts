@@ -2628,7 +2628,8 @@ function cleanupAdhocSongLyrics(lyrics: string): string[] {
 // backoff) therefore turned a DAM outage into an app that looked permanently
 // hung, with no way out but a relaunch. A few quick retries still absorb the
 // flakiness these endpoints are known for; anything worse is an outage, and an
-// outage should reach Player.tsx as "unplayable, skip forward" right away.
+// outage should reach Player.tsx right away, which plays the song from disk if
+// it was downloaded and skips it otherwise.
 //
 // Phone requests somebody is looking at a spinner for (lyrics, video
 // suggestions, the key hint) use the same limits for the same reason.
