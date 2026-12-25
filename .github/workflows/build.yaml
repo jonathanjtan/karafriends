@@ -48,7 +48,7 @@ jobs:
         with:
           path: |
             extraResources
-          key: ${{ runner.os }}-aarch64-resources-${{ hashFiles('scripts/getExternalResources.mjs') }}
+          key: ${{ runner.os }}-aarch64-resources-${{ hashFiles('scripts/getExternalResources.mjs', 'scripts/getPortraits.mjs') }}
       - run: yarn install --immutable
       - run: yarn build-dev
         env:
@@ -90,7 +90,7 @@ jobs:
         with:
           path: |
             extraResources
-          key: ${{ runner.os }}-x86_64-resources-${{ hashFiles('scripts/getExternalResources.mjs') }}
+          key: ${{ runner.os }}-x86_64-resources-${{ hashFiles('scripts/getExternalResources.mjs', 'scripts/getPortraits.mjs') }}
       - run: yarn install --immutable
       - run: yarn build-dev
         env:
@@ -123,7 +123,7 @@ jobs:
           path: |
             buildResources
             extraResources
-          key: ${{ runner.os }}-resources-${{ hashFiles('scripts/getExternalResources.mjs') }}
+          key: ${{ runner.os }}-resources-${{ hashFiles('scripts/getExternalResources.mjs', 'scripts/getPortraits.mjs') }}
       - run: yarn install --immutable
       - run: yarn build-dev
         env:
@@ -156,7 +156,7 @@ jobs:
           path: |
             buildResources
             extraResources
-          key: ${{ runner.os }}-resources-${{ hashFiles('scripts/getExternalResources.mjs') }}
+          key: ${{ runner.os }}-resources-${{ hashFiles('scripts/getExternalResources.mjs', 'scripts/getPortraits.mjs') }}
       - run: sudo apt-get update && sudo apt-get install -y libasound2-dev xvfb
       - run: yarn install --immutable
       - run: yarn test:unit
