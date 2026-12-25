@@ -2126,6 +2126,13 @@ function applyJoysoundAnnotationOverride(song: QueueItem | null): void {
   publishJoysoundAnnotations();
 }
 
+function clearCurrentSongAdhocLyrics() {
+  db.currentSongAdhocLyrics = [];
+  pubsub.publish(SubscriptionEvent.CurrentSongAdhocLyricsChanged, {
+    currentSongAdhocLyricsChanged: db.currentSongAdhocLyrics,
+  });
+}
+
 // Called whenever the current song changes. A new song starts at 0, stopped,
 // until the renderer's first report; its lyrics aren't laid out yet.
 function resetCurrentSongPlaybackState() {
@@ -4528,8 +4535,6 @@ const resolvers = {
       releaseJoysoundAnnotationOverride();
       applyJoysoundAnnotationOverride(newSong);
 
-      db.currentSongAdhocLyrics = [];
-
       if (
         db.currentSong &&
         db.currentSong.__typename === "YoutubeQueueItem" &&
@@ -4551,9 +4556,7 @@ const resolvers = {
         if (!stillWanted) delete db.idToAdhocLyrics[songId];
       }
 
-      pubsub.publish(SubscriptionEvent.CurrentSongAdhocLyricsChanged, {
-        currentSongAdhocLyricsChanged: db.currentSongAdhocLyrics,
-      });
+      clearCurrentSongAdhocLyrics();
 
       db.currentSong = newSong;
       currentSongOver = false;
@@ -5073,6 +5076,10 @@ const resolvers = {
       currentSongOver =
         args.playbackState === PlaybackState.WAITING ||
         args.playbackState === PlaybackState.SKIPPING;
+      // The singer sends every line again.
+      if (args.playbackState === PlaybackState.RESTARTING) {
+        clearCurrentSongAdhocLyrics();
+      }
       pubsub.publish(SubscriptionEvent.PlaybackStateChanged, {
         playbackStateChanged: args.playbackState,
       });
