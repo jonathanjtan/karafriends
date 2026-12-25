@@ -724,7 +724,9 @@ function Player(props: {
       // playing and the slower one wins. DAM pops take seconds, which is ample
       // time for a skip, a stale "error" or a clear to land here.
       if (popPendingRef.current) return;
-      const resume = resumePendingRef.current && !force;
+      // Even on a skip, which main may have seen before it popped the song that
+      // is now loading. Main knows whether the current song is over.
+      const resume = resumePendingRef.current;
       // On break: don't start anything. Keep checking so playback resumes
       // shortly after the break ends or is cancelled. An explicit skip
       // (force) overrides the break, and a song that was already playing when
