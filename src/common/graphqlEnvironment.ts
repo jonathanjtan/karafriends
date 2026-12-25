@@ -12,24 +12,42 @@ import {
 } from "relay-runtime";
 
 function fetchQuery(request: RequestParameters, variables: Variables) {
-  return fetch(
-    window.karafriends !== undefined
-      ? `http://localhost:${
-          window.karafriends.karafriendsConfig().remoconPort
-        }/graphql`
-      : "/graphql",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
+  return Observable.create((sink) => {
+    // Relay stops waiting for a request that nothing needs any more, but the
+    // browser would keep its connection. It only allows six at a time, and with
+    // all of them stuck after a lost connection, no new request gets out.
+    const controller = new AbortController();
+
+    fetch(
+      window.karafriends !== undefined
+        ? `http://localhost:${
+            window.karafriends.karafriendsConfig().remoconPort
+          }/graphql`
+        : "/graphql",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          query: request.text,
+          variables,
+        }),
+        signal: controller.signal,
       },
-      body: JSON.stringify({
-        query: request.text,
-        variables,
-      }),
-    },
-  ).then((response) => {
-    return response.json();
+    )
+      .then((response) => response.json())
+      .then(
+        (response) => {
+          sink.next(response);
+          sink.complete();
+        },
+        (error) => {
+          if (!controller.signal.aborted) sink.error(error);
+        },
+      );
+
+    return () => controller.abort();
   });
 }
 
