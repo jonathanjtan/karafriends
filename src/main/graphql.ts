@@ -2579,9 +2579,16 @@ function pushSongToQueue(
       queueItem.artistNameYomi ?? getCachedReading(queueItem.artistName),
   };
 
+  // Index 1, not 0, so the song already at the front of the queue isn't
+  // displaced while it downloads. Array.prototype.splice clamps an
+  // out-of-range start index, so this is safe even when songQueue has
+  // fewer than two items.
+  const position = pushToHead ? 1 : db.songQueue.length;
   const eta =
     (db.currentSong?.playtime || 0) +
-    db.songQueue.reduce((acc, cur) => acc + (cur.playtime || 0), 0);
+    db.songQueue
+      .slice(0, position)
+      .reduce((acc, cur) => acc + (cur.playtime || 0), 0);
 
   console.log(
     `pushSongToQueue: pushing ${JSON.stringify(
@@ -2589,15 +2596,7 @@ function pushSongToQueue(
     )} with an eta of ${eta}; pushToHead=${pushToHead}`,
   );
 
-  if (pushToHead === true) {
-    // Index 1, not 0, so the song already at the front of the queue isn't
-    // displaced while it downloads. Array.prototype.splice clamps an
-    // out-of-range start index, so this is safe even when songQueue has
-    // fewer than two items.
-    db.songQueue.splice(1, 0, enrichedItem);
-  } else {
-    db.songQueue.push(enrichedItem);
-  }
+  db.songQueue.splice(position, 0, enrichedItem);
 
   pubsub.publish(SubscriptionEvent.QueueChanged, {
     queueChanged: {
