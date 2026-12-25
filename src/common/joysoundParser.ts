@@ -1250,7 +1250,7 @@ async function parseLyricsBlock(
     // Kuroshiro joins 走っ to what follows it and puts that into a RegExp
     // unescaped. A half-width bracket there throws, which costs every line of
     // the song its romaji, so those symbols are made full-width.
-    const okuriganaLyrics = await kuroshiro.kuroshiro.convert(
+    const convertedLyrics = await kuroshiro.kuroshiro.convert(
       rawLyrics.replace(/(?<=[っッ][!-~]*)[!-~]/g, toFullWidth),
       {
         mode: "okurigana",
@@ -1258,6 +1258,12 @@ async function parseLyricsBlock(
         delimiter_start: "¬",
         delimiter_end: "¬",
       },
+    );
+    // Kuromoji takes the 愛し of 愛してる for 愛しい (いとしい) after a word like
+    // ごめん or ねえ.
+    const okuriganaLyrics = convertedLyrics.replace(
+      /愛¬いと¬し(?=て)/g,
+      "愛¬あい¬し",
     );
 
     const unreadTokens = getUnreadTokens(chars, tokenizedLyrics);
