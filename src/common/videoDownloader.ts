@@ -6,6 +6,7 @@ import process from "process";
 
 import invariant from "ts-invariant";
 
+import { isCaptionCode } from "./captionCode";
 import { spawn } from "./childProcesses";
 import karafriendsConfig from "./config";
 
@@ -30,8 +31,6 @@ import { writeFileAtomic } from "./persistedFile";
 import { toArrayBuffer } from "./toArrayBuffer";
 
 export const TEMP_FOLDER: string = `${app.getPath("temp")}/karafriends_tmp`;
-// YouTube's caption codes are not all two letters: "en-US", "zh-Hant", "fil".
-const captionCodeRe: RegExp = new RegExp(/^[a-zA-Z]{2,3}(-\w+)*$/);
 
 export const extraResourcesPath: string =
   process.env.NODE_ENV === "development"
@@ -2768,7 +2767,7 @@ export function downloadYoutubeVideo(
   failedDownloads.delete(progressKey);
 
   // The captions are optional, so a problem with them must not fail the song.
-  if (captionCode !== null && !captionCodeRe.test(captionCode)) {
+  if (captionCode !== null && !isCaptionCode(captionCode)) {
     console.error(
       `${captionCode} is not a valid caption code, leaving out the captions of ${videoId}`,
     );
@@ -2783,7 +2782,9 @@ export function downloadYoutubeVideo(
   const writeBasePath = `${TEMP_FOLDER}/${filenamePrefix}`;
 
   const videoFilename = `${writeBasePath}.mp4`;
-  const vttFilename = `${writeBasePath}.vtt`;
+  // Named by language, or two singers' captions for one video would overwrite
+  // each other.
+  const vttFilename = `${writeBasePath}.${captionCode}.vtt`;
   const ytdlpLogFilename = `${writeBasePath}.log`;
 
   const tempFilename = `${videoFilename}.tmp`;
@@ -2823,10 +2824,9 @@ export function downloadYoutubeVideo(
   }
 
   // yt-dlp asks YouTube about a video before it looks for the file, so a
-  // rate limit would fail one that is already here. Captions are not part of the
-  // file and still need yt-dlp.
+  // rate limit would fail one that is already here.
   const hadVideo = fs.existsSync(videoFilename);
-  if (hadVideo && !captionCode) {
+  if (hadVideo && (!captionCode || fs.existsSync(vttFilename))) {
     console.info(`${videoFilename} already exists, not redownloading`);
     onComplete();
     // Anyone who came in while this video's captions were being fetched.
@@ -2844,7 +2844,15 @@ export function downloadYoutubeVideo(
   const ytdlpLogStream = fs.createWriteStream(ytdlpLogFilename, { flags: "a" });
 
   const captionArgs = captionCode
-    ? ["--write-subs", "--sub-langs", captionCode]
+    ? [
+        "--write-subs",
+        "--sub-langs",
+        captionCode,
+        // Without a name of their own the captions of a webm video, which is
+        // converted later, are named after the mp4: "yt-<id>.mp4.en.vtt".
+        "-o",
+        `subtitle:${writeBasePath}.%(ext)s`,
+      ]
     : [];
 
   const ytdlp = spawn(
@@ -2946,14 +2954,8 @@ export function downloadYoutubeVideo(
       return;
     }
 
-    if (captionCode) {
-      try {
-        fs.renameSync(`${writeBasePath}.${captionCode}.vtt`, vttFilename);
-      } catch (fsError) {
-        console.error(
-          `Error trying to rename caption file ${writeBasePath}.${captionCode}.vtt to ${writeBasePath}.vtt: ${fsError}`,
-        );
-      }
+    if (captionCode && !fs.existsSync(vttFilename)) {
+      console.error(`${videoId} has no captions with the code ${captionCode}`);
     }
 
     onComplete();

@@ -141,6 +141,7 @@ const popSongMutation = graphql`
         timestamp
         hasAdhocLyrics
         hasCaptions
+        captionCode
         gainValue
         name
       }
@@ -1070,7 +1071,7 @@ function Player(props: {
 
               if (trackRef?.current && popSong?.hasCaptions) {
                 trackRef.current.default = true;
-                trackRef.current.src = `karafriends://local/yt-${popSong.songId}.vtt`;
+                trackRef.current.src = `karafriends://local/yt-${popSong.songId}.${popSong.captionCode}.vtt`;
               }
 
               console.log(

@@ -1708,6 +1708,7 @@ interface YoutubeQueueItem extends QueueItemInterface {
   // video can be queued twice with different lyrics.
   readonly adhocSongLyrics?: string | null;
   readonly hasCaptions: boolean;
+  readonly captionCode?: string | null;
   readonly gainValue: number;
 }
 

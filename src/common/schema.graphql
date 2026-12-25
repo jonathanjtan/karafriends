@@ -1154,6 +1154,8 @@ type YoutubeQueueItem implements QueueItemInterface {
   # The lyrics this song was queued with, line by line. Null when it has none.
   adhocLyrics: [String!]
   hasCaptions: Boolean!
+  # Which captions, as in QueueYoutubeSongInput. Part of the caption file's name.
+  captionCode: String
   gainValue: Float!
 }
 
