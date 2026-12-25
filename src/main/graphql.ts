@@ -1704,6 +1704,9 @@ interface DamQueueItem extends QueueItemInterface {
 interface YoutubeQueueItem extends QueueItemInterface {
   readonly __typename: "YoutubeQueueItem";
   readonly hasAdhocLyrics: boolean;
+  // As they were typed in. Kept here rather than by video, because the same
+  // video can be queued twice with different lyrics.
+  readonly adhocSongLyrics?: string | null;
   readonly hasCaptions: boolean;
   readonly gainValue: number;
 }
@@ -1860,7 +1863,6 @@ type NotARealDb = {
   // can change between launches, so a stale persisted value shouldn't win
   // over a freshly computed default unless it was chosen deliberately.
   hostname: string | null;
-  idToAdhocLyrics: Record<string, string[]>;
   joysoundRomajiWordSegmentation: boolean;
   // The reading guides drawn above and below JOYSOUND lyrics (see
   // TelopAnnotations in common/telopLayout.ts).
@@ -1973,7 +1975,6 @@ let db: NotARealDb = {
   guideMelodyVolume: DEFAULT_GUIDE_MELODY_VOLUME,
   historyRecordingEnabled: DEFAULT_HISTORY_RECORDING,
   hostname: null,
-  idToAdhocLyrics: {},
   joysoundRomajiWordSegmentation: true,
   joysoundTopAnnotation: DEFAULT_TELOP_ANNOTATIONS.top,
   joysoundBottomAnnotation: DEFAULT_TELOP_ANNOTATIONS.bottom,
@@ -2351,7 +2352,6 @@ function loadDb(): NotARealDb {
     guideMelodyVolume: DEFAULT_GUIDE_MELODY_VOLUME,
     historyRecordingEnabled: DEFAULT_HISTORY_RECORDING,
     hostname: null,
-    idToAdhocLyrics: {},
     joysoundRomajiWordSegmentation: true,
     joysoundTopAnnotation: DEFAULT_TELOP_ANNOTATIONS.top,
     joysoundBottomAnnotation: DEFAULT_TELOP_ANNOTATIONS.bottom,
@@ -2383,7 +2383,6 @@ function loadDb(): NotARealDb {
   // non-WAITING playbackState from a session killed mid-song. A file that
   // parses can still be damaged, and a throw here stops every launch.
   loaded.songQueue = asArray(loaded.songQueue).filter(isQueueItem);
-  loaded.idToAdhocLyrics = loaded.idToAdhocLyrics || {};
   loaded.joysoundYoutubeVideos = loaded.joysoundYoutubeVideos || {};
   // Persisted by whatever version last ran; anything but a known guide
   // falls back to the default rather than reaching the renderer.
@@ -2886,6 +2885,11 @@ const resolvers = {
     ...nameYomiResolvers,
   },
   YoutubeQueueItem: {
+    adhocLyrics(parent: YoutubeQueueItem): string[] | null {
+      return parent.adhocSongLyrics
+        ? cleanupAdhocSongLyrics(parent.adhocSongLyrics)
+        : null;
+    },
     ...nameYomiResolvers,
   },
   NicoQueueItem: {
@@ -2898,9 +2902,6 @@ const resolvers = {
     ...nameYomiResolvers,
   },
   Query: {
-    adhocLyrics(_: any, args: { id: string }): string[] {
-      return db.idToAdhocLyrics[args.id];
-    },
     joysoundRanking: (
       _: any,
       args: {
@@ -4275,12 +4276,6 @@ const resolvers = {
         args.tryHeadOfQueue && canPushToHeadOfQueue(queueItem.userIdentity);
       console.log(`queueDamSong: pushToHead=${pushToHead}`);
 
-      if (args.input.adhocSongLyrics) {
-        db.idToAdhocLyrics[args.input.songId] = cleanupAdhocSongLyrics(
-          args.input.adhocSongLyrics,
-        );
-      }
-
       downloadYoutubeVideo(
         db.downloadQueue,
         queueItem.userIdentity,
@@ -4533,27 +4528,6 @@ const resolvers = {
       // mid-song.
       releaseJoysoundAnnotationOverride();
       applyJoysoundAnnotationOverride(newSong);
-
-      if (
-        db.currentSong &&
-        db.currentSong.__typename === "YoutubeQueueItem" &&
-        db.currentSong.hasAdhocLyrics
-      ) {
-        // Lyrics are stored per video, so keep them while the same video is
-        // coming up again or still downloading.
-        const { songId } = db.currentSong;
-        const stillWanted =
-          [newSong, ...db.songQueue].some(
-            (item) =>
-              item?.__typename === "YoutubeQueueItem" &&
-              item.hasAdhocLyrics &&
-              item.songId === songId,
-          ) ||
-          db.downloadQueue.some(
-            (item) => item.downloadType === 1 && item.songId === songId,
-          );
-        if (!stillWanted) delete db.idToAdhocLyrics[songId];
-      }
 
       clearCurrentSongAdhocLyrics();
 

@@ -34,6 +34,7 @@ const nowPlayingQuery = graphql`
           personId
         }
         hasAdhocLyrics
+        adhocLyrics
       }
 
       ... on QueueItemInterface {
@@ -77,6 +78,7 @@ const nowPlayingSubscription = graphql`
           personId
         }
         hasAdhocLyrics
+        adhocLyrics
       }
 
       ... on QueueItemInterface {

@@ -1,5 +1,4 @@
 type Query {
-  adhocLyrics(id: String!): [String!]
   artistById(id: String, first: Int, after: String): Artist!
   artistsByName(name: String, first: Int, after: String): ArtistConnection!
   config: KarafriendsConfig!
@@ -1150,6 +1149,8 @@ type YoutubeQueueItem implements QueueItemInterface {
   userIdentity: UserIdentity!
   pitchShiftSemis: Int
   hasAdhocLyrics: Boolean!
+  # The lyrics this song was queued with, line by line. Null when it has none.
+  adhocLyrics: [String!]
   hasCaptions: Boolean!
   gainValue: Float!
 }
