@@ -1486,7 +1486,7 @@ function Player(props: {
           kuroshiro={props.kuroshiro}
           videoRef={videoRef}
           pianoRollVisible={shouldShowPianoRoll}
-          onTitleFadeout={() => setPianoRollTitleCleared(true)}
+          onTitleVisibleChange={(visible) => setPianoRollTitleCleared(!visible)}
           breaks={instrumentalBreaks}
           onBreakActiveChange={setPianoRollDucked}
           songKey={joysoundSongKey}
@@ -1501,7 +1501,9 @@ function Player(props: {
           songKeyRef={currentSongKeyRef}
           mics={props.mics}
           pitchShiftSemis={pitchShiftSemis}
-          visible={pianoRollTitleCleared}
+          // Only a JOYSOUND song has a title card. Its last frame can still
+          // report one after the next song has been set up.
+          visible={pianoRollTitleCleared || !shouldShowJoysound}
           ducked={pianoRollDucked}
           scoreAccumulatorRef={scoreAccumulatorRef}
           rangeAccumulatorRef={rangeAccumulatorRef}

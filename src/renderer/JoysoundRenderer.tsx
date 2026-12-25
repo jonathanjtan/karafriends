@@ -429,7 +429,7 @@ export default function JoysoundRenderer(props: {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   kuroshiro: KuroshiroSingleton;
   pianoRollVisible: boolean;
-  onTitleFadeout?: () => void;
+  onTitleVisibleChange?: (visible: boolean) => void;
   breaks: InstrumentalBreak[];
   onBreakActiveChange?: (active: boolean) => void;
   // The queue entry this telop belongs to (queueItemKey), handed back with
@@ -596,7 +596,7 @@ export default function JoysoundRenderer(props: {
           staleGl.clearColor(0, 0, 0, 0);
           staleGl.clear(staleGl.COLOR_BUFFER_BIT);
         }
-        props.onTitleFadeout?.();
+        props.onTitleVisibleChange?.(false);
         props.onLayout?.(props.songKey, null);
         return;
       }
@@ -619,9 +619,9 @@ export default function JoysoundRenderer(props: {
       });
       invariant(gl);
 
-      // Reported once the title card stops drawing, so callers (e.g. the
-      // piano roll) can fade in without covering it.
-      let titleFadedOutReported = false;
+      // Reported when the title card starts or stops drawing, so callers (e.g.
+      // the piano roll) can stay out of its way. A restart brings it back.
+      let isTitleVisible: boolean | null = null;
       // Edge-triggered: only fires onBreakActiveChange when crossing into
       // or out of a duck window, not every frame. Starts null so the first
       // frame always reports, re-syncing the parent if a previous effect
@@ -746,11 +746,12 @@ export default function JoysoundRenderer(props: {
           gl.canvas.height,
         );
 
-        if (refreshTime < layout.title.fadeoutTime) {
-          drawTitle(gl, glBuffers, titleTexture);
-        } else if (!titleFadedOutReported) {
-          titleFadedOutReported = true;
-          props.onTitleFadeout?.();
+        const titleVisible = refreshTime < layout.title.fadeoutTime;
+        if (titleVisible) drawTitle(gl, glBuffers, titleTexture);
+
+        if (titleVisible !== isTitleVisible) {
+          isTitleVisible = titleVisible;
+          props.onTitleVisibleChange?.(titleVisible);
         }
 
         for (let i = 0; i < lyricsData.length; i++) {
