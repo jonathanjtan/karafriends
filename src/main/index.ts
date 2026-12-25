@@ -460,20 +460,32 @@ app.on("before-quit", () => {
   flushRankingCacheOnShutdown();
 });
 
+// Windows with the question below open, so that a second keypress doesn't ask
+// again.
+const askingToReload = new WeakSet<BrowserWindow>();
+
 function refreshRendererWindow() {
   // Reload whichever window has focus: the settings panel is a second
   // renderer window, and reloading the big screen out from under someone who
   // hit Cmd+R in the panel would interrupt the playing song.
   const target = BrowserWindow.getFocusedWindow() ?? rendererWindow;
-  if (!target) return;
-  if (
-    dialog.showMessageBoxSync(target, {
+  if (!target || askingToReload.has(target)) return;
+  askingToReload.add(target);
+  // Not showMessageBoxSync: that stops the whole main process, and with it
+  // every phone and the playing video, until somebody answers.
+  dialog
+    .showMessageBox(target, {
       message: "Are you sure you want to reload this window?",
       buttons: ["Reload", "Cancel"],
-    }) === 0
-  ) {
-    target.reload();
-  }
+    })
+    .then(({ response }) => {
+      askingToReload.delete(target);
+      if (response === 0 && !target.isDestroyed()) target.reload();
+    })
+    .catch((err) => {
+      askingToReload.delete(target);
+      console.error("Failed to ask about the reload:", err);
+    });
 }
 
 app.on("browser-window-focus", () => {
