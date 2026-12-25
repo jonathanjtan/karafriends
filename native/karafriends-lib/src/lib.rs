@@ -338,11 +338,11 @@ impl InputDevice {
         let output_channels = output_config.channels as usize;
 
         let mut reverbs = [
-            reverb_module::ReverbModule::new(input_config.sample_rate, 0.09920, 0.750)?,
-            reverb_module::ReverbModule::new(input_config.sample_rate, 0.06930, 0.720)?,
-            reverb_module::ReverbModule::new(input_config.sample_rate, 0.04836, 0.691)?,
-            reverb_module::ReverbModule::new(input_config.sample_rate, 0.03570, 0.649)?,
-            reverb_module::ReverbModule::new(input_config.sample_rate, 0.02196, 0.662)?,
+            reverb_module::ReverbModule::new(input_config.sample_rate, 0.09920, 0.750),
+            reverb_module::ReverbModule::new(input_config.sample_rate, 0.06930, 0.720),
+            reverb_module::ReverbModule::new(input_config.sample_rate, 0.04836, 0.691),
+            reverb_module::ReverbModule::new(input_config.sample_rate, 0.03570, 0.649),
+            reverb_module::ReverbModule::new(input_config.sample_rate, 0.02196, 0.662),
         ];
 
         let resampler_chunk_size = match input_config.buffer_size {

@@ -1,39 +1,52 @@
-use crate::Result;
-use ringbuf::traits::{Consumer, Producer};
-
 pub struct ReverbModule {
     amplitude: f32,
-    rb: ringbuf::HeapRb<f32>,
+    delay_line: Vec<f32>,
+    position: usize,
 }
 
 impl ReverbModule {
-    pub fn new(sample_rate: u32, delay_secs: f32, amplitude: f32) -> Result<Self> {
-        let latency_sample_count = (sample_rate as f32 * delay_secs) as usize;
-        let mut rb = ringbuf::HeapRb::new(latency_sample_count * 2);
-        for _ in 0..latency_sample_count {
-            rb.try_push(0.0_f32)
-                .map_err(|_| "Failed to pre-populate the reverb buffer")?;
+    pub fn new(sample_rate: u32, delay_secs: f32, amplitude: f32) -> Self {
+        ReverbModule {
+            amplitude,
+            delay_line: vec![0.0; (sample_rate as f32 * delay_secs) as usize],
+            position: 0,
         }
-        Ok(ReverbModule { amplitude, rb })
     }
 
+    // One sample at a time, so the delay stays the same when an audio callback
+    // is longer than it.
     pub fn process(&mut self, samples: &[f32]) -> Vec<f32> {
-        let mut delayed_samples = vec![0.0; samples.len()];
-        self.rb.pop_slice(delayed_samples.as_mut_slice());
-
-        let samples_with_delayed: Vec<_> = samples
+        samples
             .iter()
-            .zip(delayed_samples.iter().map(|s| s * self.amplitude))
-            .map(|(a, b)| a + b)
-            .collect();
-
-        self.rb.push_slice(samples_with_delayed.as_slice());
-
-        samples_with_delayed
-            .iter()
-            .map(|s| s * -self.amplitude)
-            .zip(delayed_samples.iter())
-            .map(|(a, b)| a + b)
+            .map(|sample| {
+                let delayed = self.delay_line[self.position];
+                let sample_with_delayed = sample + delayed * self.amplitude;
+                self.delay_line[self.position] = sample_with_delayed;
+                self.position = (self.position + 1) % self.delay_line.len();
+                delayed - sample_with_delayed * self.amplitude
+            })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_reverb_is_the_same_for_any_buffer_size() {
+        let samples: Vec<_> = (0..20000).map(|i| (i as f32 * 0.05).sin()).collect();
+        let process = |buffer_size| -> Vec<f32> {
+            let mut reverb = ReverbModule::new(48000, 0.02196, 0.662);
+            samples
+                .chunks(buffer_size)
+                .flat_map(|chunk| reverb.process(chunk))
+                .collect()
+        };
+
+        let expected = process(1);
+        for buffer_size in [256, 1500, 4096] {
+            assert!(process(buffer_size) == expected);
+        }
     }
 }
