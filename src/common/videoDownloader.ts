@@ -183,6 +183,40 @@ function pipeToLog(child: ChildProcess, logStream: fs.WriteStream): void {
   child.on("close", () => logStream.end());
 }
 
+const STALL_CHECK_INTERVAL_MS = 10 * 1000;
+const STALL_CHECKS = 6;
+
+// Ends an ffmpeg download whose file has stopped growing for a minute. After the
+// laptop slept, the WiFi changed or the proxy hung, a connection can be dead
+// without being closed, and ffmpeg waits for it forever. Its own -rw_timeout
+// doesn't help: it keeps what it has and exits 0. ffmpeg writes 256 KB at a
+// time, so this leaves alone anything faster than about 5 KB/s.
+function killWhenStalled(ffmpeg: ChildProcess, filename: string): void {
+  let lastSize = 0;
+  let unchanged = 0;
+
+  // Counts checks rather than time, which also passes while the laptop sleeps.
+  const timer = setInterval(() => {
+    let size = 0;
+    try {
+      size = fs.statSync(filename).size;
+    } catch {
+      // ffmpeg creates the file once it has read the start of the video.
+    }
+
+    unchanged = size === lastSize ? unchanged + 1 : 0;
+    lastSize = size;
+
+    if (unchanged >= STALL_CHECKS) {
+      console.error(`The download of ${filename} has stalled, stopping it`);
+      ffmpeg.kill("SIGKILL");
+    }
+  }, STALL_CHECK_INTERVAL_MS);
+
+  ffmpeg.on("exit", () => clearInterval(timer));
+  ffmpeg.on("error", () => clearInterval(timer));
+}
+
 function handleFFmpegDownloadLog(
   log: string,
   songFrames: number,
@@ -461,6 +495,7 @@ export function downloadDamVideo(
   ffmpeg.stdout.pipe(process.stdout);
   ffmpeg.stderr.pipe(process.stderr);
   pipeToLog(ffmpeg, ffmpegLogStream);
+  killWhenStalled(ffmpeg, tempFilename);
 
   // ffmpeg gives up on a segment it can't fetch, carries on with the next one
   // and still exits 0, so a CDN that starts refusing partway through leaves a
@@ -517,7 +552,7 @@ function makeJoysoundFFmpegCall(
   onStderrData: null | ((data: Buffer) => any),
   onExit: null | ((code: number, signal: number) => any),
   stdinBuffer: Buffer | string | null,
-): void {
+): ChildProcess {
   const ffmpegLogStream = fs.createWriteStream(ffmpegLogFilename, {
     flags: "a",
   });
@@ -559,6 +594,8 @@ function makeJoysoundFFmpegCall(
     ffmpeg.stdin.write(stdinBuffer);
     ffmpeg.stdin.end();
   }
+
+  return ffmpeg;
 }
 
 function downloadJoysoundVideoPromise(
@@ -617,7 +654,7 @@ function downloadJoysoundVideoPromise(
       }
     };
 
-    makeJoysoundFFmpegCall(
+    const ffmpeg = makeJoysoundFFmpegCall(
       songId,
       ffmpegArgs,
       ffmpegLogFilename,
@@ -625,6 +662,7 @@ function downloadJoysoundVideoPromise(
       onExit,
       null,
     );
+    killWhenStalled(ffmpeg, tempFilename);
   });
 }
 
