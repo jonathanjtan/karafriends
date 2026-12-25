@@ -320,6 +320,7 @@ function getUnreadTokens(
 
   let tokenizedLyricsIndex = 0;
   let tokenizedLyricsCharIndex = 0;
+  let prevChar: JoysoundLyricsChar | null = null;
 
   for (const char of chars) {
     const unicodeChar = decodeJoysoundText(char.charCode, char.font);
@@ -337,7 +338,23 @@ function getUnreadTokens(
       )
     ) {
       unreadTokens.add(tokenizedLyricsIndex);
+
+      // １人 and ２人 are one word, ひとり and ふたり, digit included.
+      const digit = tokenizedLyrics[tokenizedLyricsIndex - 1];
+      const word = tokenizedLyrics[tokenizedLyricsIndex];
+
+      if (
+        tokenizedLyricsCharIndex === 0 &&
+        isNumberToken(digit) &&
+        !isNumberToken(tokenizedLyrics[tokenizedLyricsIndex - 2]) &&
+        digit.surface_form + word.surface_form in kanjiToReading &&
+        prevChar!.furiganaIndex < 0
+      ) {
+        unreadTokens.add(tokenizedLyricsIndex - 1);
+      }
     }
+
+    prevChar = char;
 
     [tokenizedLyricsIndex, tokenizedLyricsCharIndex] = advanceTokenPosition(
       tokenizedLyrics,
@@ -422,6 +439,11 @@ function getKanaOnlyRubies(chars: JoysoundLyricsChar[]): Set<number> {
   mixed.add(-1).forEach((furiganaIndex) => rubies.delete(furiganaIndex));
 
   return rubies;
+}
+
+// The full-width form of an ASCII character.
+function toFullWidth(char: string): string {
+  return String.fromCharCode(char.charCodeAt(0) + 0xfee0);
 }
 
 function getRawLyrics(chars: JoysoundLyricsChar[]): string {
@@ -1072,7 +1094,8 @@ async function parseLyricsBlock(
 
     await kuroshiro.analyzerInitPromise;
 
-    const rawLyrics = getRawLyrics(chars);
+    // Kuromoji only knows full-width digits.
+    const rawLyrics = getRawLyrics(chars).replace(/[0-9]/g, toFullWidth);
     const tokenizedLyrics = await kuroshiro.analyzer.parse(
       rawLyrics.replace(/[ 　]/g, ""),
     );
@@ -1080,9 +1103,7 @@ async function parseLyricsBlock(
     // unescaped. A half-width bracket there throws, which costs every line of
     // the song its romaji, so those symbols are made full-width.
     const okuriganaLyrics = await kuroshiro.kuroshiro.convert(
-      rawLyrics.replace(/(?<=[っッ][!-~]*)[!-~]/g, (char) =>
-        String.fromCharCode(char.charCodeAt(0) + 0xfee0),
-      ),
+      rawLyrics.replace(/(?<=[っッ][!-~]*)[!-~]/g, toFullWidth),
       {
         mode: "okurigana",
         to: "hiragana",
