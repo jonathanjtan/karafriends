@@ -1,20 +1,40 @@
+/* Sized in cqw, hundredths of the video's width, so that the lines keep their
+   place and proportions on every screen. */
 .lyrics-container {
+  --line-height: 1.25em;
+  --line-gap: 0.4em;
   position: absolute;
   top: 0px;
   left: 0px;
   width: 100%;
   height: 90%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--line-gap);
+  font-size: 2.3cqw;
 }
 
 .entry-container {
-  font-size: 44px;
+  width: 93%;
+  text-align: center;
+  line-height: var(--line-height);
   /* Replace with real stroke when https://bugs.chromium.org/p/chromium/issues/detail?id=815111 is fixed */
-  text-shadow: 0 0 4px black, 0 0 4px black, 0 0 4px black, 0 0 4px black;
-  position: absolute;
-  left: 0%;
-  top: 100%;
-  transition: margin-top 0.25s ease-out;
+  text-shadow:
+    0 0 0.1em black,
+    0 0 0.1em black,
+    0 0 0.1em black,
+    0 0 0.1em black;
   font-family: notoSerifJP, notoSerifKR;
   color: white;
   background-color: rgba(0, 0, 0, 0.7);
+  animation: lyricsMoveUp 0.25s ease-out;
+}
+
+/* A new line starts just under the others and moves them up. */
+@keyframes lyricsMoveUp {
+  from {
+    margin-bottom: calc(-1 * (var(--line-height) + var(--line-gap)));
+  }
 }

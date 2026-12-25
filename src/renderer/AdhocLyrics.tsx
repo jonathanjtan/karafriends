@@ -1,6 +1,5 @@
-import React, { JSX, useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { graphql, requestSubscription } from "react-relay";
-import invariant from "ts-invariant";
 
 import FadeIn from "react-fade-in";
 import { withLoader } from "../common/components/Loader";
@@ -18,62 +17,20 @@ const adhocLyricsCurrentLyricsSubscription = graphql`
   }
 `;
 
-type LyricEntry = {
-  lyric: string;
-  lyricIndex: number;
-  displayIndex: number;
-  marginTop: number;
-  isNewLyricLine: boolean;
-};
+const VISIBLE_LINES = 3;
 
 function AdhocLyrics() {
-  const [lyricLines, setLyricLines] = useState<LyricEntry[]>([]);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  function handleNewLyrics(
-    response: AdhocLyricsCurrentLyricsSubscription$data,
-  ) {
-    const newLyricsLineCount = response.currentSongAdhocLyricsChanged.length;
-    const newLyricEntry: LyricEntry[] =
-      response.currentSongAdhocLyricsChanged.map((lyricEntry, index) => {
-        const height = getTextHeight(
-          lyricEntry.lyric,
-          // This must match the width specified in AdhocLyrics.css
-          "4vw sans-serif",
-        );
-
-        return {
-          lyric: lyricEntry.lyric,
-          lyricIndex: lyricEntry.lyricIndex,
-          displayIndex: index,
-          // marginTop for positioning each line
-          marginTop: -1 * (newLyricsLineCount - index) * height * 3.4,
-          isNewLyricLine: index === newLyricsLineCount - 1,
-        };
-      });
-    setLyricLines(newLyricEntry);
-  }
-
-  function getTextHeight(text: string, font: string): number {
-    const canvas = canvasRef.current;
-    invariant(canvas);
-
-    const context = canvas.getContext("2d");
-    invariant(context);
-
-    context.font = font;
-    const metrics = context.measureText(text);
-
-    // @ts-ignore fontBoundingBoxAscent etc. isn't supported by a lot of browsers so it's not typed, but it does work in chromium (i.e. electron)
-    return metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent;
-  }
+  const [lyricLines, setLyricLines] = useState<
+    AdhocLyricsCurrentLyricsSubscription$data["currentSongAdhocLyricsChanged"]
+  >([]);
 
   useEffect(() => {
     const adhocLyricsSubscription = requestSubscription(environment, {
       subscription: adhocLyricsCurrentLyricsSubscription,
       variables: {},
       // @ts-ignore: @types/react-relay has unknown return type for onNext response
-      onNext: handleNewLyrics,
+      onNext: (response: AdhocLyricsCurrentLyricsSubscription$data) =>
+        setLyricLines(response.currentSongAdhocLyricsChanged),
     });
 
     return () => {
@@ -81,37 +38,18 @@ function AdhocLyrics() {
     };
   }, []);
 
+  // The list holds every line sent since the song started, newest last, so a
+  // line's index identifies it.
   return (
-    <>
-      <div className="lyrics-container">
-        <canvas style={{ width: "100%" }} ref={canvasRef} />
-        {lyricLines.map((lyricEntry) => {
-          const wrapLyricElement = (wrappedElement: JSX.Element) => (
-            <div
-              className="entry-container"
-              key={lyricEntry.displayIndex}
-              style={{
-                width: "calc(100% - 128px)",
-                textAlign: "center",
-                lineHeight: "1.25em",
-                marginLeft: "32px",
-                marginTop: lyricEntry.marginTop + 64,
-              }}
-            >
-              {wrappedElement}
-            </div>
-          );
-          let lyricElement: JSX.Element;
-          if (lyricEntry.isNewLyricLine) {
-            lyricElement = <FadeIn>{lyricEntry.lyric}</FadeIn>;
-            return wrapLyricElement(lyricElement);
-          } else {
-            lyricElement = <>{lyricEntry.lyric}</>;
-            return wrapLyricElement(lyricElement);
-          }
-        })}
-      </div>
-    </>
+    <div className="lyrics-container">
+      {lyricLines.map(({ lyric }, i) =>
+        i < lyricLines.length - VISIBLE_LINES ? null : (
+          <div className="entry-container" key={i}>
+            {i === lyricLines.length - 1 ? <FadeIn>{lyric}</FadeIn> : lyric}
+          </div>
+        ),
+      )}
+    </div>
   );
 }
 
