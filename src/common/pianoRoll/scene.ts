@@ -119,7 +119,7 @@ export class PianoRollScene {
 
     while (
       notes[this.currentNoteIndex].endTime < time &&
-      this.currentNoteIndex < notes.length - 2
+      this.currentNoteIndex < notes.length - 1
     ) {
       this.currentNoteIndex++;
     }
