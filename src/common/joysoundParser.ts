@@ -649,9 +649,9 @@ function getRawLyrics(chars: JoysoundLyricsChar[]): string {
   let lyrics = "";
 
   for (const char of chars) {
-    const unicodeChar = decodeJoysoundText(char.charCode, char.font);
-
-    lyrics += unicodeChar;
+    // A code that isn't valid text decodes to two characters. The walks over
+    // the lyrics count one for each glyph.
+    lyrics += decodeJoysoundText(char.charCode, char.font).charAt(0);
   }
 
   return lyrics;
