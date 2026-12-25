@@ -1513,7 +1513,9 @@ function Player(props: {
         ref={videoRef}
         crossOrigin="anonymous"
         controls
-        controlsList="nodownload noplaybackrate"
+        // Fullscreen would cover the lyrics, piano roll, cards and queue screen,
+        // which are drawn over the video, not in it.
+        controlsList="nodownload nofullscreen noplaybackrate"
         disablePictureInPicture
       >
         <track ref={trackRef} kind="subtitles" src="" default />
