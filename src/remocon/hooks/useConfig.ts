@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { graphql } from "react-relay";
+import { fetchQuery, graphql } from "react-relay";
 
-import environment from "../../common/graphqlEnvironment";
+import environment, {
+  WS_RECONNECTED_EVENT,
+} from "../../common/graphqlEnvironment";
 import fetchQueryWithRetry from "../../common/hooks/fetchQueryWithRetry";
 import { useConfigQuery } from "./__generated__/useConfigQuery.graphql";
 
@@ -21,6 +23,17 @@ export default function useConfig() {
   const [config, setConfig] = useState<ConfigType | undefined>(undefined);
 
   useEffect(() => {
+    // The app reads its config when it starts, so the answer can only change
+    // over a restart.
+    function handleReconnected() {
+      fetchQuery<useConfigQuery>(environment, configQuery, {}).subscribe({
+        next: (response: useConfigQuery["response"]) =>
+          setConfig(response.config),
+      });
+    }
+
+    window.addEventListener(WS_RECONNECTED_EVENT, handleReconnected);
+
     const initialQuery = fetchQueryWithRetry<useConfigQuery>(
       environment,
       configQuery,
@@ -29,6 +42,7 @@ export default function useConfig() {
     );
 
     return () => {
+      window.removeEventListener(WS_RECONNECTED_EVENT, handleReconnected);
       initialQuery.unsubscribe();
     };
   }, []);
