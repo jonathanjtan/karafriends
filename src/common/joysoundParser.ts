@@ -252,21 +252,39 @@ function fixNanReadings(tokenizedLyrics: AnalyzerResult[]): void {
 // Kuromoji splits the words with 々 that it doesn't know and has no reading for
 // the mark: 神々 is 神 and 々. The mark repeats the kanji before it, and voices
 // its first kana (かみがみ) unless it has a voiced kana already. Two marks repeat
-// two characters as they are (馬鹿々々しい).
+// two characters as they are (馬鹿々々しい). One that can't be resolved reads as
+// nothing, so that it doesn't end up in the romaji.
 function fixIterationMarkReadings(tokenizedLyrics: AnalyzerResult[]): void {
   const isMark = (token: AnalyzerResult | undefined) =>
     token?.surface_form === "々";
 
+  // Kuromoji joins the mark to the symbols around it (花々♪ is 花 and 々♪).
+  tokenizedLyrics.splice(
+    0,
+    tokenizedLyrics.length,
+    ...tokenizedLyrics.flatMap((token) =>
+      token.reading
+        ? [token]
+        : token.surface_form
+            .split(/(々)/)
+            .filter((part) => part !== "")
+            .map((part) => ({ ...token, surface_form: part })),
+    ),
+  );
+
   tokenizedLyrics.forEach((token, i) => {
     const reading = tokenizedLyrics[i - 1]?.reading;
 
-    if (!isMark(token) || isMark(tokenizedLyrics[i - 1]) || !reading) {
+    if (!isMark(token) || isMark(tokenizedLyrics[i - 1])) {
       return;
     }
 
     const markCount = isMark(tokenizedLyrics[i + 1]) ? 2 : 1;
 
-    if (tokenizedLyrics[i - 1].surface_form.length !== markCount) {
+    if (!reading || tokenizedLyrics[i - 1].surface_form.length !== markCount) {
+      for (let j = i; isMark(tokenizedLyrics[j]); j++) {
+        tokenizedLyrics[j].reading = "";
+      }
       return;
     }
 
