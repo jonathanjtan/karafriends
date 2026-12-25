@@ -5601,6 +5601,12 @@ export function applyGraphQLMiddleware(app: Application) {
     parseOptions: PARSE_LIMITS,
     // Guests can see these, and a stack trace shows where the app is installed.
     includeStacktraceInErrorResponses: isDev,
+    // RESTDataSource attaches the whole answer of a service that refused a
+    // request, and JOYSOUND's 403 page is several megabytes.
+    formatError: (error) => {
+      const { response, ...extensions } = error.extensions ?? {};
+      return { ...error, extensions };
+    },
     plugins: [
       ApolloServerPluginDrainHttpServer({ httpServer }),
       ApolloServerPluginCacheControlDisabled(),
