@@ -90,6 +90,7 @@ it up) typically:
 2. Plugs the computer into the TV and runs the app.
 3. Plugs in microphones, opens the renderer's small settings sidebar
    (press `Q` to toggle) to pick which audio input each microphone is.
+   "Rescan mics" adds the ones plugged in after the app started to the list.
 4. Lets everyone scan the QR code, then sings.
 
 The QR code contains the computer's address on the network, like

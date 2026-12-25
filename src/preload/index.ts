@@ -5,7 +5,6 @@ import { default as nativeAudioUrl } from "url:../../native/index.node";
 const nativeAudio = require(fileURLToPath(nativeAudioUrl)); // tslint:disable-line:no-var-requires
 
 import { contextBridge, ipcRenderer } from "electron"; // tslint:disable-line:no-implicit-dependencies
-import { memoize } from "lodash";
 
 import { KarafriendsConfig } from "../common/config";
 import ipAddresses from "../common/ipAddresses";
@@ -15,9 +14,9 @@ const inputDevices: { [deviceId: number]: any } = {};
 
 let karafriendsConfig: KarafriendsConfig | null = null;
 
-// Memoized because repeatedly asking CPAL for input devices can release the
-// default output device.
-const listInputDevices = memoize(nativeAudio.inputDevices);
+// Kept, and listed again only when a person asks, because repeatedly asking
+// CPAL for input devices can release the default output device.
+let listedInputDevices: [name: string, channelCount: number][] | null = null;
 
 contextBridge.exposeInMainWorld("karafriends", {
   ipAddresses,
@@ -72,10 +71,28 @@ contextBridge.exposeInMainWorld("karafriends", {
     // fail the whole list. Not remembered then, so the next call asks again.
     inputDevices: () => {
       try {
-        return listInputDevices();
+        listedInputDevices ??= nativeAudio.inputDevices();
+        return listedInputDevices;
       } catch (e) {
         console.error("preload: failed to list the input devices:", e);
         return [];
+      }
+    },
+    // Lists the devices again. False if that failed, and then the old list
+    // stands. A mic that is being recorded can refuse to be opened a second
+    // time, which leaves it out of the new list, so the ones in use stay.
+    rescanInputDevices: (namesInUse: string[]): boolean => {
+      try {
+        const found: [string, number][] = nativeAudio.inputDevices();
+        const foundNames = found.map(([name]) => name);
+        const stillInUse = (listedInputDevices ?? []).filter(
+          ([name]) => namesInUse.includes(name) && !foundNames.includes(name),
+        );
+        listedInputDevices = [...found, ...stillInUse];
+        return true;
+      } catch (e) {
+        console.error("preload: failed to list the input devices again:", e);
+        return false;
       }
     },
     outputDevices: nativeAudio.outputDevices,

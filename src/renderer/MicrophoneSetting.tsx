@@ -35,15 +35,24 @@ export default function MicrophoneSetting({ mic, onChange }: Props) {
   // placeholder.
   const [pickSeq, setPickSeq] = useState(0);
 
+  const devices = window.karafriends.nativeAudio.inputDevices();
+  // A mic in use can be missing from the list: this window may have been unable
+  // to open it while the big screen's was recording it.
+  const isListed =
+    mic === null ||
+    devices.some(
+      ([name, channelCount]) => name === mic.name && mic.channel < channelCount,
+    );
+
   // Materialize snapshots the <select>'s label into its fake dropdown at init
   // time, so the wrapper has to be rebuilt whenever the value changes. In the
   // popped-out window the current selection arrives asynchronously over the
-  // bus, well after mount.
+  // bus, well after mount. A rescan changes the options, which are copied too.
   useEffect(() => {
     if (!selectRef.current) return;
     M.FormSelect.getInstance(selectRef.current)?.destroy();
     M.FormSelect.init(selectRef.current);
-  }, [value, pickSeq]);
+  }, [value, pickSeq, isListed, JSON.stringify(devices)]);
 
   return (
     <div className="input-field">
@@ -59,17 +68,18 @@ export default function MicrophoneSetting({ mic, onChange }: Props) {
         <option value="" disabled={true}>
           Select a microphone
         </option>
-        {window.karafriends.nativeAudio
-          .inputDevices()
-          .map(([name, channelCount]) =>
-            [...Array(channelCount)].map((_, i) => (
-              <MicrophoneSettingOption
-                key={`${name}_${i}`}
-                name={name}
-                channel={i}
-              />
-            )),
-          )}
+        {devices.map(([name, channelCount]) =>
+          [...Array(channelCount)].map((_, i) => (
+            <MicrophoneSettingOption
+              key={`${name}_${i}`}
+              name={name}
+              channel={i}
+            />
+          )),
+        )}
+        {mic !== null && !isListed && (
+          <MicrophoneSettingOption name={mic.name} channel={mic.channel} />
+        )}
       </select>
       {/* "Input" rather than "Microphone": these now sit under a MICROPHONE
           section header, one row per mic. */}

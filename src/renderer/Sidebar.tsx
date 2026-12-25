@@ -1,4 +1,5 @@
-import React from "react";
+import M from "materialize-css";
+import React, { useState } from "react";
 import {
   FaChevronDown,
   FaChevronUp,
@@ -68,6 +69,22 @@ export default function Sidebar(props: Props) {
   const { settingsCollapsed, setSettingsCollapsed } = useSettingsCollapsed();
   const settingsVisible = props.variant === "window" || !settingsCollapsed;
 
+  // The device list lives in the preload, so showing a new one takes a render.
+  const [, setRescanCount] = useState(0);
+  const rescanMics = () => {
+    const { nativeAudio } = window.karafriends;
+    const listed = nativeAudio.rescanInputDevices(
+      props.mics.map(({ name }) => name),
+    );
+    const count = nativeAudio.inputDevices().length;
+    M.toast({
+      html: listed
+        ? `<span>Found ${count} audio input${count === 1 ? "" : "s"}</span>`
+        : "<span>⚠️ Couldn't list the microphones</span>",
+    });
+    setRescanCount((rescans) => rescans + 1);
+  };
+
   const actions: SettingsActions = {
     // Only the phone lists this one; see the manifest.
     editBreakMessage: { run: () => undefined },
@@ -121,6 +138,11 @@ export default function Sidebar(props: Props) {
               props.onSelectMic(props.mics.length, name, channel)
             }
           />
+        </div>
+        <div className="settingFullRow">
+          <button className="btn" onClick={rescanMics}>
+            Rescan mics
+          </button>
         </div>
         <div className="settingFullRow">
           <button className="btn" onClick={props.onClearMics}>

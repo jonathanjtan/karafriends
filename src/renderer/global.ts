@@ -27,6 +27,7 @@ declare global {
       };
       nativeAudio: {
         inputDevices: () => [string, number][];
+        rescanInputDevices: (namesInUse: string[]) => boolean;
         outputDevices: () => string[];
         inputDevice_new: (name: string, channelSelection: number) => number;
         inputDevice_delete: (deviceId: number) => void;
