@@ -1,4 +1,7 @@
 .queueQueue {
+  /* With its overflow hidden the list could otherwise shrink to nothing when
+     the sidebar is full. The sidebar scrolls instead. */
+  flex: none;
   overflow: hidden;
 }
 
