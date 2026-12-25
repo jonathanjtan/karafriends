@@ -33,9 +33,10 @@ goes out of its way to recreate:
 
 - **Real lyrics rendered in real time.** YouTube videos don't always have
   proper karaoke-style lyrics. Songs queued from **DAM** or **JOYSOUND** (the
-  two big Japanese karaoke services) include synchronized lyric data, and
-  karafriends parses that data and draws the lyrics itself, with the right
-  highlight timing as each syllable plays.
+  two big Japanese karaoke services) do. DAM's are part of its video.
+  JOYSOUND sends synchronized lyric data, and karafriends parses that data and
+  draws the lyrics itself, with the right highlight timing as each syllable
+  plays.
 - **Furigana and romaji.** Japanese lyrics often contain kanji that not
   every singer can read. Karafriends draws a reading guide above each
   JOYSOUND line and another below it, each of which can be the small kana
@@ -75,26 +76,27 @@ groups:
   TV during playback. Pitch scoring is not available for video-source
   songs.
 
-The remocon's home screen shows all four sources as tiles so guests pick
-one before searching.
+On the remocon's home screen, Title and Artist search DAM and JOYSOUND at
+once. YouTube and Niconico have tiles of their own.
 
 ## What you, the operator, do
 
 Once configured, karafriends mostly runs itself. The operator (whoever set
 it up) typically:
 
-1. Edits `config.yaml` once to add DAM/JOYSOUND credentials, and to mark
-   themselves as an admin so they can do things like skip songs even when
-   they didn't queue them.
+1. Edits `config.yaml` once to add DAM/JOYSOUND credentials. If guests should
+   not be able to skip each other's songs, they also turn on `supervisedMode`
+   and mark themselves as an admin, who still can.
 2. Plugs the computer into the TV and runs the app.
 3. Plugs in microphones, opens the renderer's small settings sidebar
    (press `Q` to toggle) to pick which audio input each microphone is.
 4. Lets everyone scan the QR code, then sings.
 
-Hostname resolution uses **mDNS**, so when phones on the same Wi-Fi look up
-`karafriends.local`, the renderer machine answers. This is why the QR code
-contains a link like `http://karafriends.local:8080/` rather than a raw IP
-address, so guests don't have to know your network details.
+The QR code contains the computer's address on the network, like
+`http://192.168.1.20:8080`. The computer also answers to the name
+`karafriends.local` over **mDNS**, so a guest on the same Wi-Fi can type
+`http://karafriends.local:8080` instead. The Hostname setting in the sidebar
+chooses which of the two the QR code holds.
 
 ## Where to go next
 

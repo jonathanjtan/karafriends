@@ -51,10 +51,10 @@ the other service just won't return results.
 
 ### Playback behaviour
 
-| Field               | Default | Meaning                                                                                                      |
-| ------------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
-| `useLowBitrateUrl`  | `false` | If true, fetch the lower-bitrate stream from DAM. Useful on flaky connections.                               |
-| `paxSongQueueLimit` | `1`     | How many songs a single non-admin guest is allowed to have queued at once. "pax" = guest. Admins are exempt. |
+| Field               | Default | Meaning                                                                                                                        |
+| ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `useLowBitrateUrl`  | `false` | If true, fetch the lower-bitrate stream from DAM. Useful on flaky connections.                                                 |
+| `paxSongQueueLimit` | `1`     | How many songs a single non-admin guest is allowed to have queued at once. 0 means no limit. "pax" = guest. Admins are exempt. |
 
 ### Networking
 
@@ -63,9 +63,10 @@ the other service just won't return results.
 | `devPort`     | `3000`  | Port the dev static server runs on. Only relevant in development.                                                |
 | `remoconPort` | `8080`  | Port the Electron main process serves the remocon and `/graphql` on. This is the port guests' phones connect to. |
 
-The QR code on the TV is built from `karafriends.local` (via mDNS) plus
-`remoconPort`, so if you change `remoconPort` your QR code changes
-automatically.
+The QR code on the TV holds this computer's LAN address plus `remoconPort`, so
+if you change `remoconPort` your QR code changes automatically. The Hostname
+setting in the sidebar can put `karafriends.local` (via mDNS) or another
+address of this computer in it instead.
 
 ### Outbound HTTP proxy
 
@@ -127,22 +128,34 @@ The file must stay **writable**: yt-dlp writes back any cookies YouTube
 rotates during a download. If age-restricted downloads start failing
 again months later, re-export the file the same way.
 
+### Scoring calibration
+
+| Field                     | Default | Meaning                                                                                                                                                                                                              |
+| ------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `micLatencyCalibrationMs` | `80`    | How late a sung note reaches the scorer, in milliseconds, without the output latency that the app measures itself. Affects every score, never playback. Measure it per machine with `scripts/measureMicLatency.mjs`. |
+| `pitchProbeEnabled`       | `false` | Log every accepted pitch sample, for that script.                                                                                                                                                                    |
+| `micGateProbeEnabled`     | `false` | Log every frame from every microphone with the mic gate's verdict, for tuning the gate. A few MB per song.                                                                                                           |
+
+Both logs go to `probe-logs/probe-<date>.log` next to `config.yaml`.
+
 ### Admin and moderation
 
-| Field            | Default | Meaning                                                                                                                      |
-| ---------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `adminNicks`     | `[]`    | List of remocon nicknames considered admin.                                                                                  |
-| `adminDeviceIds` | `[]`    | List of stable device IDs considered admin.                                                                                  |
-| `supervisedMode` | `false` | When true, non-admins can't perform destructive operations (skipping/removing songs they didn't queue, force-popping, etc.). |
+| Field            | Default | Meaning                                                                                                                                |
+| ---------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `adminNicks`     | `[]`    | List of remocon nicknames considered admin.                                                                                            |
+| `adminDeviceIds` | `[]`    | List of stable device IDs considered admin.                                                                                            |
+| `supervisedMode` | `false` | When true, non-admins can only control and remove songs they queued themselves, and can't change the room settings or clear the queue. |
 
 The remocon assigns each phone a random "deviceId" on first visit and
 stores it in localStorage so it stays stable. The user types a nickname
 themselves. Either can identify an admin, depending on how strict you
 want to be. Nicknames are easy to spoof, deviceIds aren't.
 
-Setting at least one admin is highly recommended; otherwise mischievous
-guests can skip each other's songs at will (well, unless you turn on
-supervised mode, but then nobody can).
+Turn on `supervisedMode` and name at least one admin if guests should not be
+able to skip each other's songs. With it off, everybody can, whether or not
+there are admins. Being an admin then only lifts the queue limit, and allows
+queueing at the head of the queue (shift-click the queue button) and deleting
+accounts.
 
 ## Environment overrides
 
