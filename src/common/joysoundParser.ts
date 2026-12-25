@@ -233,15 +233,80 @@ function kanaReadingToRomaji(kanaReading: string) {
   return Kuroshiro.Util.kanaToRomaji(normalized, "hepburn");
 }
 
-function kanjiPhraseToRomaji(
-  kanjiPhrase: string,
-  hiraganaPhrase: string,
-): string {
-  if (kanjiToReading[kanjiPhrase as DictionaryKanji] !== undefined) {
-    return kanaReadingToRomaji(kanjiToReading[kanjiPhrase as DictionaryKanji]);
+// Includes the 第 of 第一, which kuromoji calls 数接続.
+function isNumberToken(token: AnalyzerResult | undefined): boolean {
+  return token?.pos_detail_1.startsWith("数") ?? false;
+}
+
+function isCounterToken(token: AnalyzerResult | undefined): boolean {
+  return token?.pos_detail_2 === "助数詞";
+}
+
+// The longest dictionary.json entry that starts at a word, and the word it ends
+// before. The file has the words kuromoji gets wrong, many of them by splitting
+// them (二人 into ニ and ニン).
+function findDictionaryEntry(
+  tokenizedLyrics: AnalyzerResult[],
+  start: number,
+  end: number,
+  standsAlone: boolean,
+): { reading: string; end: number } | null {
+  const token = tokenizedLyrics[start];
+  const followsNumber = isNumberToken(tokenizedLyrics[start - 1]);
+  // The 二人 in 十二人 isn't ふたり.
+  const isInsideNumber = followsNumber && isNumberToken(token);
+
+  for (let i = end; i > start + 1 && !isInsideNumber; i--) {
+    const phrase = tokenizedLyrics
+      .slice(start, i)
+      .map((word) => word.surface_form)
+      .join("");
+
+    if (phrase in kanjiToReading) {
+      return { reading: kanjiToReading[phrase as DictionaryKanji], end: i };
+    }
   }
 
-  return kanaReadingToRomaji(hiraganaPhrase);
+  // An entry for a single word ignores the words around it. Kuromoji knows
+  // better inside a compound, and for numbers and their counters (３人, ４月).
+  const isCounted =
+    (followsNumber && isCounterToken(token)) ||
+    (isNumberToken(token) && isCounterToken(tokenizedLyrics[start + 1]));
+
+  return standsAlone && !isCounted && token.surface_form in kanjiToReading
+    ? {
+        reading: kanjiToReading[token.surface_form as DictionaryKanji],
+        end: start + 1,
+      }
+    : null;
+}
+
+// Reads the kanji words from `start` up to `end`.
+function kanjiTokensToRomaji(
+  tokenizedLyrics: AnalyzerResult[],
+  start: number,
+  end: number,
+): string {
+  let reading = "";
+  let index = start;
+
+  while (index < end) {
+    const token = tokenizedLyrics[index];
+    const entry = findDictionaryEntry(
+      tokenizedLyrics,
+      index,
+      end,
+      end - start === 1,
+    );
+
+    // The pronunciation would write long vowels as ー, so 放課後 as hōkago next
+    // to a がっこう that reads gakkou. No reading means a word kuromoji doesn't
+    // know. Its kanji stay in the romaji row.
+    reading += entry?.reading ?? token.reading ?? token.surface_form;
+    index = entry?.end ?? index + 1;
+  }
+
+  return kanaReadingToRomaji(reading);
 }
 
 // The kanji words that JOYSOUND's ruby doesn't cover. One with ruby over every
@@ -683,10 +748,9 @@ function getNonKanaRomajiBlocks(
   const fillerRomajiBlocks = [];
   const unreadTokens = getUnreadTokens(chars, tokenizedLyrics);
 
-  let hiraganaPhrase = "";
-
   let currXPos = 0;
-  let currPhrase = "";
+  // The first token of the run of unread words being collected.
+  let phraseStart: number | null = null;
   let currPhraseWidth = 0;
 
   let tokenizedLyricsIndex = 0;
@@ -702,7 +766,7 @@ function getNonKanaRomajiBlocks(
     // mid-word (e.g. 少[space]年, still one word) or drift this walk out of
     // alignment with tokenizedLyrics.
     if (isSpaceUnicodeChar(unicodeChar)) {
-      if (currPhrase.length > 0) {
+      if (phraseStart !== null) {
         currPhraseWidth += currGlyph.width;
       } else {
         currXPos += currGlyph.width;
@@ -715,28 +779,23 @@ function getNonKanaRomajiBlocks(
       // lookup rather than a real furigana index (see the 6969 marker note
       // in getTokenIndexByXPos).
       currGlyph.furiganaIndex = 6969;
-      currPhrase += unicodeChar;
+      phraseStart ??= tokenizedLyricsIndex;
       currPhraseWidth += currGlyph.width;
-
-      if (tokenizedLyricsCharIndex === 0) {
-        // The pronunciation would write long vowels as ー, so 放課後 as hōkago
-        // next to a がっこう that reads gakkou. No reading means a word
-        // kuromoji doesn't know. Its kanji stay in the romaji row.
-        const token = tokenizedLyrics[tokenizedLyricsIndex];
-        hiraganaPhrase += token.reading ?? token.surface_form;
-      }
     } else {
-      if (currPhrase.length > 0) {
+      if (phraseStart !== null) {
         fillerRomajiBlocks.push({
-          phrase: kanjiPhraseToRomaji(currPhrase, hiraganaPhrase),
+          phrase: kanjiTokensToRomaji(
+            tokenizedLyrics,
+            phraseStart,
+            tokenizedLyricsIndex,
+          ),
           xPos: currXPos,
           sourceWidth: currPhraseWidth,
         });
 
         currXPos += currPhraseWidth;
-        currPhrase = "";
+        phraseStart = null;
         currPhraseWidth = 0;
-        hiraganaPhrase = "";
       }
       currXPos += currGlyph.width;
     }
@@ -748,9 +807,13 @@ function getNonKanaRomajiBlocks(
     );
   }
 
-  if (currPhrase.length > 0) {
+  if (phraseStart !== null) {
     fillerRomajiBlocks.push({
-      phrase: kanjiPhraseToRomaji(currPhrase, hiraganaPhrase),
+      phrase: kanjiTokensToRomaji(
+        tokenizedLyrics,
+        phraseStart,
+        tokenizedLyricsIndex,
+      ),
       xPos: currXPos,
       sourceWidth: currPhraseWidth,
     });
