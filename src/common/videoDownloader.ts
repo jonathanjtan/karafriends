@@ -114,6 +114,10 @@ function youtubeJsRuntimeArgs(): string[] {
   return ["--js-runtimes", `node:${process.execPath}`];
 }
 
+// yt-dlp records a live stream until it ends, and some never do. That would hold
+// the singer's place in the queue and fill the disk. It exits with 101 instead.
+const YOUTUBE_NO_LIVE_ARGS = ["--break-match-filters", "!is_live"];
+
 // Shared env for every yt-dlp spawn.
 function youtubeSpawnEnv(): NodeJS.ProcessEnv {
   const env = { ...process.env };
@@ -648,6 +652,7 @@ function downloadJoysoundYoutubeVideoPromise(
         ...YTDLP_BASE_ARGS,
         ...youtubeCookieArgs(),
         ...youtubeJsRuntimeArgs(),
+        ...YOUTUBE_NO_LIVE_ARGS,
         "-S",
         "res:720,ext:mp4",
         // Grab the audio alongside the video in this one extraction. The
@@ -2866,6 +2871,7 @@ export function downloadYoutubeVideo(
       ...YTDLP_BASE_ARGS,
       ...youtubeCookieArgs(),
       ...youtubeJsRuntimeArgs(),
+      ...YOUTUBE_NO_LIVE_ARGS,
       ...captionArgs,
       "-S",
       "res:720,ext:mp4:m4a",
