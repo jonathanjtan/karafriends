@@ -69,8 +69,8 @@ HDMI/TV audio).
 
 - Per-song leaks in `Player.tsx` teardown (hls.js destroyed between DAM songs;
   single `MediaElementAudioSourceNode`; gain is value-set only, no node churn).
-- Phase-vocoder worklet allocations (all preallocated; `timeCursor` growth is
-  harmless at pitchFactor 1.0).
+- Phase-vocoder worklet allocations (all preallocated; the `timeCursor` that
+  kept growing at the time was harmless at pitchFactor 1.0, and is gone now).
 - Emote/toast DOM accumulation (removed on timeout; subscriptions disposed).
 - Native mic loopback path, **not exercised at all when mics go through an
   external mixer**, as they did during the observed failure. (Its issues are

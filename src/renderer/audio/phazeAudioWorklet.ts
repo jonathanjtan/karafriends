@@ -243,16 +243,17 @@ class PhaseVocoderProcessor extends OLAProcessor {
   }
 
   fftSize: number;
-  timeCursor: number;
   hannWindow: Float32Array;
 
   fft: FFT;
-  freqComplexBuffer: any;
+  freqComplexBuffers: any[];
   freqComplexBufferShifted: any;
   timeComplexBuffer: any;
   magnitudes: Float32Array;
   peakIndexes: Int32Array;
   nbPeaks: number;
+  peakShifts: Float32Array;
+  phases: Float32Array;
 
   constructor(options: any) {
     options.processorOptions = {
@@ -261,18 +262,19 @@ class PhaseVocoderProcessor extends OLAProcessor {
     super(options);
 
     this.fftSize = this.blockSize;
-    this.timeCursor = 0;
 
     this.hannWindow = genHannWindow(this.blockSize);
 
     // prepare FFT and pre-allocate buffers
     this.fft = new FFT(this.fftSize);
-    this.freqComplexBuffer = this.fft.createComplexArray();
+    this.freqComplexBuffers = [this.fft.createComplexArray()];
     this.freqComplexBufferShifted = this.fft.createComplexArray();
     this.timeComplexBuffer = this.fft.createComplexArray();
     this.magnitudes = new Float32Array(this.fftSize / 2 + 1);
     this.peakIndexes = new Int32Array(this.magnitudes.length);
     this.nbPeaks = 0;
+    this.peakShifts = new Float32Array(this.magnitudes.length);
+    this.phases = new Float32Array(this.magnitudes.length);
 
     console.log("audio worklet module loaded haha");
   }
@@ -287,18 +289,25 @@ class PhaseVocoderProcessor extends OLAProcessor {
       parameters.pitchFactor[parameters.pitchFactor.length - 1];
 
     for (let i = 0; i < this.nbInputs; i++) {
+      // The channels share their peaks and phases. With their own, the two
+      // sides of a sound in the middle would drift apart. (The node has one
+      // input. A second one would need its own phases.)
+      this.magnitudes.fill(0);
+      for (let j = 0; j < inputs[i].length; j++) {
+        this.freqComplexBuffers[j] ??= this.fft.createComplexArray();
+        this.applyHannWindow(inputs[i][j]);
+        this.fft.realTransform(this.freqComplexBuffers[j], inputs[i][j]);
+        this.addMagnitudes(this.freqComplexBuffers[j]);
+      }
+
+      this.findPeaks();
+      this.advancePhases(pitchFactor);
+
       for (let j = 0; j < inputs[i].length; j++) {
         // big assumption here: output is symetric to input
-        const input = inputs[i][j];
         const output = outputs[i][j];
 
-        this.applyHannWindow(input);
-
-        this.fft.realTransform(this.freqComplexBuffer, input);
-
-        this.computeMagnitudes();
-        this.findPeaks();
-        this.shiftPeaks(pitchFactor);
+        this.shiftPeaks(this.freqComplexBuffers[j]);
 
         this.fft.completeSpectrum(this.freqComplexBufferShifted);
         this.fft.inverseTransform(
@@ -310,8 +319,6 @@ class PhaseVocoderProcessor extends OLAProcessor {
         this.applyHannWindow(output);
       }
     }
-
-    this.timeCursor += this.hopSize;
   }
 
   /**
@@ -324,18 +331,12 @@ class PhaseVocoderProcessor extends OLAProcessor {
   }
 
   /**
-   * Compute squared magnitudes for peak finding
+   * Add the squared magnitudes of one channel for peak finding
    */
-  computeMagnitudes() {
-    let i = 0;
-    let j = 0;
-    while (i < this.magnitudes.length) {
-      const real = this.freqComplexBuffer[j];
-      const imag = this.freqComplexBuffer[j + 1];
+  addMagnitudes(spectrum: any) {
+    for (let i = 0, j = 0; i < this.magnitudes.length; i++, j += 2) {
       // no need to sqrt for peak finding
-      this.magnitudes[i] = real ** 2 + imag ** 2;
-      i += 1;
-      j += 2;
+      this.magnitudes[i] += spectrum[j] ** 2 + spectrum[j + 1] ** 2;
     }
   }
 
@@ -366,65 +367,103 @@ class PhaseVocoderProcessor extends OLAProcessor {
   }
 
   /**
-   * Shift peaks and regions of influence by pitchFactor into new spectrum
+   * Region of influence around a peak: from halfway to the peak before it to
+   * halfway to the peak after it. The transform fills the spectrum only up to
+   * the Nyquist bin and leaves intermediate values above it.
    */
-  shiftPeaks(pitchFactor: number) {
+  regionStart(peak: number) {
+    if (peak === 0) return 0;
+    const peakIndex = this.peakIndexes[peak];
+    return peakIndex - Math.floor((peakIndex - this.peakIndexes[peak - 1]) / 2);
+  }
+
+  regionEnd(peak: number) {
+    return peak < this.nbPeaks - 1
+      ? this.regionStart(peak + 1)
+      : this.magnitudes.length;
+  }
+
+  /**
+   * How far a peak has to move, in bins and fractions of a bin
+   *
+   * The true frequency of a peak lies up to half a bin beside its highest bin.
+   * For a steady tone under a Hann window the two bins next to that one give
+   * the distance exactly.
+   */
+  exactShift(peakIndex: number, pitchFactor: number) {
+    const before = Math.sqrt(this.magnitudes[peakIndex - 1]);
+    const at = Math.sqrt(this.magnitudes[peakIndex]);
+    const after = Math.sqrt(this.magnitudes[peakIndex + 1]);
+    const offset = (2 * (after - before)) / (before + 2 * at + after);
+    return (peakIndex + offset) * (pitchFactor - 1);
+  }
+
+  /**
+   * Turn the phase of every region by what its shift adds in one hop
+   *
+   * shiftPeaks can only move a peak by whole bins, which alone would leave it up
+   * to half a bin (12 Hz) out of tune. The pitch heard depends on how far the
+   * phase moves on from one frame to the next, so the phase advances by the
+   * exact shift: 2 * PI * shift * hopSize / fftSize per frame (Laroche and
+   * Dolson, 1999). A peak continues the phase of the region that its bin was in
+   * one frame before.
+   */
+  advancePhases(pitchFactor: number) {
+    // The original key passes through unchanged.
+    if (pitchFactor === 1) this.phases.fill(0);
+
+    for (let i = 0; i < this.nbPeaks; i++) {
+      const peakIndex = this.peakIndexes[i];
+      this.peakShifts[i] = this.exactShift(peakIndex, pitchFactor);
+      const advance =
+        (2 * Math.PI * this.peakShifts[i] * this.hopSize) / this.fftSize;
+      this.phases.fill(
+        (this.phases[peakIndex] + advance) % (2 * Math.PI),
+        this.regionStart(i),
+        this.regionEnd(i),
+      );
+    }
+  }
+
+  /**
+   * Shift peaks and regions of influence into new spectrum
+   */
+  shiftPeaks(spectrum: any) {
     // zero-fill new spectrum
     this.freqComplexBufferShifted.fill(0);
 
     for (let i = 0; i < this.nbPeaks; i++) {
       const peakIndex = this.peakIndexes[i];
-      const peakIndexShifted = Math.round(peakIndex * pitchFactor);
+      const binShift = Math.round(this.peakShifts[i]);
 
-      if (peakIndexShifted > this.magnitudes.length) {
-        break;
-      }
+      // Moving by n bins turns the middle of the frame, where the window is
+      // highest, by n * PI. Taking that out again makes the frames line up there.
+      const rotation = this.phases[peakIndex] + Math.PI * binShift;
+      // Inside a frame the fraction of a bin is still missing, so overlapping
+      // frames cancel slightly away from their middle, by up to 0.9 dB with two
+      // Hann windows. The gain makes up for that.
+      const gain = 1 + 0.41 * (this.peakShifts[i] - binShift) ** 2;
+      const phaseShiftReal = gain * Math.cos(rotation);
+      const phaseShiftImag = gain * Math.sin(rotation);
 
-      // find region of influence; the transform fills the spectrum only up to
-      // the Nyquist bin and leaves intermediate values above it
-      let startIndex = 0;
-      let endIndex = this.magnitudes.length;
-      if (i > 0) {
-        const peakIndexBefore = this.peakIndexes[i - 1];
-        startIndex = peakIndex - Math.floor((peakIndex - peakIndexBefore) / 2);
-      }
-      if (i < this.nbPeaks - 1) {
-        const peakIndexAfter = this.peakIndexes[i + 1];
-        endIndex = peakIndex + Math.ceil((peakIndexAfter - peakIndex) / 2);
-      }
-
-      // shift whole region of influence around peak to shifted peak
-      // (bins that would land below 0 Hz are dropped)
-      const startOffset = Math.max(startIndex - peakIndex, -peakIndexShifted);
-      const endOffset = endIndex - peakIndex;
-      for (let j = startOffset; j < endOffset; j++) {
-        const binIndex = peakIndex + j;
-        const binIndexShifted = peakIndexShifted + j;
-
-        if (binIndexShifted >= this.magnitudes.length) {
-          break;
-        }
-
-        // apply phase correction
-        const omegaDelta =
-          (2 * Math.PI * (binIndexShifted - binIndex)) / this.fftSize;
-        const phaseShiftReal = Math.cos(omegaDelta * this.timeCursor);
-        const phaseShiftImag = Math.sin(omegaDelta * this.timeCursor);
-
+      // shift whole region of influence, dropping what would leave the spectrum
+      const start = Math.max(this.regionStart(i), -binShift);
+      const end = Math.min(
+        this.regionEnd(i),
+        this.magnitudes.length - binShift,
+      );
+      for (let binIndex = start; binIndex < end; binIndex++) {
         const indexReal = binIndex * 2;
         const indexImag = indexReal + 1;
-        const valueReal = this.freqComplexBuffer[indexReal];
-        const valueImag = this.freqComplexBuffer[indexImag];
+        const valueReal = spectrum[indexReal];
+        const valueImag = spectrum[indexImag];
 
-        const valueShiftedReal =
-          valueReal * phaseShiftReal - valueImag * phaseShiftImag;
-        const valueShiftedImag =
-          valueReal * phaseShiftImag + valueImag * phaseShiftReal;
-
-        const indexShiftedReal = binIndexShifted * 2;
+        const indexShiftedReal = indexReal + binShift * 2;
         const indexShiftedImag = indexShiftedReal + 1;
-        this.freqComplexBufferShifted[indexShiftedReal] += valueShiftedReal;
-        this.freqComplexBufferShifted[indexShiftedImag] += valueShiftedImag;
+        this.freqComplexBufferShifted[indexShiftedReal] +=
+          valueReal * phaseShiftReal - valueImag * phaseShiftImag;
+        this.freqComplexBufferShifted[indexShiftedImag] +=
+          valueReal * phaseShiftImag + valueImag * phaseShiftReal;
       }
     }
   }
