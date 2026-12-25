@@ -398,6 +398,10 @@ function expandIterationMark(mark: string, previous: string): string {
   return voiced.length === 1 ? voiced : base;
 }
 
+// Stands for the consonant of a kanji that has no ruby (真っ赤). Its reading is
+// only known once every block is, see resolvePendingSokuon.
+const PENDING_SOKUON = "っ";
+
 // っ doubles the consonant of whatever is sung next, which can be in another
 // romaji block: the next ruby annotation, or a kana after a kanji's ruby.
 // Returns that consonant, for the block holding the っ to end in.
@@ -419,20 +423,38 @@ function getSokuonConsonant(
       : unicodeChar;
 
     if (!isKanaUnicodeChar(reading)) {
-      return "";
+      return isKanjiUnicodeChar(reading) ? PENDING_SOKUON : "";
     }
 
-    const consonant = kanaReadingToRomaji(reading).charAt(0);
-
-    // Hepburn writes っち as "tchi".
-    if (consonant === "c") {
-      return "t";
-    }
-
-    return /[bdfghjkmnprstvz]/.test(consonant) ? consonant : "";
+    return getFirstConsonant(kanaReadingToRomaji(reading));
   }
 
   return "";
+}
+
+function getFirstConsonant(romaji: string): string {
+  const consonant = romaji.charAt(0);
+
+  // Hepburn writes っち as "tchi".
+  if (consonant === "c") {
+    return "t";
+  }
+
+  return /[bdfghjkmnprstvz]/.test(consonant) ? consonant : "";
+}
+
+function resolvePendingSokuon(romaji: JoysoundLyricsRomaji[]): void {
+  const sorted = [...romaji].sort((a, b) => a.xPos - b.xPos);
+
+  sorted.forEach((block, i) => {
+    if (block.phrase.endsWith(PENDING_SOKUON)) {
+      const next = sorted.slice(i + 1).find(({ phrase }) => phrase !== "");
+
+      block.phrase =
+        block.phrase.slice(0, -PENDING_SOKUON.length) +
+        getFirstConsonant(next?.phrase ?? "");
+    }
+  });
 }
 
 // Hepburn marks a ん before a vowel or y, so it can't be read as な or にゃ.
@@ -1149,6 +1171,8 @@ async function parseLyricsBlock(
       .concat(furiganaRomaji)
       .concat(nonKanaRomaji)
       .concat(fillerRomaji);
+
+    resolvePendingSokuon(combinedRomaji);
 
     romaji = wordSegmentation
       ? mergeRomajiByWord(
