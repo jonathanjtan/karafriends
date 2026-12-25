@@ -12,7 +12,7 @@ def decode_filename(encoded_filename):
     encoded_filename = encoded_filename.replace('~', '\\').replace('{', ',').replace('}', '/')
     checksum = FILENAME_CHARSET_INVERSE[encoded_filename[0]]
     return ''.join(
-        FILENAME_CHARSET[FILENAME_CHARSET_INVERSE[c] - checksum - i]
+        FILENAME_CHARSET[(FILENAME_CHARSET_INVERSE[c] - checksum - i) % len(FILENAME_CHARSET)]
         for i, c in enumerate(encoded_filename[1:])
     )
 

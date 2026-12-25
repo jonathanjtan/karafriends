@@ -12,10 +12,10 @@ def encode_filename(filename):
     checksum = 0
     for c in filename:
         checksum = (checksum + FILENAME_CHARSET_INVERSE[c]) % len(FILENAME_CHARSET)
-    return FILENAME_CHARSET[checksum] + ''.join(
+    return (FILENAME_CHARSET[checksum] + ''.join(
         FILENAME_CHARSET[(FILENAME_CHARSET_INVERSE[c] + checksum + i) % len(FILENAME_CHARSET)]
         for i, c in enumerate(filename)
-    ).replace('\\', '~').replace(',', '{').replace('/', '}')
+    )).replace('\\', '~').replace(',', '{').replace('/', '}')
 
 def encrypt(plaintext):
     padder = PKCS7(128).padder()
