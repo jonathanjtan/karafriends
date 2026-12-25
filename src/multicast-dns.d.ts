@@ -1,21 +1,21 @@
 declare module "multicast-dns" {
-  export default function mdns(): {
+  import { RemoteInfo, Socket } from "dgram";
+
+  export default function mdns(options: { socket: Socket }): {
     on(
       packetType: "query",
-      callback: (query: {
-        questions: {
-          name: string;
-          type: string;
-        }[];
-      }) => void,
+      callback: (
+        query: {
+          id: number;
+          questions: {
+            name: string;
+            type: string;
+          }[];
+        },
+        peer: RemoteInfo,
+      ) => void,
     ): void;
-    respond(packet: {
-      answers: {
-        name: string;
-        type: string;
-        ttl: number;
-        data: string;
-      }[];
-    }): void;
+    // Goes to everyone on the network when there is no peer.
+    respond(packet: object, peer?: RemoteInfo): void;
   };
 }
