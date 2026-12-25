@@ -70,6 +70,7 @@ const YouTubePage = () => {
   const { videoId = "" } = useParams<YouTubeParams>();
   const location = useLocation();
   const inputRef = useRef<HTMLInputElement>(null);
+  const [attempt, setAttempt] = useState(0);
 
   // A row from the karaoke-channel search arrives with the song and artist
   // already parsed out of the video title, and those are what should land in
@@ -93,7 +94,10 @@ const YouTubePage = () => {
     e.preventDefault();
     if (!inputRef.current) return;
     const newVideoId = getVideoId(inputRef.current.value);
-    if (newVideoId !== null) {
+    if (newVideoId === videoId) {
+      // Navigating to the page that's already open wouldn't look the video up.
+      setAttempt(attempt + 1);
+    } else if (newVideoId !== null) {
       navigate(`/search/youtube/${encodeURIComponent(newVideoId)}`, {
         replace: true,
       });
@@ -126,7 +130,11 @@ const YouTubePage = () => {
         <Button type="submit">Get Video Info</Button>
       </form>
       {videoId !== "" && (
-        <YouTubeInfo videoId={videoId} songOverride={songOverride} />
+        <YouTubeInfo
+          videoId={videoId}
+          songOverride={songOverride}
+          attempt={attempt}
+        />
       )}
     </SearchFormWrapper>
   );

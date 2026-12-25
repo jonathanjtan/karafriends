@@ -42,6 +42,8 @@ const youTubeInfoVideoInfoQuery = graphql`
 
 interface Props {
   videoId: string;
+  // Goes up when the same video is asked for again.
+  attempt: number;
   // Song and artist parsed from the video title by the karaoke-channel
   // search, when that's where this page was opened from. Null when a URL was
   // pasted in by hand, in which case the video's own title and uploader are
@@ -49,7 +51,7 @@ interface Props {
   songOverride?: { name: string; artistName: string } | null;
 }
 
-const YouTubeInfo = ({ videoId, songOverride = null }: Props) => {
+const YouTubeInfo = ({ videoId, attempt, songOverride = null }: Props) => {
   const userIdentity = useUserIdentity();
 
   const [adhocSongLyrics, setAdhocSongLyrics] = useState<string | null>(null);
@@ -62,7 +64,7 @@ const YouTubeInfo = ({ videoId, songOverride = null }: Props) => {
     { videoId },
     // A failed lookup comes back as data, so the store would serve it again
     // when the same video is tried again.
-    { fetchPolicy: "network-only" },
+    { fetchPolicy: "network-only", fetchKey: attempt },
   );
 
   const videoInfo = videoData.youtubeVideoInfo;

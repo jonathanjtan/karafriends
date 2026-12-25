@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import Button from "../components/Button";
@@ -31,12 +31,16 @@ const NiconicoPage = () => {
   const navigate = useNavigate();
   const { videoId = "" } = useParams<NiconicoParams>();
   const inputRef = useRef<HTMLInputElement>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputRef.current) return;
     const newVideoId = getVideoId(inputRef.current.value);
-    if (newVideoId !== null) {
+    if (newVideoId === videoId) {
+      // Navigating to the page that's already open wouldn't look the video up.
+      setAttempt(attempt + 1);
+    } else if (newVideoId !== null) {
       navigate(`/search/niconico/${encodeURIComponent(newVideoId)}`, {
         replace: true,
       });
@@ -58,7 +62,7 @@ const NiconicoPage = () => {
         />
         <Button type="submit">Get Video Info</Button>
       </form>
-      {videoId !== "" && <NiconicoInfo videoId={videoId} />}
+      {videoId !== "" && <NiconicoInfo videoId={videoId} attempt={attempt} />}
     </SearchFormWrapper>
   );
 };

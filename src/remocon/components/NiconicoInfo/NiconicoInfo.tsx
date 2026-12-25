@@ -32,14 +32,19 @@ const niconicoInfoVideoInfoQuery = graphql`
 
 interface Props {
   videoId: string;
+  // Goes up when the same video is asked for again.
+  attempt: number;
 }
 
-const NiconicoInfo = ({ videoId }: Props) => {
+const NiconicoInfo = ({ videoId, attempt }: Props) => {
   const userIdentity = useUserIdentity();
 
   const videoData = useRetryableLazyLoadQuery<NiconicoInfoVideoInfoQuery>(
     niconicoInfoVideoInfoQuery,
     { videoId },
+    // A failed lookup comes back as data, so the store would serve it again
+    // when the same video is tried again.
+    { fetchPolicy: "network-only", fetchKey: attempt },
   );
 
   return (
