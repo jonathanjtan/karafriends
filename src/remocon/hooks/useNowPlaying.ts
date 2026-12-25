@@ -23,7 +23,9 @@ const nowPlayingQuery = graphql`
         __typename
         songId
         name
+        nameYomi
         artistName
+        artistNameYomi
         playtime
         timestamp
         userIdentity {
@@ -41,7 +43,9 @@ const nowPlayingQuery = graphql`
         __typename
         songId
         name
+        nameYomi
         artistName
+        artistNameYomi
         playtime
         timestamp
         userIdentity {
@@ -67,7 +71,9 @@ const nowPlayingSubscription = graphql`
         __typename
         songId
         name
+        nameYomi
         artistName
+        artistNameYomi
         playtime
         timestamp
         userIdentity {
@@ -85,7 +91,9 @@ const nowPlayingSubscription = graphql`
         __typename
         songId
         name
+        nameYomi
         artistName
+        artistNameYomi
         playtime
         timestamp
         userIdentity {
