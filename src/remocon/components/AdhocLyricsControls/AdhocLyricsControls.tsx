@@ -3,6 +3,7 @@ import { graphql, useMutation } from "react-relay";
 
 import { useNavigate } from "react-router";
 
+import usePlaybackState from "../../../common/hooks/usePlaybackState";
 import useNowPlaying, { nowPlayingKey } from "../../hooks/useNowPlaying";
 import useUserIdentity from "../../hooks/useUserIdentity";
 import { isYouTubeVideoWithLyricsPlaying } from "../../pages/YouTubePage";
@@ -74,8 +75,15 @@ const LyricsSender = ({ adhocLyrics }: LyricsSenderProps) => {
     adhocLyricsControlsPushLyricsMutation,
   );
 
+  const { playbackState } = usePlaybackState();
+  useEffect(() => {
+    if (playbackState === "RESTARTING") setSelectedIndex(0);
+  }, [playbackState]);
+
   const onSendLine = () => {
     const index = indexRef.current;
+    // One past the end once the last line has been sent.
+    if (index >= adhocLyrics.length) return;
     pushLyrics({
       variables: {
         lyric: adhocLyrics[index],
