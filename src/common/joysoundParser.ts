@@ -719,10 +719,11 @@ function getNonKanaRomajiBlocks(
       currPhraseWidth += currGlyph.width;
 
       if (tokenizedLyricsCharIndex === 0) {
-        // No pronunciation means a word kuromoji doesn't know. Its kanji stay
-        // in the romaji row.
+        // The pronunciation would write long vowels as ー, so 放課後 as hōkago
+        // next to a がっこう that reads gakkou. No reading means a word
+        // kuromoji doesn't know. Its kanji stay in the romaji row.
         const token = tokenizedLyrics[tokenizedLyricsIndex];
-        hiraganaPhrase += token.pronunciation ?? token.surface_form;
+        hiraganaPhrase += token.reading ?? token.surface_form;
       }
     } else {
       if (currPhrase.length > 0) {
