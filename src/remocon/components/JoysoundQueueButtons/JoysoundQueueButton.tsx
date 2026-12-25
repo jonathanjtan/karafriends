@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { fetchQuery, graphql, useMutation } from "react-relay";
 import { Subscription } from "relay-runtime";
 import { invariant } from "ts-invariant";
@@ -89,6 +89,9 @@ const JoysoundQueueButton = ({
     joysoundQueueButtonMutation,
   );
   const { showToast } = useToast();
+  // The video this button queued. The page can be on another one, or none, by
+  // the time the download is done.
+  const queuedVideoId = useRef<string | null>(null);
 
   useEffect(() => {
     invariant(window);
@@ -114,7 +117,7 @@ const JoysoundQueueButton = ({
             {
               videoDownloadType: 0,
               songId: song.id,
-              suffix: youtubeVideoId,
+              suffix: queuedVideoId.current,
             },
           ).subscribe({
             next: (
@@ -148,6 +151,7 @@ const JoysoundQueueButton = ({
   const onClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     setDisabled(true);
     setText("Queueing");
+    queuedVideoId.current = youtubeVideoId;
 
     console.log(`tryHeadOfQueue=${e.shiftKey}`);
     commit({
