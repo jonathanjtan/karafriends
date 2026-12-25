@@ -2822,6 +2822,16 @@ export function downloadYoutubeVideo(
     deleteTempFiles(filenamePrefix);
   }
 
+  // yt-dlp asks YouTube about a video before it looks for the file, so a
+  // rate limit would fail one that is already here. Captions are not part of the
+  // file and still need yt-dlp.
+  const hadVideo = fs.existsSync(videoFilename);
+  if (hadVideo && !captionCode) {
+    console.info(`${videoFilename} already exists, not redownloading`);
+    onComplete();
+    return;
+  }
+
   fs.closeSync(fs.openSync(tempFilename, "w"));
 
   downloadQueue.push(downloadQueueItem);
@@ -2894,6 +2904,10 @@ export function downloadYoutubeVideo(
     }
 
     if (code !== 0) {
+      // Converting to mp4 writes straight to this name. The next request would
+      // take half a file for a finished one.
+      if (!hadVideo) removeTempFile(videoFilename);
+
       failedDownloads.add(progressKey);
       console.error(
         `Error downloading Youtube Video with ID ${videoId}: code=${code}, signal=${signal}, log=${ytdlpLogFilename}`,
@@ -3022,6 +3036,13 @@ export function downloadNicoVideo(
     deleteTempFiles(filenamePrefix);
   }
 
+  // As for YouTube, yt-dlp would need the site for a video that is already here.
+  if (fs.existsSync(videoFilename)) {
+    console.info(`${videoFilename} already exists, not redownloading`);
+    onComplete();
+    return;
+  }
+
   fs.closeSync(fs.openSync(tempFilename, "w"));
 
   downloadQueue.push(downloadQueueItem);
@@ -3097,6 +3118,9 @@ export function downloadNicoVideo(
     if (code === 0) {
       onComplete();
     } else {
+      // An unfinished file would pass for the video on the next request.
+      removeTempFile(videoFilename);
+
       failedDownloads.add(progressKey);
       console.error(
         `Error downloading Niconico Video with ID ${videoId}: code=${code}, signal=${signal}, log=${ytdlpLogFilename}`,
