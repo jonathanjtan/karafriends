@@ -40,6 +40,7 @@ export default function usePitchShiftSemis() {
       subscription: pitchShiftSemisSubscription,
       getSubscriptionValue: (response) => response.pitchShiftSemisChanged,
       defaultValue: 0,
+      stepped: true,
     });
 
   return { pitchShiftSemis, setPitchShiftSemis };

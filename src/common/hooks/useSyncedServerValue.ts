@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchQuery, requestSubscription, useMutation } from "react-relay";
 import {
   GraphQLTaggedNode,
@@ -29,11 +29,23 @@ export default function useSyncedServerValue<
   subscription: GraphQLTaggedNode;
   getSubscriptionValue: (response: TSubscription["response"]) => TValue;
   defaultValue: TValue;
+  // For a value that people step up and down. The next step is counted from the
+  // one on screen, so while a step is on its way to the server, the echo of an
+  // earlier one must not take its place.
+  stepped?: boolean;
 }) {
   const [value, setLocalValue] = useState<TValue>(config.defaultValue);
   const [commit] = useMutation<TMutation>(config.mutation);
+  const stepsInFlight = useRef(0);
+  // The newest remote value that came in since the last step.
+  const heldValue = useRef<{ value: TValue } | null>(null);
 
   useEffect(() => {
+    function applyRemoteValue(remoteValue: TValue) {
+      if (stepsInFlight.current > 0) heldValue.current = { value: remoteValue };
+      else setLocalValue(remoteValue);
+    }
+
     function handleVisibilityChange() {
       if (document.hidden) {
         return;
@@ -41,7 +53,7 @@ export default function useSyncedServerValue<
 
       fetchQuery<TQuery>(environment, config.query, {}).subscribe({
         next: (response: TQuery["response"]) =>
-          setLocalValue(config.getQueryValue(response)),
+          applyRemoteValue(config.getQueryValue(response)),
       });
     }
 
@@ -52,14 +64,14 @@ export default function useSyncedServerValue<
       environment,
       config.query,
       {},
-      (response) => setLocalValue(config.getQueryValue(response)),
+      (response) => applyRemoteValue(config.getQueryValue(response)),
     );
 
     const subscription = requestSubscription<TSubscription>(environment, {
       subscription: config.subscription,
       variables: {},
       onNext: (response) => {
-        if (response) setLocalValue(config.getSubscriptionValue(response));
+        if (response) applyRemoteValue(config.getSubscriptionValue(response));
       },
     });
 
@@ -74,7 +86,24 @@ export default function useSyncedServerValue<
 
   const setValue = (newValue: TValue) => {
     setLocalValue(newValue);
-    commit({ variables: config.makeMutationVariables(newValue) });
+    if (!config.stepped) {
+      commit({ variables: config.makeMutationVariables(newValue) });
+      return;
+    }
+
+    stepsInFlight.current++;
+    heldValue.current = null;
+    const onSettled = () => {
+      stepsInFlight.current--;
+      if (stepsInFlight.current > 0 || heldValue.current === null) return;
+      setLocalValue(heldValue.current.value);
+      heldValue.current = null;
+    };
+    commit({
+      variables: config.makeMutationVariables(newValue),
+      onCompleted: onSettled,
+      onError: onSettled,
+    });
   };
 
   return { value, setValue };
