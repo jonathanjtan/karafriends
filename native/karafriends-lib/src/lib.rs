@@ -44,6 +44,12 @@ const PITCH_HOP_DIVISOR: u32 = 100;
 // memory the framer holds.
 const PITCH_MAX_BACKLOG_SECS: f32 = 1.0;
 
+// How much of the mic may wait for the speakers without ever being needed, how
+// much of that is left when it is more, and how often this is looked at.
+const OUTPUT_MAX_BACKLOG_SECS: f32 = 0.010;
+const OUTPUT_KEPT_BACKLOG_SECS: f32 = 0.005;
+const OUTPUT_BACKLOG_CHECK_SECS: f32 = 5.0;
+
 // Resampler chunk when the backend does not say how large its buffers are.
 const DEFAULT_RESAMPLER_CHUNK: usize = 256;
 
@@ -250,7 +256,8 @@ impl InputDevice {
 
         macro_rules! output_stream_for {
             ($sample:ty) => {{
-                let mut output_callback = Self::output_data_callback::<$sample>(output_rx)?;
+                let mut output_callback =
+                    Self::output_data_callback::<$sample>(&output_config, output_rx)?;
                 output_device.build_output_stream(
                     output_config,
                     move |samples: _, _| output_callback(samples),
@@ -465,12 +472,41 @@ impl InputDevice {
     }
 
     fn output_data_callback<Sample: cpal::Sample + cpal::FromSample<f32> + Send>(
+        output_config: &cpal::StreamConfig,
         mut output_rx: ringbuf::HeapCons<f32>,
     ) -> Result<impl FnMut(&mut [Sample]) + Send + 'static> {
+        let output_channels = output_config.channels as usize;
+        let sample_count =
+            |secs: f32| (output_config.sample_rate as f32 * secs) as usize * output_channels;
+        let max_backlog = sample_count(OUTPUT_MAX_BACKLOG_SECS);
+        let kept_backlog = sample_count(OUTPUT_KEPT_BACKLOG_SECS);
+        let check_interval = sample_count(OUTPUT_BACKLOG_CHECK_SECS);
+
+        let mut least_backlog = usize::MAX;
+        // The first callback checks too, for what came in while the output started.
+        let mut until_check = 0;
+
         Ok(move |samples: &mut [Sample]| {
-            if output_rx.occupied_len() < samples.len() {
+            let ready = output_rx.occupied_len();
+            if ready < samples.len() {
                 eprintln!("input fell behind");
             }
+
+            // The mic fills the ring as fast as the speakers empty it, so what
+            // piles up while the output starts or stalls would stay, and singers
+            // would hear themselves late from then on. The part that wasn't
+            // needed even at the tightest moment is safe to skip.
+            least_backlog = least_backlog.min(ready.saturating_sub(samples.len()));
+            if until_check > samples.len() {
+                until_check -= samples.len();
+            } else {
+                if least_backlog > max_backlog {
+                    output_rx.skip(least_backlog - kept_backlog);
+                }
+                least_backlog = usize::MAX;
+                until_check = check_interval;
+            }
+
             samples
                 .iter_mut()
                 .zip(output_rx.pop_iter())
@@ -957,6 +993,46 @@ mod tests {
                 output_rate,
                 ratio
             );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn test_output_catches_up_with_the_mic() -> Result<()> {
+        let config = cpal::StreamConfig {
+            channels: 2,
+            sample_rate: 48000,
+            buffer_size: cpal::BufferSize::Fixed(32),
+        };
+        const MS: usize = 48 * 2;
+        let (mut output_tx, output_rx) = ringbuf::HeapRb::new(4096).split();
+        let mut output_callback = InputDevice::output_data_callback::<f32>(&config, output_rx)?;
+        let mut samples = [0.0; 64];
+        // Plays with the mic or without it, and returns what is still waiting.
+        let mut play = |output_tx: &mut ringbuf::HeapProd<f32>, ms: usize, mic: bool| {
+            for _ in 0..ms * MS / samples.len() {
+                if mic {
+                    output_tx.push_slice(&[0.1; 64]);
+                }
+                output_callback(&mut samples);
+            }
+            output_tx.occupied_len()
+        };
+
+        // The mic has filled the ring before the speakers start.
+        output_tx.push_slice(&[0.1; 4000]);
+        assert_eq!(play(&mut output_tx, 1000, true), 5 * MS);
+        // The speakers stall.
+        output_tx.push_slice(&[0.1; 30 * MS]);
+        assert_eq!(play(&mut output_tx, 1000, true), 35 * MS);
+        assert_eq!(play(&mut output_tx, 10000, true), 5 * MS);
+
+        // Now the mic is late by 30ms every second, so the backlog is needed.
+        output_tx.push_slice(&[0.1; 30 * MS]);
+        for _ in 0..20 {
+            assert_eq!(play(&mut output_tx, 1000, true), 35 * MS);
+            assert_eq!(play(&mut output_tx, 30, false), 5 * MS);
+            output_tx.push_slice(&[0.1; 30 * MS]);
         }
         Ok(())
     }
