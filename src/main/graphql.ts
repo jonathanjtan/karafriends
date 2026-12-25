@@ -3928,8 +3928,8 @@ const resolvers = {
             lengthSeconds: data.basic_info.duration,
             description: data.basic_info.short_description,
             title: data.basic_info.title,
-            // Not every video reports one.
-            viewCount: data.basic_info.view_count ?? 0,
+            // NaN when the video doesn't report one.
+            viewCount: data.basic_info.view_count || 0,
             gainValue: 10 ** ((-1 * loudnessDb) / 20),
           };
         })
