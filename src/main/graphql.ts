@@ -33,6 +33,7 @@ import { Innertube } from "youtubei.js";
 // tslint:disable-next-line:no-submodule-imports no-implicit-dependencies
 import rawSchema from "inline-string:../common/schema.graphql";
 import { BGM_TRACKS, SHUFFLE_VALUE } from "../common/bgmTracks";
+import { isCaptionCode } from "../common/captionCode";
 import karafriendsConfig, { KarafriendsConfig } from "../common/config";
 import {
   DEFAULT_MIC_RMS_GATE_THRESHOLD,
@@ -3916,8 +3917,7 @@ const resolvers = {
               code: ytdlpCaptionCode(captionTrack.vss_id),
               name: captionTrack.name.text,
             }))
-            // The downloader takes nothing else as a code.
-            .filter(({ code }) => /^\w[\w-]*$/.test(code));
+            .filter(({ code }) => isCaptionCode(code));
 
           const loudnessDb =
             data.player_config?.audio_config?.loudness_db || 0.0;
