@@ -6,6 +6,8 @@ import FFT from "fft.js";
 
 const WEBAUDIO_BLOCK_SIZE = 128;
 const BUFFERED_BLOCK_SIZE = 2048;
+// About 1 kHz
+const CLOSE_PEAKS_END = 43;
 
 /** Overlap-Add Node */
 class OLAProcessor extends AudioWorkletProcessor {
@@ -342,6 +344,12 @@ class PhaseVocoderProcessor extends OLAProcessor {
 
   /**
    * Find peaks in spectrum magnitudes
+   *
+   * A peak is higher than the two bins on each side. Among the notes of a chord,
+   * up to about 1 kHz, only the direct neighbours count: two notes a third apart
+   * would otherwise often pass for one peak and move by the same distance, which
+   * puts the softer one out of tune. Higher up that would only cut noise and
+   * drum hits into more regions and blur them.
    */
   findPeaks() {
     this.nbPeaks = 0;
@@ -350,12 +358,13 @@ class PhaseVocoderProcessor extends OLAProcessor {
 
     while (i < end) {
       const mag = this.magnitudes[i];
+      const reach = i < CLOSE_PEAKS_END ? 1 : 2;
 
-      if (this.magnitudes[i - 1] >= mag || this.magnitudes[i - 2] >= mag) {
+      if (this.magnitudes[i - 1] >= mag || this.magnitudes[i - reach] >= mag) {
         i++;
         continue;
       }
-      if (this.magnitudes[i + 1] >= mag || this.magnitudes[i + 2] >= mag) {
+      if (this.magnitudes[i + 1] >= mag || this.magnitudes[i + reach] >= mag) {
         i++;
         continue;
       }
