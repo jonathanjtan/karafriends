@@ -884,9 +884,17 @@ function getNonKanaRomajiBlocks(
 
 function getFillerRomajiBlocks(
   chars: JoysoundLyricsChar[],
+  furigana: JoysoundLyricsFurigana[],
   okuriganaLyrics: string,
 ): JoysoundLyricsRomaji[] {
   const fillerRomajiBlocks = [];
+
+  // The reading of a kanji can end in っ (決して, 三つ).
+  const toRomaji = (hiragana: string, nextIndex: number) =>
+    kanaReadingToRomaji(hiragana) +
+    (hiragana.endsWith("っ")
+      ? getSokuonConsonant(chars, furigana, nextIndex)
+      : "");
 
   let currXPos = 0;
 
@@ -907,7 +915,7 @@ function getFillerRomajiBlocks(
     ) {
       if (hiraganaPhrase.length > 0) {
         fillerRomajiBlocks.push({
-          phrase: Kuroshiro.Util.kanaToRomaji(hiraganaPhrase, "hepburn"),
+          phrase: toRomaji(hiraganaPhrase, i),
           xPos: currXPos,
           sourceWidth: kanjiPhraseWidth,
         });
@@ -980,9 +988,9 @@ function getFillerRomajiBlocks(
         .reduce((acc, curr) => acc + curr.width, 0);
 
       fillerRomajiBlocks.push({
-        phrase: Kuroshiro.Util.kanaToRomaji(
+        phrase: toRomaji(
           hiraganaPhrase.slice(0, -okurigana.length),
-          "hepburn",
+          i + 1 - okurigana.length,
         ),
         xPos: currXPos,
         sourceWidth: kanjiPhraseWidth - okuriganaWidth,
@@ -997,7 +1005,7 @@ function getFillerRomajiBlocks(
 
   if (hiraganaPhrase.length > 0) {
     fillerRomajiBlocks.push({
-      phrase: Kuroshiro.Util.kanaToRomaji(hiraganaPhrase, "hepburn"),
+      phrase: toRomaji(hiraganaPhrase, chars.length),
       xPos: currXPos,
       sourceWidth: kanjiPhraseWidth,
     });
@@ -1163,7 +1171,11 @@ async function parseLyricsBlock(
     const nonKanaRomaji = getNonKanaRomajiBlocks(chars, tokenizedLyrics);
     // For kanji without furigana but with kana (i.e. 下げる), kuroshiro's
     // okurigana format resolves the reading.
-    const fillerRomaji = getFillerRomajiBlocks(chars, okuriganaLyrics);
+    const fillerRomaji = getFillerRomajiBlocks(
+      chars,
+      furigana,
+      okuriganaLyrics,
+    );
 
     deleteOverwrittenFuriganaRomaji(chars, furiganaRomaji);
 
