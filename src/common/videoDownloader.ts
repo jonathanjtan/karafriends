@@ -608,6 +608,7 @@ function downloadJoysoundVideoPromise(
 ): Promise<number> {
   return new Promise((resolve, reject) => {
     let songFrames = 0;
+    let ffmpegLog = "";
 
     const ffmpegArgs = [
       "-i",
@@ -623,11 +624,12 @@ function downloadJoysoundVideoPromise(
     ];
 
     const onStderrData = (ffmpegData: Buffer) => {
-      const ffmpegLog = ffmpegData.toString();
+      ffmpegLog += ffmpegData.toString();
 
-      const durationMatchData = ffmpegLog.match(
-        /Duration:\s*(\d+):(\d+):(\d+)/,
-      );
+      // ffmpeg writes the label and the time separately, so they can arrive in
+      // two pieces.
+      const durationMatchData =
+        songFrames === 0 && ffmpegLog.match(/Duration:\s*(\d+):(\d+):(\d+)\./);
 
       if (durationMatchData) {
         let songDuration = 0;
@@ -639,7 +641,13 @@ function downloadJoysoundVideoPromise(
         songFrames = songDuration * 30;
       }
 
-      handleFFmpegDownloadLog(ffmpegLog, songFrames, downloadQueueItem);
+      if (songFrames > 0) {
+        handleFFmpegDownloadLog(
+          ffmpegData.toString(),
+          songFrames,
+          downloadQueueItem,
+        );
+      }
     };
 
     const onExit = (code: number, signal: number) => {
