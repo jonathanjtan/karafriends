@@ -349,8 +349,12 @@ function getUnreadTokens(
       isKanjiUnicodeChar(unicodeChar) &&
       char.font === 0 &&
       char.furiganaIndex < 0 &&
+      // The ヶ of 三ヶ月 and 茅ヶ崎 is read along with the kanji.
       !Kuroshiro.Util.hasKana(
-        tokenizedLyrics[tokenizedLyricsIndex].surface_form,
+        tokenizedLyrics[tokenizedLyricsIndex].surface_form.replace(
+          /[ヶヵケ]/g,
+          "",
+        ),
       )
     ) {
       unreadTokens.add(tokenizedLyricsIndex);
@@ -380,6 +384,49 @@ function getUnreadTokens(
   }
 
   return unreadTokens;
+}
+
+// The ヶ (or ヵ, or a full-size ケ) in front of a kanji is not け. It is か when
+// counting (三ヶ月) and が in a name (茅ヶ崎). Returns null for any other glyph,
+// and "" for one that ruby over the whole word already reads.
+function getSmallKeReading(
+  chars: JoysoundLyricsChar[],
+  index: number,
+  token: AnalyzerResult,
+): string | null {
+  const isGlyph = (char: JoysoundLyricsChar) =>
+    !isSpaceUnicodeChar(decodeJoysoundText(char.charCode, char.font));
+  const prev = chars.slice(0, index).reverse().find(isGlyph);
+  const next = chars.slice(index + 1).find(isGlyph);
+
+  if (!prev || !next) {
+    return null;
+  }
+
+  const unicodeChar = decodeJoysoundText(chars[index].charCode);
+  const prevUnicodeChar = decodeJoysoundText(prev.charCode, prev.font);
+
+  if (
+    !(
+      /[ヶヵ]/.test(unicodeChar) ||
+      (unicodeChar === "ケ" && !isKanaUnicodeChar(prevUnicodeChar))
+    ) ||
+    !isKanjiUnicodeChar(decodeJoysoundText(next.charCode, next.font))
+  ) {
+    return null;
+  }
+
+  if (prev.furiganaIndex >= 0 && prev.furiganaIndex === next.furiganaIndex) {
+    return "";
+  }
+
+  const isCounting =
+    unicodeChar === "ヵ" ||
+    isCounterToken(token) ||
+    (/[一二三四五六七八九十百千数何0-9０-９]/.test(prevUnicodeChar) &&
+      !token.reading?.includes("ガ"));
+
+  return isCounting ? "か" : "が";
 }
 
 // The fixed part of a lyrics block, up to its first glyph.
@@ -500,6 +547,7 @@ function getMainRomajiBlocks(
   chars: JoysoundLyricsChar[],
   furigana: JoysoundLyricsFurigana[],
   tokenizedLyrics: AnalyzerResult[],
+  unreadTokens: Set<number>,
   wordSegmentation: boolean,
 ): JoysoundLyricsRomaji[] {
   const mainRomajiBlocks = [];
@@ -587,7 +635,19 @@ function getMainRomajiBlocks(
       currPhraseWidth = 0;
     }
 
-    if (!isKanaUnicodeChar(unicodeChar) || unicodeChar === "・" || hasOwnRuby) {
+    const smallKeReading = getSmallKeReading(
+      chars,
+      glyphIndex,
+      tokenizedLyrics[tokenizedLyricsIndex],
+    );
+
+    if (
+      !isKanaUnicodeChar(unicodeChar) ||
+      unicodeChar === "・" ||
+      hasOwnRuby ||
+      smallKeReading === "" ||
+      unreadTokens.has(tokenizedLyricsIndex)
+    ) {
       currXPos += currGlyph.width;
     } else {
       if (
@@ -596,6 +656,8 @@ function getMainRomajiBlocks(
         /[ぁ-ゖァ-ヺ]/.test(prevUnicodeChar)
       ) {
         currPhrase += expandIterationMark(unicodeChar, prevUnicodeChar);
+      } else if (smallKeReading !== null) {
+        currPhrase += smallKeReading;
       } else if (
         tokenizedLyrics[tokenizedLyricsIndex].pronunciation &&
         // Kuromoji respells some words (ヴェ as ベ). A reading of another
@@ -804,9 +866,9 @@ function mergeRomajiByWord(
 function getNonKanaRomajiBlocks(
   chars: JoysoundLyricsChar[],
   tokenizedLyrics: AnalyzerResult[],
+  unreadTokens: Set<number>,
 ): JoysoundLyricsRomaji[] {
   const fillerRomajiBlocks = [];
-  const unreadTokens = getUnreadTokens(chars, tokenizedLyrics);
 
   let currXPos = 0;
   // The first token of the run of unread words being collected.
@@ -1159,16 +1221,22 @@ async function parseLyricsBlock(
       },
     );
 
+    const unreadTokens = getUnreadTokens(chars, tokenizedLyrics);
     const mainRomaji = getMainRomajiBlocks(
       chars,
       furigana,
       tokenizedLyrics,
+      unreadTokens,
       wordSegmentation,
     );
     const furiganaRomaji = getFuriganaRomajiBlocks(chars, furigana);
     // For kanji without furigana and no kana (i.e. 空), dictionary.json takes
     // priority, falling back to kuroshiro.
-    const nonKanaRomaji = getNonKanaRomajiBlocks(chars, tokenizedLyrics);
+    const nonKanaRomaji = getNonKanaRomajiBlocks(
+      chars,
+      tokenizedLyrics,
+      unreadTokens,
+    );
     // For kanji without furigana but with kana (i.e. 下げる), kuroshiro's
     // okurigana format resolves the reading.
     const fillerRomaji = getFillerRomajiBlocks(
