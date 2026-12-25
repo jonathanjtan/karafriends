@@ -313,6 +313,19 @@ const pageCacheKey = {
   cacheKeyFn: (key: object) => JSON.stringify(key),
 };
 
+// Each page of 30 rows is a request of its own and they all go out together. The
+// app asks for one or two, but a guest's own query can name any number of rows,
+// and preparing millions of requests stops the whole app.
+const MAX_PAGES = 10;
+
+function countPages(rows: number): number {
+  const pages = Math.ceil(rows / 30);
+  if (pages > MAX_PAGES) {
+    throw new Error(`Cannot ask DAM for more than ${MAX_PAGES * 30} rows`);
+  }
+  return pages;
+}
+
 export class DkwebsysAPI extends RESTDataSource {
   override baseURL = "https://csgw.clubdam.com";
 
@@ -379,7 +392,7 @@ export class DkwebsysAPI extends RESTDataSource {
     // artist name/yomi) is still populated; results[0] below relies on a
     // non-empty array.
     const skip = after % 30;
-    const pageCount = Math.max(1, Math.ceil((skip + first) / 30));
+    const pageCount = Math.max(1, countPages(skip + first));
 
     return Promise.all(
       [...Array(pageCount).keys()].map((pageOffset) =>
@@ -419,7 +432,7 @@ export class DkwebsysAPI extends RESTDataSource {
     // artist name/yomi) is still populated; results[0] below relies on a
     // non-empty array.
     const skip = after % 30;
-    const pageCount = Math.max(1, Math.ceil((skip + first) / 30));
+    const pageCount = Math.max(1, countPages(skip + first));
 
     return Promise.all(
       [...Array(pageCount).keys()].map((pageOffset) =>
@@ -459,7 +472,7 @@ export class DkwebsysAPI extends RESTDataSource {
     // artist name/yomi) is still populated; results[0] below relies on a
     // non-empty array.
     const skip = after % 30;
-    const pageCount = Math.max(1, Math.ceil((skip + first) / 30));
+    const pageCount = Math.max(1, countPages(skip + first));
 
     return Promise.all(
       [...Array(pageCount).keys()].map((pageOffset) =>
