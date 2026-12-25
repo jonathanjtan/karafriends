@@ -88,28 +88,28 @@ const JoysoundQueueButtons = ({
         setDisabled={setIsDisabled}
       />
 
-      {awaitingVideo ? null : (
-        /* Under the normal button, which is untouched. A suggestion adds a
-           way to queue; it never replaces or disables the plain one. */
-        <ComfortableHint
-          source="JOYSOUND"
-          songId={song.id}
-          allowFetch
-          renderShiftAction={(semis) => (
-            <JoysoundQueueButton
-              song={song}
-              youtubeVideoId={validatedYoutubeId}
-              youtubeVideoSyncEnabled={youtubeVideoSyncEnabled}
-              userIdentity={userIdentity}
-              annotations={annotations}
-              isDisabled={isDisabled}
-              setDisabled={setIsDisabled}
-              pitchShiftSemis={semis}
-              label={`Queue at ${semis > 0 ? `+${semis}` : semis}`}
-            />
-          )}
-        />
-      )}
+      {/* Under the normal button, which is untouched. A suggestion adds a
+          way to queue; it never replaces or disables the plain one. It stays
+          mounted while a video is checked: its button may be following a
+          download, and only it can enable both again. */}
+      <ComfortableHint
+        source="JOYSOUND"
+        songId={song.id}
+        allowFetch
+        renderShiftAction={(semis) => (
+          <JoysoundQueueButton
+            song={song}
+            youtubeVideoId={awaitingVideo ? youtubeVideoId : validatedYoutubeId}
+            youtubeVideoSyncEnabled={youtubeVideoSyncEnabled}
+            userIdentity={userIdentity}
+            annotations={annotations}
+            isDisabled={awaitingVideo || isDisabled}
+            setDisabled={setIsDisabled}
+            pitchShiftSemis={semis}
+            label={`Queue at ${semis > 0 ? `+${semis}` : semis}`}
+          />
+        )}
+      />
     </div>
   );
 };
