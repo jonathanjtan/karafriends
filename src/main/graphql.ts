@@ -1536,6 +1536,13 @@ interface YTCaptionTrackData {
   readonly name: { readonly text: string };
 }
 
+// What yt-dlp calls a caption track, which --sub-langs has to match in full. The
+// language alone isn't enough: a track that its uploader named, ".en.x1y2", is
+// "en-x1y2", and a video can have several in one language.
+function ytdlpCaptionCode(vssId: string): string {
+  return vssId.replace(/^\./, "").replace(/\./g, "-");
+}
+
 interface YTVideoInfo {
   readonly playability_status: {
     readonly status: string;
@@ -3899,9 +3906,11 @@ const resolvers = {
                 !captionTrack.vss_id.startsWith("a"),
             )
             .map((captionTrack: YTCaptionTrackData) => ({
-              code: captionTrack.language_code,
+              code: ytdlpCaptionCode(captionTrack.vss_id),
               name: captionTrack.name.text,
-            }));
+            }))
+            // The downloader takes nothing else as a code.
+            .filter(({ code }) => /^\w[\w-]*$/.test(code));
 
           const loudnessDb =
             data.player_config?.audio_config?.loudness_db || 0.0;
