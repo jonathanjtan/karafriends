@@ -5,6 +5,7 @@ import environment, {
   WS_RECONNECTED_EVENT,
 } from "../../common/graphqlEnvironment";
 import fetchQueryWithRetry from "../../common/hooks/fetchQueryWithRetry";
+import { queueItemKey } from "../../common/telopLayout";
 import {
   useNowPlayingQuery,
   useNowPlayingQuery$data,
@@ -100,6 +101,19 @@ const nowPlayingSubscription = graphql`
     }
   }
 `;
+
+// Null when there is no current song, or it isn't known yet.
+export function nowPlayingKey(
+  currentSong: useNowPlayingQuery$data["currentSong"] | undefined,
+): string | null {
+  return currentSong?.songId !== undefined &&
+    currentSong.timestamp !== undefined
+    ? queueItemKey({
+        songId: currentSong.songId,
+        timestamp: currentSong.timestamp,
+      })
+    : null;
+}
 
 export default function useNowPlaying() {
   const [currentSong, setCurrentSong] = useState<

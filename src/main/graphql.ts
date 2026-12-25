@@ -5067,8 +5067,10 @@ const resolvers = {
     },
     setPlaybackState: (
       _: any,
-      args: { playbackState: PlaybackState },
+      args: { playbackState: PlaybackState; songKey?: string | null },
     ): boolean => {
+      if (args.songKey && args.songKey !== currentSongKey()) return false;
+
       db.playbackState = args.playbackState;
       // The TV goes to WAITING when a song has ended. A restart from there
       // plays the same song again.

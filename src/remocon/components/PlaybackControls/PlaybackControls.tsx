@@ -2,25 +2,48 @@ import classnames from "classnames";
 import React from "react";
 // tslint:disable-next-line:no-submodule-imports
 import { MdPause, MdPlayArrow, MdReplay, MdSkipNext } from "react-icons/md";
+import { graphql, useMutation } from "react-relay";
 
 import useGuideMelodyVolume from "../../../common/hooks/useGuideMelodyVolume";
 import usePlaybackState from "../../../common/hooks/usePlaybackState";
 import useConfig from "../../hooks/useConfig";
-import useNowPlaying from "../../hooks/useNowPlaying";
+import useNowPlaying, { nowPlayingKey } from "../../hooks/useNowPlaying";
 import useUserIdentity from "../../hooks/useUserIdentity";
 import accessibleClick from "../accessibleClick";
 import PitchControls from "../PitchControls/PitchControls";
 import Slider from "../Slider";
 import * as styles from "./PlaybackControls.module.scss";
+import {
+  PlaybackControlsMutation,
+  PlaybackState,
+} from "./__generated__/PlaybackControlsMutation.graphql";
+
+const playbackControlsMutation = graphql`
+  mutation PlaybackControlsMutation(
+    $playbackState: PlaybackState!
+    $songKey: String
+  ) {
+    setPlaybackState(playbackState: $playbackState, songKey: $songKey)
+  }
+`;
 
 const PlaybackControls = () => {
-  const { playbackState, setPlaybackState } = usePlaybackState();
+  const { playbackState } = usePlaybackState();
   const { guideMelodyVolume, setGuideMelodyVolume } = useGuideMelodyVolume();
   const isPlaybackControllable = ["PLAYING", "PAUSED"].includes(playbackState);
 
   const config = useConfig();
   const currentSong = useNowPlaying();
   const identity = useUserIdentity();
+
+  // The buttons follow what the server publishes, not the tap: it ignores one
+  // that was meant for a song that is gone by now.
+  const songKey = nowPlayingKey(currentSong);
+  const [commit] = useMutation<PlaybackControlsMutation>(
+    playbackControlsMutation,
+  );
+  const setPlaybackState = (nextPlaybackState: PlaybackState) =>
+    commit({ variables: { playbackState: nextPlaybackState, songKey } });
 
   let isUserEntitled = true;
   if (config !== undefined && config.supervisedMode === true) {

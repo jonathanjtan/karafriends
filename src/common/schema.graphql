@@ -341,7 +341,10 @@ type Mutation {
   setJoysoundRomajiWordSegmentation(enabled: Boolean!): Boolean!
   setJoysoundTopAnnotation(annotation: LyricsAnnotation!): Boolean!
   setJoysoundBottomAnnotation(annotation: LyricsAnnotation!): Boolean!
-  setPlaybackState(playbackState: PlaybackState!): Boolean!
+  # `songKey` is the song the change is meant for, in the same form as
+  # PlaybackClock's. When that song is no longer the current one nothing
+  # happens and the answer is false, so a late tap can't hit the next song.
+  setPlaybackState(playbackState: PlaybackState!, songKey: String): Boolean!
   setQueueIntermissionEnabled(enabled: Boolean!): Boolean!
   setSettingsCollapsed(collapsed: Boolean!): Boolean!
   setSidebarCollapsed(collapsed: Boolean!): Boolean!
