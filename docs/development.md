@@ -10,9 +10,10 @@ primarily on macOS.
 You need:
 
 - **Yarn** (the package manager). Karafriends pins itself to Yarn 4.x via
-  the `packageManager` field in `package.json`, so any recent
-  Corepack-enabled Node.js install will pick the right version
-  automatically. Node 22.12 or newer is needed.
+  the `packageManager` field in `package.json`, so Corepack will pick the
+  right version automatically. Node 22.12 or newer is needed. Node 25 and
+  later come without Corepack: run `npm install -g corepack` first. Then
+  `corepack enable` adds the `yarn` command.
 - **Rust** (the systems programming language) plus Cargo, its build tool.
   Install via [rustup](https://rustup.rs/). A stable toolchain is enough
   for builds; the test target uses nightly with `cargo-careful`.
@@ -89,9 +90,8 @@ A few common stumbling blocks:
 - **`getExternalResources` fails on Windows** because Steinberg's ASIO
   SDK download URL occasionally redirects in a way 7zip doesn't like.
   If you don't need ASIO (the WASAPI fallback works fine for most
-  cases), you can pre-create empty asio header files to satisfy the
-  build's existence check, or compile the Rust crate without the
-  `asio` feature.
+  cases), you can skip the download. See section 10 of
+  [windows-dev-setup.md](windows-dev-setup.md).
 - **`cargo build` fails on Linux** with an `alsa.h not found` error.
   Install your distro's ALSA development headers.
 - **Type errors in `__generated__/*.ts`** after pulling new changes
@@ -180,8 +180,8 @@ None of this is needed to build on your own machine with the commands above.
 
 ## Code style
 
-The Husky `pre-commit` hook (configured under `lint-staged` in
-`package.json`) runs:
+The Husky `pre-commit` hook runs `cargo clippy`, and then on the staged files
+(configured under `lint-staged` in `package.json`):
 
 - Prettier on every file.
 - TSLint with `--fix` on `.ts`/`.tsx` files.

@@ -61,8 +61,8 @@ proxies. PowerShell and CMD don't have this problem.
 **Symptom:** husky pre-commit hook fails with cargo telling you clippy
 isn't installed, or `rustfmt` not found.
 
-**Why:** rustup installs `cargo` but not its lint/format components by
-default. The `.husky/pre-commit` hook runs `cargo clippy` and the
+**Why:** rustup's default profile includes both, but its minimal profile
+doesn't. The `.husky/pre-commit` hook runs `cargo clippy` and the
 `lint-staged` config calls `rustfmt`.
 
 **Fix:**
@@ -79,7 +79,8 @@ can't just say `yarn`.
 
 **Why:** Yarn 4 is invoked via Node's corepack shim. On Windows there's
 no plain `yarn` binary in `Program Files\nodejs\` by default, only
-`corepack.cmd`. The hook script calls `yarn` directly.
+`corepack.cmd`. The hook script calls `yarn` directly. Node 25 and later
+come without `corepack.cmd` too: run `npm install -g corepack` first.
 
 **Fix:** two options.
 
@@ -193,19 +194,17 @@ Open the PR from your fork → upstream's `master` via the GitHub UI.
 pointing into
 `build/dev/main_/.yarn/cache/youtubei.js-.../node_modules/youtubei.js/src/platform/node.ts:15`.
 
-**Why:** youtubei.js v16 detects ESM vs CJS via `import.meta.url`, then
+**Why:** youtubei.js detects ESM vs CJS via `import.meta.url`, then
 uses `fileURLToPath` on it. Parcel inlines `import.meta.url` for the
 main bundle as `"file:///.yarn/cache/..."`, a relative file URL.
 Linux/macOS accepts that as absolute (the leading slash is the root);
 Windows requires a drive letter, so `fileURLToPath` throws.
 
-**Fix:** the [fix-windows-build branch](https://github.com/jonathanjtan/karafriends/tree/fix-windows-build)
-patches youtubei.js to fall back to `__dirname` (or `cwd()`) on
-Windows when `fileURLToPath` throws. Non-Windows code path is
-unchanged from upstream.
-
-Patch lives in `.yarn/patches/`; wired up via a `resolutions` entry
-in `package.json`. Applied automatically by `yarn install`.
+**Fix:** already in the code.
+[src/main/winFileUrlFix.ts](../src/main/winFileUrlFix.ts) wraps
+`fileURLToPath` on Windows so that it returns the path instead of
+throwing. If the crash is back, check that this file is still the first
+import in `src/main/index.ts`.
 
 ## 10. External resources: yt-dlp, ffmpeg, ASIO SDK
 
@@ -219,9 +218,10 @@ corporate proxy or VPN.
 **Fix (if you hit it):** the ASIO SDK is **optional**. It's only used
 if you opt in by building the native crate with `--features asio`,
 which the default scripts don't. Workaround: create a stub
-`buildResources/asio/asiosdk/common/asio.h` (empty file is fine) so
-the existence-check passes. Then `yarn get-external-resources` skips
-the download entirely.
+`buildResources/asio/asiosdk/common/asio.h` (empty file is fine) and put
+an `ffmpeg.exe` at `extraResources/ffmpeg/win/ffmpeg.exe`. The script
+downloads both again if either is missing, and skips both if they are
+there.
 
 ## Summary checklist
 
@@ -229,11 +229,10 @@ If you're setting up from scratch:
 
 - [ ] Install Visual Studio Build Tools ("Desktop development with C++")
 - [ ] Install Rust via rustup (default settings)
-- [ ] Add `rustup component add clippy rustfmt`
+- [ ] Run `rustup component add clippy rustfmt`
 - [ ] Verify Git is 2.18 or newer (`git --version`); upgrade via winget if not
 - [ ] Add `$HOME/.rustup/toolchains/.../bin` to PATH in `.bashrc` (Git Bash only)
 - [ ] Create `~/bin/yarn` shim _or_ run `corepack enable`
 - [ ] Restart your terminal so PATH changes take effect
 - [ ] `corepack yarn install && corepack yarn run-dev`
-- [ ] If Electron crashes on startup with the youtubei.js error, you're missing the patch; see section 9
 - [ ] To push your own work: fork on GitHub, add as `fork` remote, use SSH
