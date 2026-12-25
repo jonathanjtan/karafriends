@@ -5,12 +5,28 @@
 .track {
   width: fit-content;
   display: flex;
-  animation: marquee 20s linear infinite;
+  // The duration comes from the component, which knows how long the title is.
+  animation: marquee linear infinite;
   animation-delay: 0.1s;
 }
 
 @keyframes marquee {
   100% {
     transform: translateX(-50%);
+  }
+}
+
+// One copy that stands still, with the rest of a long title a swipe away.
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    overflow-x: auto;
+  }
+
+  .track {
+    animation: none;
+
+    > :not(:first-child) {
+      display: none;
+    }
   }
 }
