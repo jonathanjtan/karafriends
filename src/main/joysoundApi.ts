@@ -232,11 +232,7 @@ export class JoysoundAPI extends RESTDataSource {
       // Log in again and repeat the request, so the search that found the
       // session dead still answers. Requests made alongside this one find the
       // new login already under way.
-      const provider = this.credsProvider as JoysoundCredentialsProvider & {
-        resetIfOlderThan?: (ms: number) => boolean;
-      };
-      provider.resetIfOlderThan?.(RELOGIN_MIN_AGE_MS);
-      if (mayLogInAgain && (await provider()) !== creds) {
+      if (mayLogInAgain && (await this.logInAgain(creds))) {
         return this.post<T>(url, data, false);
       }
       throw new Error(
@@ -245,6 +241,17 @@ export class JoysoundAPI extends RESTDataSource {
     }
 
     return result;
+  }
+
+  // Whether a request that failed with these credentials is worth repeating.
+  private async logInAgain(
+    failed: Awaited<ReturnType<JoysoundCredentialsProvider>>,
+  ) {
+    const provider = this.credsProvider as JoysoundCredentialsProvider & {
+      resetIfOlderThan?: (ms: number) => boolean;
+    };
+    provider.resetIfOlderThan?.(RELOGIN_MIN_AGE_MS);
+    return (await provider()) !== failed;
   }
 
   getArtistListByKeyword(keyword: string, start: number, count: number) {
@@ -282,7 +289,10 @@ export class JoysoundAPI extends RESTDataSource {
     return promise;
   }
 
-  private async fetchSongDetail(id: string) {
+  private async fetchSongDetail(
+    id: string,
+    mayLogInAgain: boolean = true,
+  ): Promise<JoysoundSongDetail> {
     const creds = await this.credsProvider();
 
     const data = await this.get(`songdetail/${id}`, {
@@ -298,6 +308,15 @@ export class JoysoundAPI extends RESTDataSource {
 
     for (const matchData of data.matchAll(re)) {
       results.push(matchData[1]);
+    }
+
+    // The login page has none of them, and that is what a dead session gets.
+    if (
+      results.length === 0 &&
+      mayLogInAgain &&
+      (await this.logInAgain(creds))
+    ) {
+      return this.fetchSongDetail(id, false);
     }
 
     const name = results[0];
