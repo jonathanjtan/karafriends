@@ -244,6 +244,46 @@ function kanjiPhraseToRomaji(
   return kanaReadingToRomaji(hiraganaPhrase);
 }
 
+// The kanji words that JOYSOUND's ruby doesn't cover. One with ruby over every
+// kanji keeps it, whatever stands next to it: ruby is where a song says that
+// 永遠 is sung とわ.
+function getUnreadTokens(
+  chars: JoysoundLyricsChar[],
+  tokenizedLyrics: AnalyzerResult[],
+): Set<number> {
+  const unreadTokens = new Set<number>();
+
+  let tokenizedLyricsIndex = 0;
+  let tokenizedLyricsCharIndex = 0;
+
+  for (const char of chars) {
+    const unicodeChar = decodeJoysoundText(char.charCode, char.font);
+
+    if (isSpaceUnicodeChar(unicodeChar)) {
+      continue;
+    }
+
+    if (
+      isKanjiUnicodeChar(unicodeChar) &&
+      char.font === 0 &&
+      char.furiganaIndex < 0 &&
+      !Kuroshiro.Util.hasKana(
+        tokenizedLyrics[tokenizedLyricsIndex].surface_form,
+      )
+    ) {
+      unreadTokens.add(tokenizedLyricsIndex);
+    }
+
+    [tokenizedLyricsIndex, tokenizedLyricsCharIndex] = advanceTokenPosition(
+      tokenizedLyrics,
+      tokenizedLyricsIndex,
+      tokenizedLyricsCharIndex,
+    );
+  }
+
+  return unreadTokens;
+}
+
 // The fixed part of a lyrics block, up to its first glyph.
 const LYRICS_BLOCK_HEADER_SIZE = 14;
 
@@ -641,6 +681,7 @@ function getNonKanaRomajiBlocks(
   tokenizedLyrics: AnalyzerResult[],
 ): JoysoundLyricsRomaji[] {
   const fillerRomajiBlocks = [];
+  const unreadTokens = getUnreadTokens(chars, tokenizedLyrics);
 
   let hiraganaPhrase = "";
 
@@ -669,14 +710,7 @@ function getNonKanaRomajiBlocks(
       continue;
     }
 
-    if (
-      isKanjiUnicodeChar(unicodeChar) &&
-      currGlyph.font === 0 &&
-      (currPhrase.length > 0 || currGlyph.furiganaIndex < 0) &&
-      !Kuroshiro.Util.hasKana(
-        tokenizedLyrics[tokenizedLyricsIndex].surface_form,
-      )
-    ) {
+    if (unreadTokens.has(tokenizedLyricsIndex)) {
       // Sentinel marking this glyph as resolved via dictionary/kuroshiro
       // lookup rather than a real furigana index (see the 6969 marker note
       // in getTokenIndexByXPos).
