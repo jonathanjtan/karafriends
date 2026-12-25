@@ -2033,6 +2033,10 @@ let playbackClock: PlaybackClockState | null = null;
 // slow probe when it isn't.
 let pitchTraceSubscribers = 0;
 
+// Whether the current song has ended or been skipped, and is only still the
+// current song because the next one hasn't started yet.
+let currentSongOver = false;
+
 function currentSongKey(): string | null {
   return db.currentSong ? queueItemKey(db.currentSong) : null;
 }
@@ -2046,15 +2050,8 @@ let resumes: { songKey: string | null; count: number } = {
 };
 
 // Whether a TV page that has just loaded should get the current song back.
-// Between songs the state is WAITING and the current song has already ended.
 function takeSongResume(): boolean {
-  if (
-    !db.currentSong ||
-    db.playbackState === PlaybackState.WAITING ||
-    db.playbackState === PlaybackState.SKIPPING
-  ) {
-    return false;
-  }
+  if (!db.currentSong || currentSongOver) return false;
   const songKey = currentSongKey();
   if (resumes.songKey !== songKey) resumes = { songKey, count: 0 };
   resumes.count += 1;
@@ -2303,13 +2300,13 @@ function saveDb() {
         pitchShiftSemis: 0,
         currentSong: null,
         currentSongAdhocLyrics: [],
-        // Re-queue the in-flight song so it survives a restart, but only if
-        // there is one; a bare [db.currentSong, ...] spread persisted a null
-        // on every idle-time save, which then broke the (non-nullable) queue
-        // query on the next launch.
-        songQueue: [db.currentSong, ...db.songQueue].filter(
-          (song): song is QueueItem => song !== null,
-        ),
+        // Re-queue the in-flight song so it survives a restart, unless it is
+        // over and would be sung a second time. Filtered because a null in
+        // here breaks the (non-nullable) queue query on the next launch.
+        songQueue: [
+          currentSongOver ? null : db.currentSong,
+          ...db.songQueue,
+        ].filter((song): song is QueueItem => song !== null),
         downloadQueue: [],
         // A fresh process is never mid-song; restoring a stale PLAYING from a
         // session killed mid-song left the renderer waiting forever (no BGM,
@@ -4559,6 +4556,7 @@ const resolvers = {
       });
 
       db.currentSong = newSong;
+      currentSongOver = false;
       pubsub.publish(SubscriptionEvent.CurrentSongChanged, {
         currentSongChanged: db.currentSong,
       });
@@ -4728,6 +4726,7 @@ const resolvers = {
         },
       });
       if (db.currentSong) {
+        currentSongOver = true;
         db.playbackState = PlaybackState.SKIPPING;
         pubsub.publish(SubscriptionEvent.PlaybackStateChanged, {
           playbackStateChanged: db.playbackState,
@@ -5069,6 +5068,11 @@ const resolvers = {
       args: { playbackState: PlaybackState },
     ): boolean => {
       db.playbackState = args.playbackState;
+      // The TV goes to WAITING when a song has ended. A restart from there
+      // plays the same song again.
+      currentSongOver =
+        args.playbackState === PlaybackState.WAITING ||
+        args.playbackState === PlaybackState.SKIPPING;
       pubsub.publish(SubscriptionEvent.PlaybackStateChanged, {
         playbackStateChanged: args.playbackState,
       });
