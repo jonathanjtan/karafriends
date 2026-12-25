@@ -954,12 +954,20 @@ async function parseLyricsBlock(
     const tokenizedLyrics = await kuroshiro.analyzer.parse(
       rawLyrics.replace(/[ 　]/g, ""),
     );
-    const okuriganaLyrics = await kuroshiro.kuroshiro.convert(rawLyrics, {
-      mode: "okurigana",
-      to: "hiragana",
-      delimiter_start: "¬",
-      delimiter_end: "¬",
-    });
+    // Kuroshiro joins 走っ to what follows it and puts that into a RegExp
+    // unescaped. A half-width bracket there throws, which costs every line of
+    // the song its romaji, so those symbols are made full-width.
+    const okuriganaLyrics = await kuroshiro.kuroshiro.convert(
+      rawLyrics.replace(/(?<=[っッ][!-~]*)[!-~]/g, (char) =>
+        String.fromCharCode(char.charCodeAt(0) + 0xfee0),
+      ),
+      {
+        mode: "okurigana",
+        to: "hiragana",
+        delimiter_start: "¬",
+        delimiter_end: "¬",
+      },
+    );
 
     const mainRomaji = getMainRomajiBlocks(
       chars,
