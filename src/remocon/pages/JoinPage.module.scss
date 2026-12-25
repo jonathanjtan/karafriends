@@ -42,7 +42,8 @@
   font-size: 15px;
   font-variant-numeric: tabular-nums;
   word-break: break-all;
-  user-select: all;
+  // Prefixed only, see EmoteButtons.
+  -webkit-user-select: all;
 }
 
 .copyButton {

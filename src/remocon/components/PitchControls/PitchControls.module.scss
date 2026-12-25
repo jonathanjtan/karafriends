@@ -10,7 +10,8 @@
   line-height: 48px;
   color: var(--on-chrome);
   cursor: default;
-  user-select: none;
+  // Prefixed only, see EmoteButtons.
+  -webkit-user-select: none;
 }
 
 .symbol {

@@ -11,7 +11,8 @@
 .emoteItem {
   font-size: 28px;
   line-height: 48px;
-  user-select: none;
+  // iPhones only know the prefixed name. The build drops it when the plain one
+  // is there too.
   -webkit-user-select: none;
 }
 
