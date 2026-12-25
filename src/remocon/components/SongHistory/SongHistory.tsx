@@ -1,5 +1,6 @@
 import React from "react";
 import { graphql, usePaginationFragment } from "react-relay";
+import { useNavigationType } from "react-router";
 
 import { invariant } from "ts-invariant";
 import useRetryableLazyLoadQuery from "../../hooks/useRetryableLazyLoadQuery";
@@ -97,10 +98,16 @@ const historyPaginationQuery = graphql`
 `;
 
 const History = () => {
+  const navigationType = useNavigationType();
   const queryData = useRetryableLazyLoadQuery<SongHistoryViewQuery>(
     historyViewQuery,
     {},
-    { fetchPolicy: "store-and-network" },
+    // A refetch replaces every page loaded with More, so going back keeps the
+    // list it left, and only opening the page asks for the newest songs.
+    {
+      fetchPolicy:
+        navigationType === "POP" ? "store-or-network" : "store-and-network",
+    },
   );
 
   const { data, hasNext, loadNext, isLoadingNext } = usePaginationFragment<
