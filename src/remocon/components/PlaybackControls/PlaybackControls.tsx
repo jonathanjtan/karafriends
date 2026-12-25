@@ -1,5 +1,5 @@
 import classnames from "classnames";
-import React from "react";
+import React, { useEffect, useState } from "react";
 // tslint:disable-next-line:no-submodule-imports
 import { MdPause, MdPlayArrow, MdReplay, MdSkipNext } from "react-icons/md";
 import { graphql, useMutation } from "react-relay";
@@ -26,6 +26,10 @@ const playbackControlsMutation = graphql`
     setPlaybackState(playbackState: $playbackState, songKey: $songKey)
   }
 `;
+
+// Somebody about to press skip needs this long to notice that somebody else
+// just did, or that the song has ended by itself.
+const SKIP_SETTLE_MS = 1000;
 
 const PlaybackControls = () => {
   const { playbackState } = usePlaybackState();
@@ -60,8 +64,21 @@ const PlaybackControls = () => {
   const disabled = !isPlaybackControllable || !isUserEntitled;
   // Between songs, and during a break, there's nothing to pause or restart, but
   // a skip starts the next song right away.
-  const skipDisabled =
-    disabled && !(isUserEntitled && playbackState === "WAITING" && currentSong);
+  const canSkip =
+    !disabled || (isUserEntitled && playbackState === "WAITING" && currentSong);
+
+  // What a skip would do now: end this song or, once it is over, start the next
+  // one. Right after that changes, a tap is still meant for how it was before.
+  const skipTarget = `${songKey} ${playbackState === "WAITING"}`;
+  const [settledSkipTarget, setSettledSkipTarget] = useState<string>();
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setSettledSkipTarget(skipTarget),
+      SKIP_SETTLE_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [skipTarget]);
+  const skipDisabled = !canSkip || settledSkipTarget !== skipTarget;
 
   return (
     <>
