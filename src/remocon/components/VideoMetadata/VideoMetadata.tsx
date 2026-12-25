@@ -19,7 +19,10 @@ const VideoMetadata = ({ videoSource, videoInfo }: Props) => {
   const channelUrl =
     videoSource === "youtube"
       ? `https://www.youtube.com/channel/${videoInfo.channelId}`
-      : `https://www.nicovideo.jp/user/${videoInfo.channelId}`;
+      : videoInfo.channelId.startsWith("ch")
+        ? // Official uploads belong to a channel, not to a user.
+          `https://ch.nicovideo.jp/${videoInfo.channelId}`
+        : `https://www.nicovideo.jp/user/${videoInfo.channelId}`;
 
   return (
     <div>
