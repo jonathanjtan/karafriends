@@ -114,13 +114,22 @@ impl Finalize for InputDevice {}
 impl InputDevice {
     pub fn collect_devices<Collector: FromIterator<(String, cpal::StreamConfig)>>(
     ) -> Result<Collector> {
-        _input_devices()?
-            .map(|(input_device, device_type)| {
-                let (input_config, _) = best_config(input_device.supported_input_configs()?, None)
-                    .ok_or("No supported input configs")?;
-                Ok((_device_name(&input_device, &device_type), input_config))
+        // One device that won't open mustn't hide the others. ALSA lists plugins
+        // that can't record, and a mic can be in use or have just been unplugged.
+        Ok(_input_devices()?
+            .filter_map(|(input_device, device_type)| {
+                let name = _device_name(&input_device, &device_type);
+                let configs = match input_device.supported_input_configs() {
+                    Ok(configs) => configs,
+                    Err(e) => {
+                        eprintln!("Leaving out input device {}: {}", name, e);
+                        return None;
+                    }
+                };
+                let (input_config, _) = best_config(configs, None)?;
+                Some((name, input_config))
             })
-            .collect::<Result<Collector>>()
+            .collect())
     }
 
     pub fn new(name: &str, channel_selection: usize) -> Result<Self> {

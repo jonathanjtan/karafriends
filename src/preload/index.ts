@@ -66,9 +66,8 @@ contextBridge.exposeInMainWorld("karafriends", {
     close: (): void => ipcRenderer.send("close-qr-panel"),
   },
   nativeAudio: {
-    // Called while rendering, where a throw takes the player down with it, and
-    // one device that won't describe itself (a mic just unplugged) is enough to
-    // fail the whole list. Not remembered then, so the next call asks again.
+    // Called while rendering, where a throw takes the player down with it. A
+    // list that failed is not remembered, so the next call asks again.
     inputDevices: () => {
       try {
         listedInputDevices ??= nativeAudio.inputDevices();
