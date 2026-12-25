@@ -4,6 +4,7 @@ mod pitch_detector;
 mod pitch_framer;
 mod reverb_module;
 
+#[cfg(not(target_os = "linux"))]
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::iter::{FromIterator, Iterator};
@@ -115,13 +116,8 @@ impl InputDevice {
     ) -> Result<Collector> {
         _input_devices()?
             .map(|(input_device, device_type)| {
-                let mut supported_input_configs: Vec<_> =
-                    input_device.supported_input_configs()?.collect();
-                supported_input_configs.sort_by(|a, b| compare_configs(a, b, None));
-                let best_supported_input_config = supported_input_configs
-                    .last()
+                let (input_config, _) = best_config(input_device.supported_input_configs()?, None)
                     .ok_or("No supported input configs")?;
-                let input_config = supported_config_to_config(best_supported_input_config);
                 Ok((_device_name(&input_device, &device_type), input_config))
             })
             .collect::<Result<Collector>>()
@@ -143,12 +139,9 @@ impl InputDevice {
         let input_device = input_devices
             .get(name)
             .ok_or(format!("Could not find device: {}", name))?;
-        let mut supported_input_configs: Vec<_> = input_device.supported_input_configs()?.collect();
-        supported_input_configs.sort_by(|a, b| compare_configs(a, b, None));
-        let best_supported_input_config = supported_input_configs
-            .last()
-            .ok_or("No supported input configs")?;
-        let input_config = supported_config_to_config(best_supported_input_config);
+        let (input_config, input_format) =
+            best_config(input_device.supported_input_configs()?, None)
+                .ok_or("No supported input configs")?;
         // Out of range would panic in the audio callback and take the process down.
         if channel_selection >= input_config.channels as usize {
             return Err(format!("{} has no channel {}", name, channel_selection).into());
@@ -158,33 +151,25 @@ impl InputDevice {
             "Created input device {} with config {:#?}, sample format {:#?}",
             input_device.id()?,
             input_config,
-            best_supported_input_config.sample_format(),
+            input_format,
         );
 
         let output_host = cpal::default_host();
         let output_device = output_host
             .default_output_device()
             .ok_or("No default output device")?;
-        let mut supported_output_configs: Vec<_> =
-            output_device.supported_output_configs()?.collect();
-        supported_output_configs
-            .sort_by(|a, b| compare_configs(a, b, Some(input_config.sample_rate)));
-        let best_supported_output_config = supported_output_configs
-            .last()
-            .ok_or("No supported output configs")?;
-        let mut output_config = supported_config_to_config(best_supported_output_config);
-        if input_config.sample_rate >= best_supported_output_config.min_sample_rate()
-            && input_config.sample_rate <= best_supported_output_config.max_sample_rate()
-        {
-            output_config.sample_rate = input_config.sample_rate;
-        }
+        let (output_config, output_format) = best_config(
+            output_device.supported_output_configs()?,
+            Some(input_config.sample_rate),
+        )
+        .ok_or("No supported output configs")?;
         let output_channels = output_config.channels as usize;
 
         println!(
             "Created output device {} with config {:#?}, sample format {:#?}",
             output_device.id()?,
             output_config,
-            best_supported_output_config.sample_format(),
+            output_format,
         );
 
         let pitch_sample_count =
@@ -243,7 +228,7 @@ impl InputDevice {
                 )
             }};
         }
-        let input_stream = match best_supported_input_config.sample_format() {
+        let input_stream = match input_format {
             cpal::SampleFormat::U8 => input_stream_for!(u8),
             cpal::SampleFormat::U16 => input_stream_for!(u16),
             cpal::SampleFormat::U32 => input_stream_for!(u32),
@@ -270,7 +255,7 @@ impl InputDevice {
                 )
             }};
         }
-        let output_stream = match best_supported_output_config.sample_format() {
+        let output_stream = match output_format {
             cpal::SampleFormat::U8 => output_stream_for!(u8),
             cpal::SampleFormat::U16 => output_stream_for!(u16),
             cpal::SampleFormat::U32 => output_stream_for!(u32),
@@ -485,6 +470,79 @@ pub(crate) fn rms(samples: &[f32]) -> f32 {
     (samples.iter().map(|s| s * s).sum::<f32>() / samples.len() as f32).sqrt()
 }
 
+/// The device's best config, at the desired sample rate if it has that one.
+#[cfg(not(target_os = "linux"))]
+fn best_config(
+    configs: impl Iterator<Item = cpal::SupportedStreamConfigRange>,
+    desired_sample_rate: Option<cpal::SampleRate>,
+) -> Option<(cpal::StreamConfig, cpal::SampleFormat)> {
+    let best = configs.max_by(|a, b| compare_configs(a, b, desired_sample_rate))?;
+    let mut config = supported_config_to_config(&best);
+    if let Some(sample_rate) = desired_sample_rate.filter(|rate| best.contains_rate(*rate)) {
+        config.sample_rate = sample_rate;
+    }
+    Some((config, best.sample_format()))
+}
+
+/// The device's best config, at the desired sample rate if it has that one.
+///
+/// ALSA's PulseAudio and PipeWire plugins convert in software, so they claim
+/// one-frame buffers, 384kHz and dozens of channels. The machine can't keep up
+/// with a mic opened like that, so the extremes that `compare_configs` looks for
+/// elsewhere are the wrong pick here.
+#[cfg(target_os = "linux")]
+fn best_config(
+    configs: impl Iterator<Item = cpal::SupportedStreamConfigRange>,
+    desired_sample_rate: Option<cpal::SampleRate>,
+) -> Option<(cpal::StreamConfig, cpal::SampleFormat)> {
+    let mut configs: Vec<_> = configs.collect();
+    let (min_channels, max_channels) = configs
+        .iter()
+        .map(|config| config.channels())
+        .minmax()
+        .into_option()?;
+    // The channel count of a plugin says nothing about the mic behind it, and
+    // stereo is enough there. Hardware keeps all of its channels.
+    let is_plugin = min_channels == 1 && max_channels >= 32;
+    if is_plugin {
+        configs.retain(|config| config.channels() <= 2);
+    }
+
+    let has_desired_rate = |config: &cpal::SupportedStreamConfigRange| {
+        desired_sample_rate.is_some_and(|rate| config.contains_rate(rate))
+    };
+    let best = configs.into_iter().max_by(|a, b| {
+        has_desired_rate(a)
+            .cmp(&has_desired_rate(b))
+            .then(a.channels().cmp(&b.channels()))
+            .then_with(|| a.cmp_default_heuristics(b))
+    })?;
+    let config = desired_sample_rate
+        .and_then(|rate| best.try_with_sample_rate(rate))
+        .or_else(|| best.try_with_standard_sample_rate())
+        .unwrap_or_else(|| best.with_max_sample_rate());
+
+    // About 5ms, as a power of two because PipeWire rounds down to one. The
+    // PulseAudio plugin, the one that stops at 32 channels, needs 10ms: with
+    // less, its output underruns and never comes back.
+    let is_pulseaudio = is_plugin && max_channels == 32;
+    let period = config.sample_rate() / if is_pulseaudio { 100 } else { 200 };
+    let buffer_size = match config.buffer_size() {
+        cpal::SupportedBufferSize::Range { min, max } => {
+            cpal::BufferSize::Fixed(period.next_power_of_two().clamp(*min, *max))
+        }
+        cpal::SupportedBufferSize::Unknown => cpal::BufferSize::Default,
+    };
+    Some((
+        cpal::StreamConfig {
+            buffer_size,
+            ..config.config()
+        },
+        config.sample_format(),
+    ))
+}
+
+#[cfg(not(target_os = "linux"))]
 fn compare_configs(
     a: &cpal::SupportedStreamConfigRange,
     b: &cpal::SupportedStreamConfigRange,
@@ -537,6 +595,7 @@ fn compare_configs(
     a.cmp_default_heuristics(b)
 }
 
+#[cfg(not(target_os = "linux"))]
 fn supported_config_to_config(
     config_range: &cpal::SupportedStreamConfigRange,
 ) -> cpal::StreamConfig {
@@ -617,6 +676,46 @@ mod tests {
             }
             assert_eq!(got, 1, "{} left a prime factor above 5", sample_rate);
         }
+    }
+
+    // What cpal lists for the PulseAudio and PipeWire plugins, and for a USB mic.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn best_config_picks_what_a_linux_machine_can_keep_up_with() {
+        let ranges = |channels: std::ops::RangeInclusive<u16>, rates: (u32, u32)| {
+            let formats = [cpal::SampleFormat::I16, cpal::SampleFormat::F32];
+            channels
+                .cartesian_product(formats)
+                .map(move |(channels, format)| {
+                    let min = 128 / (channels as u32 * format.sample_size() as u32);
+                    let buffer_size = cpal::SupportedBufferSize::Range {
+                        min: min.max(1),
+                        max: 4096,
+                    };
+                    cpal::SupportedStreamConfigRange::new(
+                        channels,
+                        rates.0,
+                        rates.1,
+                        buffer_size,
+                        format,
+                    )
+                })
+        };
+        let best = |channels, rates, desired| {
+            let (config, format) = best_config(ranges(channels, rates), desired).unwrap();
+            assert_eq!(format, cpal::SampleFormat::F32);
+            let cpal::BufferSize::Fixed(buffer_size) = config.buffer_size else {
+                panic!("no buffer size");
+            };
+            (config.channels, config.sample_rate, buffer_size)
+        };
+
+        assert_eq!(best(1..=32, (1, 384000), None), (2, 48000, 512));
+        assert_eq!(best(1..=64, (1, 384000), None), (2, 48000, 256));
+        assert_eq!(best(1..=64, (1, 384000), Some(44100)), (2, 44100, 256));
+        assert_eq!(best(1..=1, (44100, 44100), None), (1, 44100, 256));
+        assert_eq!(best(1..=1, (16000, 16000), Some(48000)), (1, 16000, 128));
+        assert_eq!(best(18..=18, (44100, 96000), None), (18, 48000, 256));
     }
 
     #[test]
