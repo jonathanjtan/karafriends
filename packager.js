@@ -5,7 +5,6 @@ const path = require("path");
 
 const sevenBin = require("7zip-bin");
 const packager = require("electron-packager");
-const { glob } = require("glob");
 
 // Node exits with 0 when a library stops without settling its promise, so the
 // run counts as failed until it reaches the end.
@@ -21,7 +20,11 @@ const isUnusedCopy = (file) =>
     "",
     "/package.json",
     "/build",
-    ...(await glob("build/prod/**", { posix: true }))
+    "/build/prod",
+    ...fs
+      .readdirSync("build/prod", { recursive: true })
+      // The packager asks about paths with forward slashes on Windows too.
+      .map((file) => `build/prod/${file.replaceAll(path.sep, "/")}`)
       .filter((file) => !isUnusedCopy(file))
       .map((file) => `/${file}`),
   ]);
@@ -69,8 +72,11 @@ const isUnusedCopy = (file) =>
   // buried in resources/. Windows-only: it resets %APPDATA%/%LOCALAPPDATA%
   // paths that only exist on that platform.
   if (process.platform === "win32") {
-    for (const file of await glob("userTools/*")) {
-      fs.copyFileSync(file, path.join(String(output), path.basename(file)));
+    for (const file of fs.readdirSync("userTools")) {
+      fs.copyFileSync(
+        path.join("userTools", file),
+        path.join(String(output), file),
+      );
     }
   }
 
