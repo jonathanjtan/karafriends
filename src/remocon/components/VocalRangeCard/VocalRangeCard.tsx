@@ -4,6 +4,7 @@ import { graphql } from "react-relay";
 import { Link } from "react-router";
 import useRetryableLazyLoadQuery from "../../hooks/useRetryableLazyLoadQuery";
 
+import dayLabel from "../../../common/dayLabel";
 import { midiToNoteName } from "../../../common/tuningExercise";
 import useUserIdentity from "../../hooks/useUserIdentity";
 import { withLoader } from "../Loader";
@@ -23,14 +24,6 @@ const vocalRangeQuery = graphql`
     }
   }
 `;
-
-function whenLabel(timestamp: number): string {
-  const days = Math.floor((Date.now() - timestamp) / (24 * 60 * 60 * 1000));
-  if (days <= 0) return "measured today";
-  if (days === 1) return "measured yesterday";
-  if (days < 30) return `measured ${days} days ago`;
-  return `measured ${new Date(timestamp).toLocaleDateString()}`;
-}
 
 // The stored result of the warm-up, on the profile page because it is a fact
 // about you rather than about a song.
@@ -87,7 +80,8 @@ const VocalRangeCard = () => {
         </div>
       ) : null}
       <div className={styles.meta}>
-        {whenLabel(range.timestamp)} · <Link to="/tuning">measure again</Link>
+        measured {dayLabel(range.timestamp)} ·{" "}
+        <Link to="/tuning">measure again</Link>
       </div>
       {range.hitFloor || range.hitCeiling ? (
         <div className={styles.meta}>
