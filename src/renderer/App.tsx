@@ -61,6 +61,23 @@ interface SavedMic {
   channel: number;
 }
 
+// Null, with a message on the big screen, if the mic can't be opened.
+function openMic(name: string, channel: number): InputDevice | null {
+  try {
+    return new InputDevice(name, channel);
+  } catch (e) {
+    console.error(`Failed to open mic ${name}:`, e);
+    const label = window.karafriends.nativeAudio
+      .inputDevices()
+      .find(([listedName]) => listedName === name)?.[2];
+    M.toast({
+      html: `<span>⚠️ Couldn't open ${escapeHtml(label ?? name)}. Pick it again in Settings</span>`,
+      displayLength: 10000,
+    });
+    return null;
+  }
+}
+
 function clampSidebarWidth(width: number): number {
   return Math.min(
     Math.max(width, MIN_SIDEBAR_WIDTH),
@@ -244,12 +261,10 @@ function App(props: {
   }));
 
   const selectMic = (index: number, name: string, channel: number) => {
+    const newMic = openMic(name, channel);
+    if (!newMic) return;
     const updatedMics = [...mics];
-    const oldMic = updatedMics.splice(
-      index,
-      1,
-      new InputDevice(name, channel),
-    )[0];
+    const oldMic = updatedMics.splice(index, 1, newMic)[0];
     if (oldMic) oldMic.stop();
     setMics(updatedMics);
   };
@@ -302,15 +317,7 @@ function App(props: {
         ({ name, channel }: SavedMic) =>
           name in channelCounts && channel < channelCounts[name],
       )
-      .flatMap(({ name, channel }: SavedMic) => {
-        // One mic that won't open mustn't take the big screen down with it.
-        try {
-          return [new InputDevice(name, channel)];
-        } catch (e) {
-          console.error(`Failed to open saved mic ${name}:`, e);
-          return [];
-        }
-      });
+      .flatMap(({ name, channel }: SavedMic) => openMic(name, channel) ?? []);
 
     // Not setMics, which would save this list over the one just read: a mic
     // that happened to be unplugged at launch would be forgotten for good.
