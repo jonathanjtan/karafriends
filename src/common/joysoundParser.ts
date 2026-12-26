@@ -8,6 +8,7 @@ import { toKatakana } from "wanakana";
 
 import { RUBY_FONT_SIZE, RUBY_FONT_STROKE } from "../common/constants";
 import kanjiToReading from "./dictionary.json";
+import { expandIterationMark } from "./kana";
 import {
   TelopAnnotations,
   TelopBlock,
@@ -545,19 +546,6 @@ function getSmallKeReading(
 
 // The fixed part of a lyrics block, up to its first glyph.
 const LYRICS_BLOCK_HEADER_SIZE = 14;
-
-// The kana that ゝ and ゞ stand for, given the one before.
-function expandIterationMark(mark: string, previous: string): string {
-  const base = previous.normalize("NFD").charAt(0);
-
-  if (mark === "ゝ" || mark === "ヽ") {
-    return base;
-  }
-
-  const voiced = `${base}\u3099`.normalize("NFC");
-
-  return voiced.length === 1 ? voiced : base;
-}
 
 // Stands for the consonant of a kanji that has no ruby (真っ赤). Its reading is
 // only known once every block is, see resolvePendingSokuon.

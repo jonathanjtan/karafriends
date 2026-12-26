@@ -55,6 +55,7 @@ import {
   getJoysoundLyricsLines,
   getSongDuration,
 } from "../common/joysoundParser";
+import { toPlainWidth } from "../common/kana";
 import { readJsonFile, writeFileAtomic } from "../common/persistedFile";
 import { SCORING_FORMULA_VERSION } from "../common/scoring";
 import { parseScoringData } from "../common/scoringData";
@@ -217,6 +218,23 @@ function stripReadingNoise(text: string): string {
   ).trim();
 }
 
+// Forms of common kanji that turn up in names and that kuromoji doesn't know.
+const KANJI_VARIANTS: Record<string, string> = {
+  髙: "高",
+  﨑: "崎",
+  濵: "浜",
+  德: "徳",
+  "𠮷": "吉",
+};
+
+// The name in the characters kuromoji knows. It has no words in half-width kana.
+function toReadableName(text: string): string {
+  return toPlainWidth(text).replace(
+    /[髙﨑濵德𠮷]/gu,
+    (kanji) => KANJI_VARIANTS[kanji],
+  );
+}
+
 function normalizeForYomiMatch(name: string): string {
   // Strip dot-like separators too: DAM and JOYSOUND punctuate the same artist
   // differently (e.g. DAM "涼宮ハルヒ(CV.平野綾)" vs JOYSOUND "涼宮ハルヒ(C.V.平野綾)"),
@@ -248,8 +266,13 @@ function loadReadingCache(): void {
   try {
     const parsed = readJsonFile(READING_CACHE_PATH) ?? {};
     for (const [key, value] of Object.entries(parsed)) {
-      if (value && typeof (value as CachedReading).yomi === "string") {
-        readingCache.set(key, value as CachedReading);
+      const reading = value as CachedReading | null;
+      if (
+        typeof reading?.yomi === "string" &&
+        // Guessed before toReadableName. Leaving it out has it guessed again.
+        (reading.canonical || toReadableName(reading.yomi) === reading.yomi)
+      ) {
+        readingCache.set(key, reading);
       }
     }
   } catch (e) {
@@ -335,7 +358,8 @@ async function toYomi(text: string): Promise<string> {
   if (text.length > MAX_YOMI_INPUT_LENGTH) return text;
 
   await kuroshiroReady;
-  const cleaned = stripReadingNoise(text) || text;
+  const readable = toReadableName(text);
+  const cleaned = stripReadingNoise(readable) || readable;
   let yomi: string;
   try {
     yomi = await kuroshiro.convert(cleaned, {
