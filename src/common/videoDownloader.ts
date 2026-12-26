@@ -844,6 +844,10 @@ function downloadJoysoundYoutubeVideoPromise(
 // linear fit recovers the rate difference, and the compose pipeline slows
 // or speeds the video's timestamps to match (stretchJoysoundVideoPromise,
 // a copy-codec -itsscale remux) before the usual trim/pad.
+//
+// Last, findWholeMelodyOffset compares the result with every other offset the
+// video has room for, and replaces it when the melody of the whole song clearly
+// belongs somewhere else, such as after a story of more than MAX_OFFSET.
 
 const INTRO_SYNC_REFERENCE_SEC = 20;
 const INTRO_SYNC_MAX_DECODE_SEC = 600;
@@ -959,6 +963,28 @@ const INTRO_SYNC_DRIFT_CHECK_NOTES = 64;
 const INTRO_SYNC_DRIFT_CHECK_SEARCH_MS = 800;
 const INTRO_SYNC_DRIFT_CHECK_STEP_MS = 50;
 const INTRO_SYNC_DRIFT_CHECK_MIN_MARGIN = 0.1;
+// Whole-melody check. Everything above starts from envelope peaks within
+// MAX_OFFSET of the start, so when the right offset is not among them (a story
+// before the song longer than that, or a peak that fell between two coarse
+// windows) the best phrase alias can pass every gate. This check needs no
+// candidates: it tries every offset at which the video can hold the whole
+// melody. A phrase alias can fake the head notes, so an offset only counts
+// when the melody sounds in every part of the song: MIN_PART_SCORE in each of
+// PARTS equal groups of notes, each matching best within MAX_WANDER of that
+// same offset, which leaves out videos that drift or wander. It also has to
+// score MIN_SCORE overall and beat every other alignment, and the one chosen
+// so far, by MIN_MARGIN. Shifting a song against itself always leaves one end
+// without its notes, and a video that repeats the song ties with itself. On
+// generated songs true offsets scored 1.7-3.0 and at least 0.55 more than any
+// alias, and 1100 pairs of different songs reached 1.2 with margins under 0.2.
+// FRAME_MS is both the resolution of the spectrum and the step between
+// offsets.
+const INTRO_SYNC_WHOLE_FRAME_MS = 100;
+const INTRO_SYNC_WHOLE_PARTS = 6;
+const INTRO_SYNC_WHOLE_MIN_SCORE = 1.4;
+const INTRO_SYNC_WHOLE_MIN_PART_SCORE = 0.8;
+const INTRO_SYNC_WHOLE_MAX_WANDER_MS = 300;
+const INTRO_SYNC_WHOLE_MIN_MARGIN = 0.5;
 // The analysis takes a second or more on a repetitive song, on the same event
 // loop that answers the phones and serves the video files to the TV. Its loops
 // give way to everything else once they have held the event loop this long.
@@ -1981,6 +2007,151 @@ async function constantOffsetBeatingDrift(
   return bestConstant.offsetMs;
 }
 
+// The one constant offset at which the video plays the whole guide melody, or
+// null when there is no such offset or it is not clearly better than all others
+// and than the current choice (see INTRO_SYNC_WHOLE_*). Unlike the candidate
+// stages it is not limited to MAX_OFFSET, only by the video having to be long
+// enough. currentScore is the current choice on the same measure.
+async function findWholeMelodyOffset(
+  videoPcm: Float64Array,
+  notes: GuideMelodyNote[],
+  current: IntroSyncMeasurement | null,
+): Promise<(OffsetCandidate & { currentScore: number }) | null> {
+  const frameMs = INTRO_SYNC_WHOLE_FRAME_MS;
+  const frameSamples = (frameMs / 1000) * INTRO_SYNC_SAMPLE_RATE_HZ;
+  const frameCount = Math.floor(videoPcm.length / frameSamples);
+  const lastNoteEndMs = Math.max(...notes.map((note) => note.endMs));
+  const maxOffsetMs = Math.max(
+    INTRO_SYNC_MAX_OFFSET_MS,
+    frameCount * frameMs - lastNoteEndMs,
+  );
+  const offsetCount =
+    Math.floor((maxOffsetMs + INTRO_SYNC_MAX_OFFSET_MS) / frameMs) + 1;
+  const partOf = (i: number) =>
+    Math.floor((i * INTRO_SYNC_WHOLE_PARTS) / notes.length);
+  const partCounts = new Array<number>(INTRO_SYNC_WHOLE_PARTS).fill(0);
+  notes.forEach((_, i) => partCounts[partOf(i)]++);
+
+  // Running total of the video's power at one pitch, so that the power of a
+  // note at any offset is one subtraction.
+  const totals = new Map<number, Float64Array>();
+  const runningPowerAt = async (midi: number): Promise<Float64Array> => {
+    let total = totals.get(midi);
+    if (total === undefined) {
+      total = new Float64Array(frameCount + 1);
+      totals.set(midi, total);
+      const freqHz = midiToHz(midi);
+      if (freqHz < INTRO_SYNC_SAMPLE_RATE_HZ / 2) {
+        for (let frame = 0; frame < frameCount; frame++) {
+          if (frame % 100 === 0) await yieldAfterLongTurn();
+          const start = frame * frameSamples;
+          total[frame + 1] =
+            total[frame] +
+            goertzelPower(videoPcm, start, start + frameSamples, freqHz);
+        }
+      }
+    }
+    return total;
+  };
+
+  // Whether each part of the song has the melody at offset k, and has it there
+  // rather than somewhat earlier or later.
+  const wanderFrames = INTRO_SYNC_WHOLE_MAX_WANDER_MS / frameMs;
+  const nearbyFrames = INTRO_SYNC_DRIFT_TOLERANCE_MS / frameMs;
+  const everyPartMatches = (partSums: Float64Array[], k: number) =>
+    partSums.every((sums, part) => {
+      if (sums[k] < INTRO_SYNC_WHOLE_MIN_PART_SCORE * partCounts[part]) {
+        return false;
+      }
+      for (let away = wanderFrames + 1; away <= nearbyFrames; away++) {
+        if (sums[k - away] > sums[k] || sums[k + away] > sums[k]) return false;
+      }
+      return true;
+    });
+
+  const scored: (OffsetCandidate & { everyPart: boolean })[] = [];
+  let currentScore = 0;
+  for (const shift of INTRO_SYNC_MELODY_TRANSPOSE_SEMIS) {
+    const counts = new Uint32Array(offsetCount);
+    const partSums = partCounts.map(() => new Float64Array(offsetCount));
+    let currentSum = 0;
+    let currentCount = 0;
+    for (let i = 0; i < notes.length; i++) {
+      const midi = notes[i].midi + shift;
+      const on = [await runningPowerAt(midi), await runningPowerAt(midi + 12)];
+      const off: Float64Array[] = [];
+      for (const semis of [-2.5, -1.5, 1.5, 2.5, 9.5, 10.5, 13.5, 14.5]) {
+        off.push(await runningPowerAt(midi + semis));
+      }
+      await yieldAfterLongTurn();
+      const salienceBetween = (start: number, end: number) => {
+        const onPower = Math.max(
+          on[0][end] - on[0][start],
+          on[1][end] - on[1][start],
+        );
+        let offPower = 0;
+        for (const total of off) offPower += total[end] - total[start];
+        return Math.log10((onPower + 1e-9) / (offPower / off.length + 1e-9));
+      };
+
+      const { startMs, endMs } = notes[i];
+      const frames = Math.max(1, Math.round((endMs - startMs) / frameMs));
+      const firstFrame = Math.round(
+        (startMs - INTRO_SYNC_MAX_OFFSET_MS) / frameMs,
+      );
+      const sums = partSums[partOf(i)];
+      // A note outside the video adds nothing, which counts against its part.
+      const last = Math.min(offsetCount - 1, frameCount - frames - firstFrame);
+      for (let k = Math.max(0, -firstFrame); k <= last; k++) {
+        sums[k] += salienceBetween(firstFrame + k, firstFrame + k + frames);
+        counts[k]++;
+      }
+
+      if (current !== null) {
+        const start = Math.round(
+          (startMs + current.offsetMs) / current.videoStretchFactor / frameMs,
+        );
+        if (start >= 0 && start + frames <= frameCount) {
+          currentSum += salienceBetween(start, start + frames);
+          currentCount++;
+        }
+      }
+    }
+    if (currentCount >= notes.length / 2) {
+      currentScore = Math.max(currentScore, currentSum / currentCount);
+    }
+    for (let k = 0; k < offsetCount; k++) {
+      if (counts[k] < notes.length / 2) continue;
+      scored.push({
+        offsetMs: k * frameMs - INTRO_SYNC_MAX_OFFSET_MS,
+        score: partSums.reduce((acc, sums) => acc + sums[k], 0) / counts[k],
+        everyPart: everyPartMatches(partSums, k),
+      });
+    }
+  }
+
+  await yieldAfterLongTurn();
+  let winner = scored[0];
+  for (const entry of scored) {
+    if (entry.score > winner.score) winner = entry;
+  }
+  if (
+    winner === undefined ||
+    !winner.everyPart ||
+    winner.score < INTRO_SYNC_WHOLE_MIN_SCORE ||
+    winner.score - currentScore < INTRO_SYNC_WHOLE_MIN_MARGIN ||
+    scored.some(
+      (other) =>
+        Math.abs(other.offsetMs - winner.offsetMs) >
+          INTRO_SYNC_RUNNER_UP_SEPARATION_MS &&
+        winner.score - other.score < INTRO_SYNC_WHOLE_MIN_MARGIN,
+    )
+  ) {
+    return null;
+  }
+  return { offsetMs: winner.offsetMs, score: winner.score, currentScore };
+}
+
 // Estimates how a YouTube video's audio lines up with the Joysound karaoke
 // track: a signed head offset (ms) plus a timestamp stretch factor for
 // speed-shifted uploads. offsetMs positive: the video has extra head
@@ -2092,6 +2263,48 @@ export async function computeYoutubeIntroSync(
         method = `${method}+melody-constant`;
       } else {
         measurement = drift ?? { offsetMs, videoStretchFactor: 1 };
+      }
+    }
+
+    // The melody of the whole song overrules all of the above, but only where
+    // the two disagree about which part of the video is the song. Within
+    // RUNNER_UP_SEPARATION at mid-song they mean the same alignment, and the
+    // measurement above is the finer one and knows about drift.
+    if (guideMelodyNotes !== null && guideMelodyNotes.length > 0) {
+      const whole = await findWholeMelodyOffset(
+        videoSamples,
+        guideMelodyNotes,
+        measurement,
+      );
+      const midMs =
+        guideMelodyNotes[Math.floor(guideMelodyNotes.length / 2)].startMs;
+      if (
+        whole !== null &&
+        (measurement === null ||
+          Math.abs(
+            (midMs + measurement.offsetMs) / measurement.videoStretchFactor -
+              (midMs + whole.offsetMs),
+          ) > INTRO_SYNC_RUNNER_UP_SEPARATION_MS)
+      ) {
+        const voters = (
+          await anchorFinePeaksAround(
+            karaokeFineEnvelope,
+            videoFineEnvelope,
+            anchorPositionsMs(karaokeEnvelope),
+            whole.offsetMs,
+          )
+        ).filter((peak) => peak.score >= INTRO_SYNC_PEAK_VOTE_FLOOR);
+        const votedMs =
+          voters.length > 0 ? weightedMedianOffsetMs(voters) : whole.offsetMs;
+        const wholeOffsetMs =
+          Math.abs(votedMs - whole.offsetMs) <= INTRO_SYNC_WHOLE_MAX_WANDER_MS
+            ? votedMs
+            : whole.offsetMs;
+        console.info(
+          `computeYoutubeIntroSync: whole melody puts the song at offsetMs=${wholeOffsetMs} (melody ${whole.score.toFixed(3)}) instead of ${measurement === null ? "no estimate" : `offsetMs=${measurement.offsetMs} stretch=${measurement.videoStretchFactor.toFixed(5)} (melody ${whole.currentScore.toFixed(3)}, ${method})`}`,
+        );
+        measurement = { offsetMs: wholeOffsetMs, videoStretchFactor: 1 };
+        method = "whole-melody";
       }
     }
 

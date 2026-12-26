@@ -39,7 +39,7 @@ When downloads actually fail, see the `karaoke-service-troubleshooting` skill.
 
 ## Video ↔ karaoke sync (`computeYoutubeIntroSync`)
 
-Three stages.
+Three stages, a drift check, and a last look at the whole melody.
 
 (1) A coarse (100ms) envelope scan collects _every_ local correlation peak per
 anchor as a candidate offset. Never trust any single anchor's argmax: on
@@ -103,6 +103,29 @@ error is uniform but a wrong rate's grows through the song, so which notes get
 sampled swung the drift score by 0.2, enough to flip the verdict; refining the
 offset on a sample is fine), and the seed may have come from onset alignment, so
 the check re-derives the transposition itself.
+
+Last, **`findWholeMelodyOffset`** scores the guide melody of the whole song at
+every offset the video has room for, from -40s up. It needs no envelope peak,
+so it finds what the candidate stages can't: a song that starts more than 40s
+into the video (`INTRO_SYNC_MAX_OFFSET_MS` limits only the stages above and the
+onset fallback), or a true offset that never became a candidate, in which case
+a phrase alias can win with every gate passed. It replaces the result only when
+the melody sounds in all six parts of the song at one steady offset, more than
+1.5s away from the result at mid-song, and scores at least 0.5 above the result
+and above every other offset. So a video that drifts or wanders keeps what the
+drift check decided, and a video that plays the song twice keeps the first one.
+The gates were set on generated songs, not on real ones: each replacement logs
+`whole melody puts the song at` with both offsets and scores. It costs 0.4s to
+2s per song. Without melody data nothing beyond 40s is found.
+
+**An unrelated video still gets an offset**, nearly always from onset alignment
+and sometimes with a stretch. A minimum melody score can't sort those out:
+other generated songs score up to about 1.5 at the chosen offset, and Piano
+Man's own video scores about 1.2.
+
+The analysis runs on main's event loop, so every loop in it calls
+`yieldAfterLongTurn`. A new one has to as well: without it a song froze the
+phones and the TV's video for 0.4s to 1.6s.
 
 Positive offset → `-ss` trim; negative (karaoke has extra head material, e.g. a
 count-off) → frozen-first-frame front-pad. When cross-correlation is
