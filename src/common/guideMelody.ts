@@ -163,7 +163,7 @@ async function trackFramePitches(
     offset + FRAME_SAMPLES <= samples.length;
     offset += HOP_SAMPLES
   ) {
-    if (frames.length % 500 === 499) await yieldToEventLoop();
+    if (frames.length % 50 === 49) await yieldToEventLoop();
 
     let sumSq = 0;
     for (let i = offset; i < offset + FRAME_SAMPLES; i++) {
