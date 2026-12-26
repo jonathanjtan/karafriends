@@ -101,9 +101,17 @@ const SCREEN_WIDTH = TELOP_SCREEN_WIDTH;
 const SCREEN_HEIGHT = TELOP_SCREEN_HEIGHT;
 const TEXT_PADDING = TELOP_TEXT_PADDING;
 
-// XXX: A global, but it works. Resized with the canvas in updateSize. The
-// textures a song's effect already built keep the raster they were drawn at,
-// and a resize only rescales the quads they're drawn onto.
+// How long the canvas has to keep its size before the lyrics are drawn again for
+// it. Until then the browser stretches them, so a sliding sidebar or a dragged
+// window edge doesn't redraw them at every step.
+const RESIZE_SETTLE_MS = 150;
+// The time per frame that goes to drawing them again. A whole song at once takes
+// long enough for the wipe to visibly stop.
+const REDRAW_BUDGET_MS = 4;
+
+// XXX: A global, but it works. Resized with the canvas in updateSize. A texture
+// keeps the raster it was drawn at until it is drawn again, and until then only
+// the quad it's drawn onto is rescaled.
 const raster: TelopRaster = {
   rate: 1.0,
   x: 1.0,
@@ -233,42 +241,34 @@ function createBreakTexture(
   );
 }
 
+// textCtx is a scratch canvas, shared by all the blocks of a song.
 function createLyricsBlockTextures(
   gl: WebGL2RenderingContext,
-  layout: TelopLayout,
-): LyricsBlockTextures[] {
-  const textCtx = document.createElement("canvas").getContext("2d");
-  invariant(textCtx);
+  textCtx: CanvasRenderingContext2D,
+  lyricsBlock: TelopBlock,
+  annotations: TelopAnnotations,
+): LyricsBlockTextures {
+  drawLyricsBlockImage(
+    textCtx,
+    raster,
+    lyricsBlock,
+    lyricsBlock.preFill,
+    lyricsBlock.preBorder,
+    annotations,
+  );
+  const preTexture = createTextureFromImage(gl, textCtx.canvas);
 
-  const lyricsBlockTextures = [];
+  drawLyricsBlockImage(
+    textCtx,
+    raster,
+    lyricsBlock,
+    lyricsBlock.postFill,
+    lyricsBlock.postBorder,
+    annotations,
+  );
+  const postTexture = createTextureFromImage(gl, textCtx.canvas);
 
-  for (const lyricsBlock of layout.blocks) {
-    drawLyricsBlockImage(
-      textCtx,
-      raster,
-      lyricsBlock,
-      lyricsBlock.preFill,
-      lyricsBlock.preBorder,
-      layout.annotations,
-    );
-    const preTexture = createTextureFromImage(gl, textCtx.canvas);
-
-    drawLyricsBlockImage(
-      textCtx,
-      raster,
-      lyricsBlock,
-      lyricsBlock.postFill,
-      lyricsBlock.postBorder,
-      layout.annotations,
-    );
-    const postTexture = createTextureFromImage(gl, textCtx.canvas);
-
-    lyricsBlockTextures.push({ preTexture, postTexture });
-  }
-
-  textCtx.canvas.remove();
-
-  return lyricsBlockTextures;
+  return { preTexture, postTexture };
 }
 
 // yOffset (in canvas pixels) shifts the whole texture down, letting content
@@ -481,12 +481,21 @@ export default function JoysoundRenderer(props: {
   // depends on; the guides only decide what gets drawn from it.
   const parseCacheRef = useRef<ParseCacheEntry | null>(null);
 
+  const getDisplaySize = () => {
+    const canvasElement = canvasRef.current;
+    invariant(canvasElement);
+
+    return {
+      width: Math.floor(canvasElement.clientWidth * window.devicePixelRatio),
+      height: Math.floor(canvasElement.clientHeight * window.devicePixelRatio),
+    };
+  };
+
   const updateSize = () => {
     const canvasElement = canvasRef.current;
     invariant(canvasElement);
 
-    canvasElement.width = canvasElement.clientWidth * window.devicePixelRatio;
-    canvasElement.height = canvasElement.clientHeight * window.devicePixelRatio;
+    Object.assign(canvasElement, getDisplaySize());
 
     raster.rate = Math.min(
       canvasElement.width / SCREEN_WIDTH,
@@ -524,6 +533,14 @@ export default function JoysoundRenderer(props: {
     // next feels like it.
     let releaseGlResources: (() => void) | null = null;
 
+    // When the canvas last changed size, until the lyrics are drawn for it.
+    let resizedAt: number | null = null;
+    const noteResize = () => (resizedAt = performance.now());
+    // The sidebar changes the canvas without a window resize, and a move to a
+    // display with another pixel ratio can do it the other way round.
+    const resizeObserver = new ResizeObserver(noteResize);
+    window.addEventListener("resize", noteResize);
+
     const annotations: TelopAnnotations = {
       top: joysoundTopAnnotation,
       bottom: joysoundBottomAnnotation,
@@ -531,7 +548,7 @@ export default function JoysoundRenderer(props: {
 
     const refresh = async () => {
       updateSize();
-      window.addEventListener("resize", updateSize);
+      if (canvasRef.current) resizeObserver.observe(canvasRef.current);
 
       // A parse failure must not throw out of refresh(): by the time this
       // effect runs, the previous effect instance's draw loop is already
@@ -628,11 +645,67 @@ export default function JoysoundRenderer(props: {
       // instance left it ducked.
       let isPianoRollDucked: boolean | null = null;
 
-      const titleTexture = createTitleTexture(gl, layout);
-      const lyricsBlockTextures = createLyricsBlockTextures(gl, layout);
+      const textCtx = document.createElement("canvas").getContext("2d");
+      invariant(textCtx);
+
+      let titleTexture = createTitleTexture(gl, layout);
+      const lyricsBlockTextures = lyricsData.map((lyricsBlock) =>
+        createLyricsBlockTextures(gl, textCtx, lyricsBlock, layout.annotations),
+      );
       const breakTextures = layout.breaks.map((b) =>
         createBreakTexture(gl, b.approxDurationSecs),
       );
+
+      // What still has to be drawn again for the current size of the canvas, in
+      // that order.
+      let redraws: (() => void)[] = [];
+
+      const fitToDisplaySize = (refreshTime: number) => {
+        const { width, height } = getDisplaySize();
+        // Observing the canvas reports its size once without a change.
+        if (width === gl.canvas.width && height === gl.canvas.height) return;
+        // Not on screen at all, as in a minimized window.
+        if (width === 0 || height === 0) return;
+
+        updateSize();
+
+        const isOver = (endTime: number) => Number(endTime <= refreshTime);
+        redraws = [
+          {
+            endTime: layout.title.fadeoutTime,
+            redraw: () => {
+              gl.deleteTexture(titleTexture);
+              titleTexture = createTitleTexture(gl, layout);
+            },
+          },
+          ...layout.breaks.map((b, i) => ({
+            endTime: b.endTime * 1000,
+            redraw: () => {
+              gl.deleteTexture(breakTextures[i]);
+              breakTextures[i] = createBreakTexture(gl, b.approxDurationSecs);
+            },
+          })),
+          ...lyricsData.map((lyricsBlock, i) => ({
+            endTime: lyricsBlock.fadeoutTime,
+            redraw: () => {
+              gl.deleteTexture(lyricsBlockTextures[i].preTexture);
+              gl.deleteTexture(lyricsBlockTextures[i].postTexture);
+              lyricsBlockTextures[i] = createLyricsBlockTextures(
+                gl,
+                textCtx,
+                lyricsBlock,
+                layout.annotations,
+              );
+            },
+          })),
+        ]
+          // On screen now, then still to come, then over.
+          .sort(
+            (a, b) =>
+              isOver(a.endTime) - isOver(b.endTime) || a.endTime - b.endTime,
+          )
+          .map(({ redraw }) => redraw);
+      };
 
       const vertexShader = createShader(gl, gl.VERTEX_SHADER, vsSource);
       const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fsSource);
@@ -698,6 +771,17 @@ export default function JoysoundRenderer(props: {
           mediaClock.now(props.videoRef.current) * 1000 +
           TELOP_TIMING_OFFSET_MS;
         invariant(Number.isFinite(refreshTime));
+
+        // A lost context can't hold new textures. The effect starts over when
+        // it comes back, at whatever size the canvas has by then.
+        if (
+          resizedAt !== null &&
+          now - resizedAt >= RESIZE_SETTLE_MS &&
+          !gl.isContextLost()
+        ) {
+          resizedAt = null;
+          fitToDisplaySize(refreshTime);
+        }
 
         if (pianoRollClearanceRef.current !== placementClearance) {
           placementClearance = pianoRollClearanceRef.current;
@@ -803,6 +887,15 @@ export default function JoysoundRenderer(props: {
           props.onBreakActiveChange?.(isPianoRollDucked);
         }
 
+        const redrawUntil = performance.now() + REDRAW_BUDGET_MS;
+        while (
+          redraws.length > 0 &&
+          performance.now() < redrawUntil &&
+          !gl.isContextLost()
+        ) {
+          redraws.shift()!();
+        }
+
         animationFrameRequest = window.requestAnimationFrame(draw);
       }
 
@@ -813,7 +906,8 @@ export default function JoysoundRenderer(props: {
 
     return () => {
       cancelled = true;
-      window.removeEventListener("resize", updateSize);
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", noteResize);
       window.cancelAnimationFrame(animationFrameRequest);
       releaseGlResources?.();
     };
