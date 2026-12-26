@@ -17,6 +17,7 @@ const peopleQuery = graphql`
     people {
       personId
       displayName
+      deviceIds
       profilePictureUrl
       profilePictureFrame
       lastSeenAt
@@ -29,6 +30,7 @@ const peopleSubscription = graphql`
     peopleChanged {
       personId
       displayName
+      deviceIds
       profilePictureUrl
       profilePictureFrame
       lastSeenAt

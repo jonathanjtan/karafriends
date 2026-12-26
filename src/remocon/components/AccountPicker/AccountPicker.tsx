@@ -4,7 +4,7 @@ import { FaTimes } from "react-icons/fa";
 import { graphql, useMutation } from "react-relay";
 
 import { cyrb53 } from "../../../common/hash";
-import useConfig from "../../hooks/useConfig";
+import useAccess from "../../hooks/useAccess";
 import usePeople, { PersonSummary } from "../../hooks/usePeople";
 import useUserIdentity, {
   adoptPerson,
@@ -113,7 +113,6 @@ const AccountPicker = ({
   onClaimed,
 }: Props) => {
   const people = usePeople();
-  const config = useConfig();
   const identity = useUserIdentity();
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -135,15 +134,11 @@ const AccountPicker = ({
   const [commitDelete] =
     useMutation<AccountPickerDeletePersonMutation>(deletePersonMutation);
 
-  // Same client-side admin check the queue uses (SongQueueItem). The app has
-  // no auth at all on the LAN, so this hides the controls rather than
-  // enforcing anything. Only offered where someone is actually signed in, so
-  // an unclaimed device at the gate never sees it.
-  const isAdmin =
-    !!currentPersonId &&
-    config !== undefined &&
-    (config.adminNicks.includes(identity.nickname) ||
-      config.adminDeviceIds.includes(identity.deviceId));
+  // The app has no auth at all on the LAN, so this hides the controls rather
+  // than enforcing anything. Only offered where someone is actually signed in,
+  // so an unclaimed device at the gate never sees it.
+  const { isAdmin } = useAccess();
+  const canEditAccounts = !!currentPersonId && isAdmin;
 
   // Shown under the grid or the form. Without it a tap that didn't go through,
   // because the network dropped or another phone just removed that account,
@@ -335,7 +330,7 @@ const AccountPicker = ({
           </Button>
         </div>
       )}
-      {isAdmin && (
+      {canEditAccounts && (
         <button
           className={styles.showAll}
           onClick={() => {

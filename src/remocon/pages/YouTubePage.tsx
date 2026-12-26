@@ -3,6 +3,7 @@ import { invariant } from "ts-invariant";
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 
+import { AccessIdentity, ownsSong } from "../../common/access";
 import useNowPlaying from "../hooks/useNowPlaying";
 import useUserIdentity from "../hooks/useUserIdentity";
 
@@ -43,7 +44,7 @@ export const NOT_A_VIDEO_MESSAGE = "That isn't a YouTube link or video ID";
 export function isYouTubeVideoWithLyricsPlaying(
   currentSong: useNowPlayingQuery$data["currentSong"] | null | undefined,
   videoId: string,
-  nickname: string,
+  identity: AccessIdentity,
 ): boolean {
   if (!currentSong || currentSong.__typename !== "YoutubeQueueItem") {
     return false;
@@ -53,7 +54,8 @@ export function isYouTubeVideoWithLyricsPlaying(
 
   return (
     currentSong.songId === videoId &&
-    currentSong.userIdentity?.nickname === nickname &&
+    !!currentSong.userIdentity &&
+    ownsSong(currentSong.userIdentity, identity, null) &&
     currentSong.hasAdhocLyrics
   );
 }
@@ -64,7 +66,7 @@ type YouTubeParams = {
 
 const YouTubePage = () => {
   const navigate = useNavigate();
-  const { nickname } = useUserIdentity();
+  const identity = useUserIdentity();
   const currentSong = useNowPlaying();
 
   const { videoId = "" } = useParams<YouTubeParams>();
@@ -108,10 +110,10 @@ const YouTubePage = () => {
   };
 
   useEffect(() => {
-    if (isYouTubeVideoWithLyricsPlaying(currentSong, videoId, nickname)) {
+    if (isYouTubeVideoWithLyricsPlaying(currentSong, videoId, identity)) {
       navigate(`/adhocLyrics/${videoId}`, { replace: true });
     }
-  }, [currentSong, videoId, nickname, navigate]);
+  }, [currentSong, videoId, identity, navigate]);
 
   return (
     <SearchFormWrapper>

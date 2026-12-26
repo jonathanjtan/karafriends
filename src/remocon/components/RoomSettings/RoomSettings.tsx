@@ -10,7 +10,7 @@ import {
   settingsForSurface,
   useRoomSettings,
 } from "../../../common/settings";
-import useConfig from "../../hooks/useConfig";
+import useAccess from "../../hooks/useAccess";
 import useDarkerBlue from "../../hooks/useDarkerBlue";
 import useUserIdentity from "../../hooks/useUserIdentity";
 import * as styles from "./RoomSettings.module.scss";
@@ -36,17 +36,12 @@ const RoomSettings = ({ onNavigate }: { onNavigate?: () => void }) => {
   const [commitClearQueue, isClearingQueue] =
     useMutation<RoomSettingsClearQueueMutation>(clearQueueMutation);
 
-  const config = useConfig();
   const identity = useUserIdentity();
   const darkerBlue = useDarkerBlue();
 
   // Room-wide settings affect everyone; in supervised mode only admins get to
   // touch them (same policy as playback controls).
-  const disabled =
-    config !== undefined &&
-    config.supervisedMode === true &&
-    !config.adminNicks.includes(identity.nickname) &&
-    !config.adminDeviceIds.includes(identity.deviceId);
+  const disabled = !useAccess().canChangeRoom;
 
   const actions: SettingsActions = {
     editBreakMessage: {

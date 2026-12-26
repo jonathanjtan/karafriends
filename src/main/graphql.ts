@@ -32,6 +32,7 @@ import { Innertube } from "youtubei.js";
 
 // tslint:disable-next-line:no-submodule-imports no-implicit-dependencies
 import rawSchema from "inline-string:../common/schema.graphql";
+import { isAdmin } from "../common/access";
 import { BGM_TRACKS, SHUFFLE_VALUE } from "../common/bgmTracks";
 import { isCaptionCode } from "../common/captionCode";
 import karafriendsConfig, { KarafriendsConfig } from "../common/config";
@@ -2519,17 +2520,6 @@ function itemBelongsToPerson(
   return person.deviceIds.includes(itemIdentity.deviceId);
 }
 
-function isAdmin(person: Person, userIdentity: UserIdentity): boolean {
-  return (
-    karafriendsConfig.adminNicks.includes(person.displayName) ||
-    karafriendsConfig.adminNicks.includes(userIdentity.nickname) ||
-    person.deviceIds.some((deviceId) =>
-      karafriendsConfig.adminDeviceIds.includes(deviceId),
-    ) ||
-    karafriendsConfig.adminDeviceIds.includes(userIdentity.deviceId)
-  );
-}
-
 function hasMaxSongsInQueue(userIdentity: UserIdentity): boolean {
   const person = resolvePerson(userIdentity);
   // Counted per person, not per device: one singer on a phone and a laptop
@@ -2551,7 +2541,7 @@ function hasMaxSongsInQueue(userIdentity: UserIdentity): boolean {
   );
 
   return (
-    !isAdmin(person, userIdentity) &&
+    !isAdmin(karafriendsConfig, userIdentity, person) &&
     karafriendsConfig.paxSongQueueLimit > 0 &&
     songsQueuedByUser + songsDownloadingByUser >=
       karafriendsConfig.paxSongQueueLimit
@@ -2559,7 +2549,7 @@ function hasMaxSongsInQueue(userIdentity: UserIdentity): boolean {
 }
 
 function canPushToHeadOfQueue(userIdentity: UserIdentity): boolean {
-  return isAdmin(resolvePerson(userIdentity), userIdentity);
+  return isAdmin(karafriendsConfig, userIdentity, resolvePerson(userIdentity));
 }
 
 // Far past anything a room asks for. From around 1,500 semitones the pitch

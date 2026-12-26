@@ -2,6 +2,7 @@ import { app } from "electron"; // tslint:disable-line:no-implicit-dependencies
 import path from "path";
 import { v4 as uuidv4 } from "uuid";
 
+import { findAccount } from "../common/access";
 import { readJsonFile, writeFileAtomic } from "../common/persistedFile";
 
 // A singer. This, not deviceId, is what songs, and eventually scores, are
@@ -235,13 +236,8 @@ export function resolvePerson(identity: {
   profilePictureUrl?: string | null;
   profilePictureFrame?: string | null;
 }): Person {
-  if (identity.personId) {
-    const claimed = personById(identity.personId);
-    if (claimed) return claimed;
-  }
-
-  const byDevice = personByDevice(identity.deviceId);
-  if (byDevice) return byDevice;
+  const known = findAccount(people, identity);
+  if (known) return known;
 
   console.log(
     `[people] auto-creating person for unknown device ${identity.deviceId} (${identity.nickname})`,

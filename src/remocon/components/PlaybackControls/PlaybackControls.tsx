@@ -6,9 +6,8 @@ import { graphql, useMutation } from "react-relay";
 
 import useGuideMelodyVolume from "../../../common/hooks/useGuideMelodyVolume";
 import usePlaybackState from "../../../common/hooks/usePlaybackState";
-import useConfig from "../../hooks/useConfig";
+import useAccess from "../../hooks/useAccess";
 import useNowPlaying, { nowPlayingKey } from "../../hooks/useNowPlaying";
-import useUserIdentity from "../../hooks/useUserIdentity";
 import accessibleClick from "../accessibleClick";
 import PitchControls from "../PitchControls/PitchControls";
 import Slider from "../Slider";
@@ -36,9 +35,8 @@ const PlaybackControls = () => {
   const { guideMelodyVolume, setGuideMelodyVolume } = useGuideMelodyVolume();
   const isPlaybackControllable = ["PLAYING", "PAUSED"].includes(playbackState);
 
-  const config = useConfig();
   const currentSong = useNowPlaying();
-  const identity = useUserIdentity();
+  const isUserEntitled = useAccess().canControlSong(currentSong?.userIdentity);
 
   // The buttons follow what the server publishes, not the tap: it ignores one
   // that was meant for a song that is gone by now.
@@ -48,18 +46,6 @@ const PlaybackControls = () => {
   );
   const setPlaybackState = (nextPlaybackState: PlaybackState) =>
     commit({ variables: { playbackState: nextPlaybackState, songKey } });
-
-  let isUserEntitled = true;
-  if (config !== undefined && config.supervisedMode === true) {
-    isUserEntitled =
-      config.adminNicks.includes(identity.nickname) ||
-      config.adminDeviceIds.includes(identity.deviceId) ||
-      (currentSong !== undefined &&
-        currentSong !== null &&
-        currentSong.userIdentity !== undefined &&
-        (currentSong.userIdentity.nickname === identity.nickname ||
-          currentSong.userIdentity.deviceId === identity.deviceId));
-  }
 
   const disabled = !isPlaybackControllable || !isUserEntitled;
   // Between songs, and during a break, there's nothing to pause or restart, but

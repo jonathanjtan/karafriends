@@ -700,6 +700,8 @@ type UserIdentity {
 type Person {
   personId: String!
   displayName: String!
+  # What a phone needs to tell whether this singer is an admin.
+  deviceIds: [String!]!
   profilePictureUrl: String
   profilePictureFrame: String
   lastSeenAt: Float!

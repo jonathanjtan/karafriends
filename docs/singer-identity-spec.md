@@ -74,9 +74,7 @@ logs (commit `4ff2992f`), which moved to `userData` for the same reason.
 ```json
 {
   "version": 1,
-  "people": [
-    /* Person[] */
-  ]
+  "people": [/* Person[] */]
 }
 ```
 
@@ -204,9 +202,9 @@ carries a remove badge on its corner, card taps are inert (so a mis-tap can't
 switch you mid-cleanup), and removing asks for confirmation by name. This is
 the cleanup path for duplicates and one-time guests.
 
-Admin is the same client-side check the queue already uses in
-[SongQueueItem](../src/remocon/components/SongQueue/SongQueueItem.tsx), namely
-`adminNicks` / `adminDeviceIds` from `config`. It hides the controls rather
+Admin is the same check everything else uses, in
+[access.ts](../src/common/access.ts): `adminNicks` / `adminDeviceIds` from
+`config` against the phone and its account. It hides the controls rather
 than enforcing anything: the whole GraphQL API is unauthenticated on the LAN,
 so a server-side check on a client-asserted identity would be decoration. The
 toggle only appears where someone is signed in, so an unclaimed device at the

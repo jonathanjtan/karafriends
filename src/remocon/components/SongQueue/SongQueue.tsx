@@ -1,12 +1,14 @@
 import React, { useLayoutEffect, useRef } from "react";
 
 import useQueue from "../../../common/hooks/useQueue";
+import useAccess from "../../hooks/useAccess";
 import useUserIdentity from "../../hooks/useUserIdentity";
 import SongQueueItem from "./SongQueueItem";
 
 const SongQueue = () => {
   const queue = useQueue();
   const { nickname } = useUserIdentity();
+  const { canControlSong } = useAccess();
 
   const itemRefs = useRef(new Map<string, HTMLDivElement>());
   const prevTops = useRef(new Map<string, number>());
@@ -51,6 +53,7 @@ const SongQueue = () => {
               item={item}
               eta={eta}
               myNickname={nickname}
+              canEdit={canControlSong(item.userIdentity)}
               canMoveUp={i > 0}
               canMoveDown={i < queue.length - 1}
             />

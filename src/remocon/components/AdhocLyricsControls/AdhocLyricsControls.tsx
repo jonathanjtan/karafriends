@@ -32,10 +32,10 @@ type Props = {
 
 const AdhocLyricsControls = ({ id }: Props) => {
   const navigate = useNavigate();
-  const { nickname } = useUserIdentity();
+  const identity = useUserIdentity();
   const currentSong = useNowPlaying();
 
-  const adhocLyrics = isYouTubeVideoWithLyricsPlaying(currentSong, id, nickname)
+  const adhocLyrics = isYouTubeVideoWithLyricsPlaying(currentSong, id, identity)
     ? currentSong?.adhocLyrics
     : null;
   const noLyrics = currentSong !== undefined && !adhocLyrics?.length;

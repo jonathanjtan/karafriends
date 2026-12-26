@@ -9,8 +9,6 @@ import { useNavigate } from "react-router";
 import SourceBadge from "../../../common/components/SourceBadge";
 import { cyrb53 } from "../../../common/hash";
 import { useQueueQueueQuery$data } from "../../../common/hooks/__generated__/useQueueQueueQuery.graphql";
-import useConfig from "../../hooks/useConfig";
-import useUserIdentity from "../../hooks/useUserIdentity";
 import accessibleClick from "../accessibleClick";
 import Marquee from "../Marquee";
 import WeebText from "../WeebText";
@@ -42,6 +40,7 @@ interface Props {
   eta: number;
   myNickname: string;
   isCurrent?: boolean;
+  canEdit?: boolean;
   canMoveUp?: boolean;
   canMoveDown?: boolean;
 }
@@ -51,6 +50,7 @@ const SongQueueItem = ({
   eta,
   myNickname,
   isCurrent,
+  canEdit,
   canMoveUp,
   canMoveDown,
 }: Props) => {
@@ -59,25 +59,6 @@ const SongQueueItem = ({
   const [commit, isInFlight] = useMutation(removeSongMutation);
   const [commitMove, isMoveInFlight] =
     useMutation<SongQueueItemMoveSongMutation>(moveSongMutation);
-
-  const config = useConfig();
-  const identity = useUserIdentity();
-
-  let canRemove = true;
-
-  if (config !== undefined) {
-    // personId is the real owner key; the nickname/deviceId comparison is a
-    // fallback for items queued before the registry existed.
-    const itemOwnedByUser =
-      identity.personId && item.userIdentity!.personId
-        ? item.userIdentity!.personId === identity.personId
-        : item.userIdentity!.nickname === identity.nickname ||
-          item.userIdentity!.deviceId === identity.deviceId;
-    canRemove =
-      config.adminNicks.includes(identity.nickname) ||
-      config.adminDeviceIds.includes(identity.deviceId) ||
-      !(config.supervisedMode === true && !itemOwnedByUser);
-  }
 
   const itemType = item.__typename;
   const nickname =
@@ -127,7 +108,7 @@ const SongQueueItem = ({
             )}
             {nickname}
           </div>
-          {item.songId && item.timestamp && !isCurrent && canRemove && (
+          {item.songId && item.timestamp && !isCurrent && canEdit && (
             <>
               {canMoveUp && (
                 <div
