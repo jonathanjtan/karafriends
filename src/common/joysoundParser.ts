@@ -337,6 +337,12 @@ function fixSungReadings(tokenizedLyrics: AnalyzerResult[]): void {
           token.reading = "バ";
         }
         break;
+      case "桜":
+        // 千本桜
+        if (prev?.surface_form === "千本") {
+          token.reading = "ザクラ";
+        }
+        break;
       case "処":
         // 在り処
         if (prev?.surface_form === "在り") {
