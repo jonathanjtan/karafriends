@@ -106,5 +106,7 @@ chooses which of the two the QR code holds.
 - [Configuration](configuration.md) covers every field in `config.yaml`,
   where the file lives on disk, and the few environment-variable overrides
   the dev/test scripts use.
+- [SteamOS](steamos.md) explains how to host from a Steam Deck or another
+  SteamOS device.
 - [Development](development.md) walks through getting the project to build
   from a clean checkout.

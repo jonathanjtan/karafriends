@@ -82,6 +82,12 @@ const isUnusedCopy = (file) =>
     }
   }
 
+  // The launcher and installer for SteamOS, see docs/steamos.md.
+  if (process.platform === "linux") {
+    fs.cpSync("linuxTools", String(output), { recursive: true });
+    fs.copyFileSync("icon.png", path.join(String(output), "icon.png"));
+  }
+
   console.log(`Built ${output}. Zipping...`);
   // 7za adds to an existing archive, which would keep files from older builds.
   fs.rmSync(`${output}.zip`, { force: true });

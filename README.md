@@ -25,3 +25,6 @@ yarn install && yarn run-dev
 DAM and JOYSOUND need an account, which goes into `config.yaml`. See
 [docs/configuration.md](docs/configuration.md) for where that file is, and
 [docs/overview.md](docs/overview.md) for how a session works.
+
+To host from a Steam Deck or another SteamOS device, see
+[docs/steamos.md](docs/steamos.md).

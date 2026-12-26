@@ -190,3 +190,12 @@ jobs:
       # Releases and local installs both run the packaged app.
       - run: yarn build-prod
       - run: yarn package-prod
+      # scripts/deploySteamOS.sh installs the newest one.
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: karafriends-linux-x64
+          path: dist/karafriends-linux-x64.zip
+          compression-level: 0
+          retention-days: 30
+          if-no-files-found: error

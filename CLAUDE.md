@@ -94,6 +94,12 @@ Platform notes:
   `src/common/schema.graphql` or any `graphql` tagged document.** `__generated__`
   is gitignored.
 
+- `scripts/deploySteamOS.sh deck@<address>`: installs the newest Linux build
+  that CI made from `master` on a SteamOS device over SSH, with this computer's
+  accounts, proxy settings and history. `--zip` takes a local package instead.
+  `linuxTools/` holds the launcher and installer that `package-prod` adds to the
+  Linux package. See `docs/steamos.md`.
+
 ### Typecheck baseline and unit tests
 
 `corepack yarn tsc --noEmit -p tsconfig.json` is **clean**. The baseline was
@@ -209,7 +215,9 @@ are in the **`remocon-preview`** skill; load it before driving the remocon.
 Everything downloaded/composited lives in a `karafriends_tmp/` folder under
 the OS temp dir (`app.getPath("temp")`), so **Windows**
 `%LOCALAPPDATA%\Temp\karafriends_tmp\`, **macOS** `$TMPDIR/karafriends_tmp/`
-(under `/var/folders/…/T/`), **Linux** `/tmp/karafriends_tmp/`:
+(under `/var/folders/…/T/`), **Linux** `/tmp/karafriends_tmp/`. On SteamOS the
+launcher moves it to `~/.cache/karafriends/tmp/karafriends_tmp/`, because `/tmp`
+is in memory there, and deletes songs after two weeks:
 
 - `queue.json`, the persisted NotARealDb (see below). **This dir is swept on
   reboot** (macOS wipes `/var/folders/…/T/` at boot), which loses anything
