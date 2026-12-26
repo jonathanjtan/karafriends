@@ -544,6 +544,58 @@ function getSmallKeReading(
   return isCounting ? "か" : "が";
 }
 
+// The lyrics with the reading of its kanji behind each word: 走¬はし¬って.
+async function getOkuriganaLyrics(
+  kuroshiro: Kuroshiro,
+  rawLyrics: string,
+  tokenizedLyrics: AnalyzerResult[],
+): Promise<string> {
+  // Kuroshiro joins 走っ to the word after it and can't tell the readings of
+  // 走っ人々 apart, so that 人々 is in the romaji twice. It gets the two one by
+  // one.
+  const pieces = [""];
+  let rawIndex = 0;
+
+  tokenizedLyrics.forEach((token, i) => {
+    let end = rawIndex;
+
+    for (let length = 0; length < token.surface_form.length; end++) {
+      length += isSpaceUnicodeChar(rawLyrics.charAt(end)) ? 0 : 1;
+    }
+
+    pieces[pieces.length - 1] += rawLyrics.slice(rawIndex, end);
+    rawIndex = end;
+
+    if (
+      /[っッ]$/.test(token.surface_form) &&
+      isKanjiUnicodeChar(tokenizedLyrics[i + 1]?.surface_form.charAt(0) ?? "")
+    ) {
+      pieces.push("");
+    }
+  });
+
+  pieces[pieces.length - 1] += rawLyrics.slice(rawIndex);
+
+  let okuriganaLyrics = "";
+
+  for (const piece of pieces) {
+    // It also puts the word after 走っ into a RegExp unescaped. A half-width
+    // bracket there throws, which costs every line of the song its romaji, so
+    // the symbols a RegExp treats as its own are made full-width.
+    okuriganaLyrics += await kuroshiro.convert(
+      piece.replace(/[$(-+?[-^{|}]/g, toFullWidth),
+      {
+        mode: "okurigana",
+        to: "hiragana",
+        delimiter_start: "¬",
+        delimiter_end: "¬",
+      },
+    );
+  }
+
+  return okuriganaLyrics;
+}
+
 // The fixed part of a lyrics block, up to its first glyph.
 const LYRICS_BLOCK_HEADER_SIZE = 14;
 
@@ -1318,18 +1370,10 @@ async function parseLyricsBlock(
     fixNanReadings(tokenizedLyrics);
     fixSungReadings(tokenizedLyrics);
     fixIterationMarkReadings(tokenizedLyrics);
-    // Kuroshiro joins 走っ to the token after it and puts that into a RegExp
-    // unescaped. A half-width bracket there throws, which costs every line of
-    // the song its romaji, so the symbols a RegExp treats as its own are made
-    // full-width.
-    const convertedLyrics = await kuroshiro.kuroshiro.convert(
-      rawLyrics.replace(/[$(-+?[-^{|}]/g, toFullWidth),
-      {
-        mode: "okurigana",
-        to: "hiragana",
-        delimiter_start: "¬",
-        delimiter_end: "¬",
-      },
+    const convertedLyrics = await getOkuriganaLyrics(
+      kuroshiro.kuroshiro,
+      rawLyrics,
+      tokenizedLyrics,
     );
     // Kuromoji takes the 愛し of 愛してる for 愛しい (いとしい) after a word like
     // ごめん or ねえ, and the first 来る of 来る日も来る日も for きたる. It also
