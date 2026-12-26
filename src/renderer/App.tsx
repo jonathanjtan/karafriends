@@ -330,11 +330,16 @@ function App(props: {
   // supplied with snapshots. Re-subscribing whenever the owned state changes
   // keeps the handlers free of stale closures.
   useEffect(() => {
-    const publishOwnerState = () =>
+    const publishOwnerState = () => {
+      const devices = window.karafriends.nativeAudio.inputDevices();
       sendSettingsPanelMessage({
         type: "ownerState",
-        mics: micSelections,
+        mics: micSelections.map((mic) => ({
+          ...mic,
+          label: devices.find(([name]) => name === mic.name)?.[2],
+        })),
       });
+    };
 
     const unsubscribe = subscribeSettingsPanelMessages((message) => {
       switch (message.type) {

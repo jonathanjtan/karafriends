@@ -24,6 +24,9 @@ import "./global";
 export interface MicSelection {
   name: string;
   channel: number;
+  // What the big screen calls this mic, sent along because the panel can't
+  // always list a mic that is being recorded.
+  label?: string;
 }
 
 export type SettingsPanelMessage =

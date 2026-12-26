@@ -4,27 +4,20 @@ import React, { useEffect, useRef, useState } from "react";
 import "./global";
 import { MicSelection } from "./settingsPanelBus";
 
+// A mic's name is its id, which can be unreadable, so it has a label too.
 const MicrophoneSettingOption = ({
   name,
   channel,
+  label,
 }: {
   name: string;
   channel: number;
-}) => {
-  // A mic's name is its id, which can be unreadable, so the list has a label too.
-  const device = window.karafriends.nativeAudio
-    .inputDevices()
-    .find(([deviceName]) => deviceName === name);
-  return (
-    <option
-      data-name={name}
-      data-channel={channel}
-      value={`${name}_${channel}`}
-    >
-      {`${device?.[2] ?? name} (Channel ${channel})`}
-    </option>
-  );
-};
+  label: string;
+}) => (
+  <option data-name={name} data-channel={channel} value={`${name}_${channel}`}>
+    {`${label} (Channel ${channel})`}
+  </option>
+);
 
 interface Props {
   mic: MicSelection | null;
@@ -78,17 +71,22 @@ export default function MicrophoneSetting({ mic, onChange }: Props) {
         <option value="" disabled={true}>
           Select a microphone
         </option>
-        {devices.map(([name, channelCount]) =>
+        {devices.map(([name, channelCount, label]) =>
           [...Array(channelCount)].map((_, i) => (
             <MicrophoneSettingOption
               key={`${name}_${i}`}
               name={name}
               channel={i}
+              label={label ?? name}
             />
           )),
         )}
         {mic !== null && !isListed && (
-          <MicrophoneSettingOption name={mic.name} channel={mic.channel} />
+          <MicrophoneSettingOption
+            name={mic.name}
+            channel={mic.channel}
+            label={mic.label ?? mic.name}
+          />
         )}
       </select>
       {/* "Input" rather than "Microphone": these now sit under a MICROPHONE
