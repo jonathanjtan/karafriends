@@ -23,7 +23,9 @@ jobs:
     # needs a self-hosted runner with the label karafriends-integration. This does
     # not stop a pull request from using that runner, because a pull request runs
     # its own copy of this file. See docs/development.md.
-    runs-on: ${{ inputs.self_hosted_mac && fromJSON('["self-hosted", "karafriends-integration"]') || 'macos-latest' }}
+    # Otherwise an Intel Mac builds it for Apple Silicon. GitHub has too few
+    # Apple Silicon machines, and cancels a job that gets none in 15 minutes.
+    runs-on: ${{ inputs.self_hosted_mac && fromJSON('["self-hosted", "karafriends-integration"]') || 'macos-15-intel' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions-rust-lang/setup-rust-toolchain@v1
@@ -54,9 +56,15 @@ jobs:
         env:
           CARGO_ARGS: --target aarch64-apple-darwin
           CARGO_INCREMENTAL: false
+      - run: test "$(lipo -archs native/index.node)" = arm64
+      # An Intel Mac can't run arm64 code. The same tests run in the job below.
+      - run: cargo clippy --manifest-path native/Cargo.toml --target aarch64-apple-darwin
+        if: runner.arch != 'ARM64'
       - run: cargo install cargo-careful
+        if: runner.arch == 'ARM64'
         continue-on-error: true
       - run: yarn test:native
+        if: runner.arch == 'ARM64'
       - run: yarn test:wdio
         if: inputs.self_hosted_mac
       - uses: actions/upload-artifact@v7

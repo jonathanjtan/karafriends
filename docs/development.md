@@ -160,11 +160,13 @@ There are three layers of tests:
 
 [The build workflow](../.github/workflows/build.yaml) builds and tests every
 push to `master` and every pull request on GitHub's machines. The Linux job
-also runs the browser tests and packages the app. GitHub drops a Mac job that
-has waited 15 minutes for a free machine, and shows it as cancelled. "Re-run
-failed jobs" on the run's page tries again.
+also runs the browser tests and packages the app. Both Mac jobs run on Intel
+Macs, because GitHub's Apple Silicon machines are often all taken. So the Apple
+Silicon job builds for arm64 and checks the native code, but runs no tests.
+GitHub drops a job that has waited 15 minutes for a free machine, and shows it
+as cancelled. "Re-run failed jobs" on the run's page tries again.
 
-To run the Apple Silicon job on your own Mac instead:
+To build and test for Apple Silicon on your own Mac instead:
 
 1. Register the Mac under Settings, Actions, Runners, with the label
    `karafriends-integration`.
