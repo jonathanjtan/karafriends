@@ -959,6 +959,20 @@ const INTRO_SYNC_DRIFT_CHECK_NOTES = 64;
 const INTRO_SYNC_DRIFT_CHECK_SEARCH_MS = 800;
 const INTRO_SYNC_DRIFT_CHECK_STEP_MS = 50;
 const INTRO_SYNC_DRIFT_CHECK_MIN_MARGIN = 0.1;
+// The analysis takes a second or more on a repetitive song, on the same event
+// loop that answers the phones and serves the video files to the TV. Its loops
+// give way to everything else once they have held the event loop this long.
+const INTRO_SYNC_MAX_TURN_MS = 8;
+
+let introSyncTurnStartMs = 0;
+
+async function yieldAfterLongTurn(): Promise<void> {
+  if (performance.now() - introSyncTurnStartMs < INTRO_SYNC_MAX_TURN_MS) {
+    return;
+  }
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  introSyncTurnStartMs = performance.now();
+}
 
 // Decodes an audio file or in-memory buffer to raw mono PCM at
 // INTRO_SYNC_SAMPLE_RATE_HZ, capped to maxDurationSec of output.
@@ -1015,7 +1029,10 @@ function decodeToPcm(
   });
 }
 
-function computeRmsEnvelope(pcm: Buffer, windowMs: number): number[] {
+async function computeRmsEnvelope(
+  pcm: Buffer,
+  windowMs: number,
+): Promise<number[]> {
   const windowSamples = Math.round(
     (windowMs / 1000) * INTRO_SYNC_SAMPLE_RATE_HZ,
   );
@@ -1027,6 +1044,7 @@ function computeRmsEnvelope(pcm: Buffer, windowMs: number): number[] {
     offset + windowBytes <= pcm.length;
     offset += windowBytes
   ) {
+    if (envelope.length % 100 === 0) await yieldAfterLongTurn();
     let sumSquares = 0;
     for (let i = offset; i < offset + windowBytes; i += 2) {
       const sample = pcm.readInt16LE(i);
@@ -1106,17 +1124,18 @@ function anchorPositionsMs(karaokeEnvelope: number[]): number[] {
 // window-max around an arbitrary center instead: that makes the score flat
 // across the whole window and even rewards centers that straddle two alias
 // tracks, catching each anchor's peak from whichever track is closer.
-function anchorFinePeaksAround(
+async function anchorFinePeaksAround(
   karaokeFineEnvelope: number[],
   videoFineEnvelope: number[],
   anchorsMs: number[],
   centerMs: number,
-): OffsetCandidate[] {
+): Promise<OffsetCandidate[]> {
   const windowMs = INTRO_SYNC_FINE_WINDOW_MS;
   const referenceWindows = (INTRO_SYNC_REFERENCE_SEC * 1000) / windowMs;
 
   const peaks: OffsetCandidate[] = [];
   for (const anchorMs of anchorsMs) {
+    await yieldAfterLongTurn();
     const anchorWindows = anchorMs / windowMs;
     if (anchorWindows + referenceWindows > karaokeFineEnvelope.length) {
       continue;
@@ -1173,12 +1192,12 @@ function weightedMedianOffsetMs(peaks: OffsetCandidate[]): number {
 // deduplicated so entries are genuinely distinct alignments (at least
 // RUNNER_UP_SEPARATION apart). Offsets are video-minus-karaoke ms
 // (positive: video has extra head material; negative: karaoke does).
-function estimateVideoOffsetCandidates(
+async function estimateVideoOffsetCandidates(
   karaokeEnvelope: number[],
   videoEnvelope: number[],
   karaokeFineEnvelope: number[],
   videoFineEnvelope: number[],
-): OffsetCandidate[] {
+): Promise<OffsetCandidate[]> {
   const windowMs = INTRO_SYNC_ENVELOPE_WINDOW_MS;
   const referenceWindows = (INTRO_SYNC_REFERENCE_SEC * 1000) / windowMs;
   const anchorsMs = anchorPositionsMs(karaokeEnvelope);
@@ -1195,6 +1214,7 @@ function estimateVideoOffsetCandidates(
 
     const scores: number[] = [];
     for (let lag = 0; lag + referenceWindows <= videoEnvelope.length; lag++) {
+      if (lag % 500 === 0) await yieldAfterLongTurn();
       scores.push(
         pearsonCorrelationAt(
           karaokeEnvelope,
@@ -1243,7 +1263,7 @@ function estimateVideoOffsetCandidates(
   // around it.
   const refined: OffsetCandidate[] = [];
   for (const candidate of merged) {
-    const peaks = anchorFinePeaksAround(
+    const peaks = await anchorFinePeaksAround(
       karaokeFineEnvelope,
       videoFineEnvelope,
       anchorsMs,
@@ -1264,7 +1284,7 @@ function estimateVideoOffsetCandidates(
       continue;
     }
 
-    const validationPeaks = anchorFinePeaksAround(
+    const validationPeaks = await anchorFinePeaksAround(
       karaokeFineEnvelope,
       videoFineEnvelope,
       anchorsMs,
@@ -1378,15 +1398,16 @@ function noteSalienceAt(
 // notes onto the video's key (see INTRO_SYNC_MELODY_TRANSPOSE_SEMIS). Null
 // when fewer than half the notes could be scored (the map puts them outside
 // the video).
-function melodySalienceUnderMap(
+async function melodySalienceUnderMap(
   videoPcm: Float64Array,
   notes: GuideMelodyNote[],
   mapKaraokeMs: (karaokeMs: number) => number,
   semitoneShift: number,
-): number | null {
+): Promise<number | null> {
   let sum = 0;
   let count = 0;
   for (const note of notes) {
+    await yieldAfterLongTurn();
     const startSample = Math.round(
       (mapKaraokeMs(note.startMs) / 1000) * INTRO_SYNC_SAMPLE_RATE_HZ,
     );
@@ -1416,7 +1437,7 @@ function melodySalienceAt(
   headNotes: GuideMelodyNote[],
   offsetMs: number,
   semitoneShift: number,
-): number | null {
+): Promise<number | null> {
   return melodySalienceUnderMap(
     videoPcm,
     headNotes,
@@ -1434,11 +1455,11 @@ interface MelodyRanking {
 // melody-salience ranking with confidence gates, falling back to the
 // envelope ranking with its own gates. Null means nothing was confident
 // enough, and the caller falls through to onset alignment.
-function chooseVideoOffset(
+async function chooseVideoOffset(
   candidates: OffsetCandidate[],
   videoPcm: Float64Array,
   guideMelodyNotes: GuideMelodyNote[] | null,
-): { offsetMs: number; method: string } | null {
+): Promise<{ offsetMs: number; method: string } | null> {
   if (candidates.length === 0) {
     return null;
   }
@@ -1457,17 +1478,17 @@ function chooseVideoOffset(
     // flattering key, which flattens the margin the gate below depends on.
     let best: { semitoneShift: number; ranked: MelodyRanking[] } | null = null;
     for (const semitoneShift of INTRO_SYNC_MELODY_TRANSPOSE_SEMIS) {
-      const ranked = topCandidates
-        .flatMap((candidate) => {
-          const melody = melodySalienceAt(
-            videoPcm,
-            headNotes,
-            candidate.offsetMs,
-            semitoneShift,
-          );
-          return melody === null ? [] : [{ candidate, melody }];
-        })
-        .sort((a, b) => b.melody - a.melody);
+      const ranked: MelodyRanking[] = [];
+      for (const candidate of topCandidates) {
+        const melody = await melodySalienceAt(
+          videoPcm,
+          headNotes,
+          candidate.offsetMs,
+          semitoneShift,
+        );
+        if (melody !== null) ranked.push({ candidate, melody });
+      }
+      ranked.sort((a, b) => b.melody - a.melody);
       // Strictly greater, and the shift list leads with 0, so an untransposed
       // reading holds the tie.
       if (
@@ -1656,13 +1677,13 @@ function fitOffsetLine(
 // so its timestamps must be scaled by F = 1/(1+slope); after that stretch
 // the remaining offset is constant at F*intercept (the drift-corrected
 // head alignment).
-function measureVideoDriftAround(
+async function measureVideoDriftAround(
   karaokeEnvelope: number[],
   videoEnvelope: number[],
   karaokeFineEnvelope: number[],
   videoFineEnvelope: number[],
   offsetMs: number,
-): IntroSyncMeasurement | null {
+): Promise<IntroSyncMeasurement | null> {
   const coarseMs = INTRO_SYNC_ENVELOPE_WINDOW_MS;
   const fineMs = INTRO_SYNC_FINE_WINDOW_MS;
   const coarseReference = (INTRO_SYNC_DRIFT_REFERENCE_SEC * 1000) / coarseMs;
@@ -1680,6 +1701,7 @@ function measureVideoDriftAround(
   // Phase 1: coarse peak collection.
   const peaks: DriftPeak[] = [];
   for (const anchorMs of anchorsMs) {
+    await yieldAfterLongTurn();
     const anchorWindows = anchorMs / coarseMs;
     if (anchorWindows + coarseReference > karaokeEnvelope.length) continue;
 
@@ -1732,6 +1754,7 @@ function measureVideoDriftAround(
   let bestLine: { slope: number; intercept: number } | null = null;
   let bestInlierWeight = 0;
   for (let i = 0; i < peaks.length; i++) {
+    await yieldAfterLongTurn();
     for (let j = i + 1; j < peaks.length; j++) {
       const baseline = peaks[j].anchorMs - peaks[i].anchorMs;
       if (Math.abs(baseline) < INTRO_SYNC_DRIFT_MIN_BASELINE_MS) continue;
@@ -1758,6 +1781,7 @@ function measureVideoDriftAround(
   // Phase 3: fine refinement along the winning line.
   const voters: DriftPeak[] = [];
   for (const anchorMs of anchorsMs) {
+    await yieldAfterLongTurn();
     const anchorWindows = anchorMs / fineMs;
     const predictedMs = bestLine.intercept + bestLine.slope * anchorMs;
     const firstProbe = Math.round(
@@ -1858,12 +1882,12 @@ function sampleNotesAcrossSong(
 // The drift model maps karaoke time t to video time t / F + intercept: the
 // pipeline scales the video's timestamps by F and then applies a constant
 // F * intercept, so intercept is the pre-stretch head alignment.
-function constantOffsetBeatingDrift(
+async function constantOffsetBeatingDrift(
   videoPcm: Float64Array,
   guideMelodyNotes: GuideMelodyNote[],
   seedOffsetMs: number,
   drift: IntroSyncMeasurement,
-): number | null {
+): Promise<number | null> {
   const notes = sampleNotesAcrossSong(
     guideMelodyNotes,
     INTRO_SYNC_DRIFT_CHECK_NOTES,
@@ -1877,7 +1901,12 @@ function constantOffsetBeatingDrift(
   let semitoneShift = 0;
   let seedSalience: number | null = null;
   for (const shift of INTRO_SYNC_MELODY_TRANSPOSE_SEMIS) {
-    const salience = melodySalienceAt(videoPcm, notes, seedOffsetMs, shift);
+    const salience = await melodySalienceAt(
+      videoPcm,
+      notes,
+      seedOffsetMs,
+      shift,
+    );
     if (
       salience !== null &&
       (seedSalience === null || salience > seedSalience)
@@ -1896,7 +1925,12 @@ function constantOffsetBeatingDrift(
     offsetMs <= seedOffsetMs + INTRO_SYNC_DRIFT_CHECK_SEARCH_MS;
     offsetMs += INTRO_SYNC_DRIFT_CHECK_STEP_MS
   ) {
-    const salience = melodySalienceAt(videoPcm, notes, offsetMs, semitoneShift);
+    const salience = await melodySalienceAt(
+      videoPcm,
+      notes,
+      offsetMs,
+      semitoneShift,
+    );
     if (
       salience !== null &&
       (bestConstant === null || salience > bestConstant.salience)
@@ -1914,7 +1948,7 @@ function constantOffsetBeatingDrift(
   // Sampling swung it by 0.2 on Piano Man (1.11 over all 253 notes, 1.31
   // over 64 of them), enough to flip the verdict. Refining the offset on the
   // sample is fine; comparing the two models is not.
-  const constantSalience = melodySalienceAt(
+  const constantSalience = await melodySalienceAt(
     videoPcm,
     guideMelodyNotes,
     bestConstant.offsetMs,
@@ -1928,7 +1962,7 @@ function constantOffsetBeatingDrift(
   }
 
   const intercept = drift.offsetMs / drift.videoStretchFactor;
-  const driftSalience = melodySalienceUnderMap(
+  const driftSalience = await melodySalienceUnderMap(
     videoPcm,
     guideMelodyNotes,
     (karaokeMs) => karaokeMs / drift.videoStretchFactor + intercept,
@@ -1973,19 +2007,19 @@ export async function computeYoutubeIntroSync(
       decodeToPcm(oggBuffer, INTRO_SYNC_MAX_DECODE_SEC),
     ]);
 
-    const karaokeEnvelope = computeRmsEnvelope(
+    const karaokeEnvelope = await computeRmsEnvelope(
       karaokePcm,
       INTRO_SYNC_ENVELOPE_WINDOW_MS,
     );
-    const videoEnvelope = computeRmsEnvelope(
+    const videoEnvelope = await computeRmsEnvelope(
       videoPcm,
       INTRO_SYNC_ENVELOPE_WINDOW_MS,
     );
-    const karaokeFineEnvelope = computeRmsEnvelope(
+    const karaokeFineEnvelope = await computeRmsEnvelope(
       karaokePcm,
       INTRO_SYNC_FINE_WINDOW_MS,
     );
-    const videoFineEnvelope = computeRmsEnvelope(
+    const videoFineEnvelope = await computeRmsEnvelope(
       videoPcm,
       INTRO_SYNC_FINE_WINDOW_MS,
     );
@@ -1997,7 +2031,7 @@ export async function computeYoutubeIntroSync(
     // envelope-correlate with the original master at all), aligning where
     // the music starts is far more reliable than the old end-together guess
     // (which desynced already-aligned songs).
-    const candidates = estimateVideoOffsetCandidates(
+    const candidates = await estimateVideoOffsetCandidates(
       karaokeEnvelope,
       videoEnvelope,
       karaokeFineEnvelope,
@@ -2007,10 +2041,11 @@ export async function computeYoutubeIntroSync(
     // Melody probing wants the raw samples, not the envelope.
     const videoSamples = new Float64Array(Math.floor(videoPcm.length / 2));
     for (let i = 0; i < videoSamples.length; i++) {
+      if (i % INTRO_SYNC_SAMPLE_RATE_HZ === 0) await yieldAfterLongTurn();
       videoSamples[i] = videoPcm.readInt16LE(i * 2);
     }
 
-    const choice = chooseVideoOffset(
+    const choice = await chooseVideoOffset(
       candidates,
       videoSamples,
       guideMelodyNotes,
@@ -2031,7 +2066,7 @@ export async function computeYoutubeIntroSync(
     // and corrects the head offset for the stretch that will cancel it.
     let measurement: IntroSyncMeasurement | null = null;
     if (offsetMs !== null) {
-      const drift = measureVideoDriftAround(
+      const drift = await measureVideoDriftAround(
         karaokeEnvelope,
         videoEnvelope,
         karaokeFineEnvelope,
@@ -2045,7 +2080,7 @@ export async function computeYoutubeIntroSync(
         drift !== null &&
         guideMelodyNotes !== null &&
         guideMelodyNotes.length > 0
-          ? constantOffsetBeatingDrift(
+          ? await constantOffsetBeatingDrift(
               videoSamples,
               guideMelodyNotes,
               offsetMs,
