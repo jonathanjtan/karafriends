@@ -80,6 +80,7 @@ const RAW_RUNTIME_STATE =
           ["@types/ws", "npm:8.18.1"],\
           ["@types/youtube-player", "npm:5.5.11"],\
           ["@wdio/cli", "npm:9.31.4"],\
+          ["@wdio/electron-service", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:10.4.1"],\
           ["@wdio/globals", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:9.31.3"],\
           ["@wdio/local-runner", "npm:9.31.4"],\
           ["@wdio/mocha-framework", "npm:9.31.2"],\
@@ -145,7 +146,6 @@ const RAW_RUNTIME_STATE =
           ["uuid", "npm:14.0.2"],\
           ["wait-on", "npm:9.1.0"],\
           ["wanakana", "npm:5.3.1"],\
-          ["wdio-electron-service", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:9.2.1"],\
           ["webdriverio", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:9.31.4"],\
           ["ws", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:8.23.4"],\
           ["yaml", "npm:2.9.0"],\
@@ -1119,6 +1119,13 @@ const RAW_RUNTIME_STATE =
           ["@babel/helper-string-parser", "npm:7.29.7"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:8.1.8", {\
+        "packageLocation": "./.yarn/cache/@babel-helper-string-parser-npm-8.1.8-549a0dec34-cb58441f19.zip/node_modules/@babel/helper-string-parser/",\
+        "packageDependencies": [\
+          ["@babel/helper-string-parser", "npm:8.1.8"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@babel/helper-validator-identifier", [\
@@ -1140,6 +1147,13 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/@babel-helper-validator-identifier-npm-7.29.7-9939aac13d-2efa42701e.zip/node_modules/@babel/helper-validator-identifier/",\
         "packageDependencies": [\
           ["@babel/helper-validator-identifier", "npm:7.29.7"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:8.1.8", {\
+        "packageLocation": "./.yarn/cache/@babel-helper-validator-identifier-npm-8.1.8-ee32f90845-215ade0421.zip/node_modules/@babel/helper-validator-identifier/",\
+        "packageDependencies": [\
+          ["@babel/helper-validator-identifier", "npm:8.1.8"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -1205,6 +1219,14 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["@babel/parser", "npm:7.29.7"],\
           ["@babel/types", "npm:7.29.7"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:8.1.9", {\
+        "packageLocation": "./.yarn/cache/@babel-parser-npm-8.1.9-916c4f01a3-f893820c7d.zip/node_modules/@babel/parser/",\
+        "packageDependencies": [\
+          ["@babel/parser", "npm:8.1.9"],\
+          ["@babel/types", "npm:8.1.8"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3064,6 +3086,15 @@ const RAW_RUNTIME_STATE =
           ["@babel/helper-validator-identifier", "npm:7.29.7"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:8.1.8", {\
+        "packageLocation": "./.yarn/cache/@babel-types-npm-8.1.8-a59df8d80a-13a0020bda.zip/node_modules/@babel/types/",\
+        "packageDependencies": [\
+          ["@babel/types", "npm:8.1.8"],\
+          ["@babel/helper-string-parser", "npm:8.1.8"],\
+          ["@babel/helper-validator-identifier", "npm:8.1.8"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@bufbuild/protobuf", [\
@@ -3095,16 +3126,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["@electron/asar", [\
-      ["npm:3.2.18", {\
-        "packageLocation": "./.yarn/cache/@electron-asar-npm-3.2.18-a639728da7-e84be4234b.zip/node_modules/@electron/asar/",\
-        "packageDependencies": [\
-          ["@electron/asar", "npm:3.2.18"],\
-          ["commander", "npm:5.1.0"],\
-          ["glob", "npm:7.2.3"],\
-          ["minimatch", "npm:3.1.5"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:4.3.4", {\
         "packageLocation": "./.yarn/cache/@electron-asar-npm-4.3.4-2e1dac6b64-3a90e316f5.zip/node_modules/@electron/asar/",\
         "packageDependencies": [\
@@ -3116,30 +3137,15 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["@electron/fuses", [\
-      ["npm:2.0.0", {\
-        "packageLocation": "./.yarn/cache/@electron-fuses-npm-2.0.0-49fd665f43-12af9e5164.zip/node_modules/@electron/fuses/",\
+      ["npm:2.1.3", {\
+        "packageLocation": "./.yarn/cache/@electron-fuses-npm-2.1.3-e8affa1e57-4c0f36866e.zip/node_modules/@electron/fuses/",\
         "packageDependencies": [\
-          ["@electron/fuses", "npm:2.0.0"]\
+          ["@electron/fuses", "npm:2.1.3"]\
         ],\
         "linkType": "HARD"\
       }]\
     ]],\
     ["@electron/get", [\
-      ["npm:3.1.0", {\
-        "packageLocation": "./.yarn/cache/@electron-get-npm-3.1.0-cb6eced04a-0645d6da26.zip/node_modules/@electron/get/",\
-        "packageDependencies": [\
-          ["@electron/get", "npm:3.1.0"],\
-          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
-          ["env-paths", "npm:2.2.1"],\
-          ["fs-extra", "npm:8.1.0"],\
-          ["global-agent", "npm:3.0.0"],\
-          ["got", "npm:11.8.6"],\
-          ["progress", "npm:2.0.3"],\
-          ["semver", "npm:6.3.1"],\
-          ["sumchecker", "npm:3.0.1"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:5.0.0", {\
         "packageLocation": "./.yarn/cache/@electron-get-npm-5.0.0-485d8cc2fc-b69a1874c8.zip/node_modules/@electron/get/",\
         "packageDependencies": [\
@@ -3156,16 +3162,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["@electron/notarize", [\
-      ["npm:2.5.0", {\
-        "packageLocation": "./.yarn/cache/@electron-notarize-npm-2.5.0-b15dc30c99-16380675e4.zip/node_modules/@electron/notarize/",\
-        "packageDependencies": [\
-          ["@electron/notarize", "npm:2.5.0"],\
-          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
-          ["fs-extra", "npm:9.1.0"],\
-          ["promise-retry", "npm:2.0.1"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:3.1.2", {\
         "packageLocation": "./.yarn/cache/@electron-notarize-npm-3.1.2-0148485d06-9c996f42cc.zip/node_modules/@electron/notarize/",\
         "packageDependencies": [\
@@ -3177,19 +3173,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["@electron/osx-sign", [\
-      ["npm:1.3.2", {\
-        "packageLocation": "./.yarn/unplugged/@electron-osx-sign-npm-1.3.2-2e7ae8439e/node_modules/@electron/osx-sign/",\
-        "packageDependencies": [\
-          ["@electron/osx-sign", "npm:1.3.2"],\
-          ["compare-version", "npm:0.1.2"],\
-          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
-          ["fs-extra", "npm:10.1.0"],\
-          ["isbinaryfile", "npm:4.0.10"],\
-          ["minimist", "npm:1.2.8"],\
-          ["plist", "npm:3.1.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:2.7.3", {\
         "packageLocation": "./.yarn/unplugged/@electron-osx-sign-npm-2.7.3-c21f079f6c/node_modules/@electron/osx-sign/",\
         "packageDependencies": [\
@@ -3203,34 +3186,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["@electron/packager", [\
-      ["npm:18.4.4", {\
-        "packageLocation": "./.yarn/cache/@electron-packager-npm-18.4.4-afc7304b08-03f38aedf9.zip/node_modules/@electron/packager/",\
-        "packageDependencies": [\
-          ["@electron/packager", "npm:18.4.4"],\
-          ["@electron/asar", "npm:3.2.18"],\
-          ["@electron/get", "npm:3.1.0"],\
-          ["@electron/notarize", "npm:2.5.0"],\
-          ["@electron/osx-sign", "npm:1.3.2"],\
-          ["@electron/universal", "npm:2.0.1"],\
-          ["@electron/windows-sign", "npm:1.2.0"],\
-          ["@malept/cross-spawn-promise", "npm:2.0.0"],\
-          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
-          ["extract-zip", "npm:2.0.1"],\
-          ["filenamify", "npm:4.3.0"],\
-          ["fs-extra", "npm:11.3.0"],\
-          ["galactus", "npm:1.0.0"],\
-          ["get-package-info", "npm:1.0.0"],\
-          ["junk", "npm:3.1.0"],\
-          ["parse-author", "npm:2.0.0"],\
-          ["plist", "npm:3.1.0"],\
-          ["prettier", "npm:3.6.2"],\
-          ["resedit", "npm:2.0.3"],\
-          ["resolve", "patch:resolve@npm%3A1.22.10#optional!builtin<compat/resolve>::version=1.22.10&hash=c3c19d"],\
-          ["semver", "npm:7.7.3"],\
-          ["yargs-parser", "npm:21.1.1"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:20.3.1", {\
         "packageLocation": "./.yarn/cache/@electron-packager-npm-20.3.1-a2d4f25cb7-3a0dd5fa56.zip/node_modules/@electron/packager/",\
         "packageDependencies": [\
@@ -3257,20 +3212,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["@electron/universal", [\
-      ["npm:2.0.1", {\
-        "packageLocation": "./.yarn/cache/@electron-universal-npm-2.0.1-d5f9b2ed3a-9a4fe3a15b.zip/node_modules/@electron/universal/",\
-        "packageDependencies": [\
-          ["@electron/universal", "npm:2.0.1"],\
-          ["@electron/asar", "npm:3.2.18"],\
-          ["@malept/cross-spawn-promise", "npm:2.0.0"],\
-          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
-          ["dir-compare", "npm:4.2.0"],\
-          ["fs-extra", "npm:11.3.0"],\
-          ["minimatch", "npm:9.0.9"],\
-          ["plist", "npm:3.1.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:3.0.6", {\
         "packageLocation": "./.yarn/cache/@electron-universal-npm-3.0.6-b9c0eb7069-9f2b81bb15.zip/node_modules/@electron/universal/",\
         "packageDependencies": [\
@@ -3283,18 +3224,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["@electron/windows-sign", [\
-      ["npm:1.2.0", {\
-        "packageLocation": "./.yarn/unplugged/@electron-windows-sign-npm-1.2.0-f066c11590/node_modules/@electron/windows-sign/",\
-        "packageDependencies": [\
-          ["@electron/windows-sign", "npm:1.2.0"],\
-          ["cross-dirname", "npm:0.1.0"],\
-          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
-          ["fs-extra", "npm:11.3.0"],\
-          ["minimist", "npm:1.2.8"],\
-          ["postject", "npm:1.0.0-alpha.6"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:2.1.0", {\
         "packageLocation": "./.yarn/unplugged/@electron-windows-sign-npm-2.1.0-8fa681c5b7/node_modules/@electron/windows-sign/",\
         "packageDependencies": [\
@@ -3323,10 +3252,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-aix-ppc64-npm-0.27.3-28583f301d/node_modules/@esbuild/aix-ppc64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-aix-ppc64-npm-0.28.2-71024064e9/node_modules/@esbuild/aix-ppc64/",\
         "packageDependencies": [\
-          ["@esbuild/aix-ppc64", "npm:0.27.3"]\
+          ["@esbuild/aix-ppc64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3339,10 +3268,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-android-arm-npm-0.27.3-a9020951d9/node_modules/@esbuild/android-arm/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-android-arm-npm-0.28.2-835c32094c/node_modules/@esbuild/android-arm/",\
         "packageDependencies": [\
-          ["@esbuild/android-arm", "npm:0.27.3"]\
+          ["@esbuild/android-arm", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3355,10 +3284,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-android-arm64-npm-0.27.3-3d7f480203/node_modules/@esbuild/android-arm64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-android-arm64-npm-0.28.2-074de6a3fa/node_modules/@esbuild/android-arm64/",\
         "packageDependencies": [\
-          ["@esbuild/android-arm64", "npm:0.27.3"]\
+          ["@esbuild/android-arm64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3371,10 +3300,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-android-x64-npm-0.27.3-c71d5a3153/node_modules/@esbuild/android-x64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-android-x64-npm-0.28.2-a3613ca393/node_modules/@esbuild/android-x64/",\
         "packageDependencies": [\
-          ["@esbuild/android-x64", "npm:0.27.3"]\
+          ["@esbuild/android-x64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3387,10 +3316,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-darwin-arm64-npm-0.27.3-4c8fed986d/node_modules/@esbuild/darwin-arm64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-darwin-arm64-npm-0.28.2-5a01d12838/node_modules/@esbuild/darwin-arm64/",\
         "packageDependencies": [\
-          ["@esbuild/darwin-arm64", "npm:0.27.3"]\
+          ["@esbuild/darwin-arm64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3403,10 +3332,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-darwin-x64-npm-0.27.3-f27535b6d7/node_modules/@esbuild/darwin-x64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-darwin-x64-npm-0.28.2-c096278563/node_modules/@esbuild/darwin-x64/",\
         "packageDependencies": [\
-          ["@esbuild/darwin-x64", "npm:0.27.3"]\
+          ["@esbuild/darwin-x64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3419,10 +3348,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-freebsd-arm64-npm-0.27.3-9b167bbc41/node_modules/@esbuild/freebsd-arm64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-freebsd-arm64-npm-0.28.2-8434ac868c/node_modules/@esbuild/freebsd-arm64/",\
         "packageDependencies": [\
-          ["@esbuild/freebsd-arm64", "npm:0.27.3"]\
+          ["@esbuild/freebsd-arm64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3435,10 +3364,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-freebsd-x64-npm-0.27.3-41645c0759/node_modules/@esbuild/freebsd-x64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-freebsd-x64-npm-0.28.2-32d1fbcd7c/node_modules/@esbuild/freebsd-x64/",\
         "packageDependencies": [\
-          ["@esbuild/freebsd-x64", "npm:0.27.3"]\
+          ["@esbuild/freebsd-x64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3451,10 +3380,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-linux-arm-npm-0.27.3-49bd02d78a/node_modules/@esbuild/linux-arm/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-linux-arm-npm-0.28.2-8b74d20cf9/node_modules/@esbuild/linux-arm/",\
         "packageDependencies": [\
-          ["@esbuild/linux-arm", "npm:0.27.3"]\
+          ["@esbuild/linux-arm", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3467,10 +3396,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-linux-arm64-npm-0.27.3-a9fedc262b/node_modules/@esbuild/linux-arm64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-linux-arm64-npm-0.28.2-d9b6c98eb6/node_modules/@esbuild/linux-arm64/",\
         "packageDependencies": [\
-          ["@esbuild/linux-arm64", "npm:0.27.3"]\
+          ["@esbuild/linux-arm64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3483,10 +3412,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-linux-ia32-npm-0.27.3-f45d477f3e/node_modules/@esbuild/linux-ia32/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-linux-ia32-npm-0.28.2-0a20b9273e/node_modules/@esbuild/linux-ia32/",\
         "packageDependencies": [\
-          ["@esbuild/linux-ia32", "npm:0.27.3"]\
+          ["@esbuild/linux-ia32", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3499,10 +3428,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-linux-loong64-npm-0.27.3-88ac081187/node_modules/@esbuild/linux-loong64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-linux-loong64-npm-0.28.2-84fb72e9e6/node_modules/@esbuild/linux-loong64/",\
         "packageDependencies": [\
-          ["@esbuild/linux-loong64", "npm:0.27.3"]\
+          ["@esbuild/linux-loong64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3515,10 +3444,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-linux-mips64el-npm-0.27.3-366a446ba9/node_modules/@esbuild/linux-mips64el/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-linux-mips64el-npm-0.28.2-8430687e1f/node_modules/@esbuild/linux-mips64el/",\
         "packageDependencies": [\
-          ["@esbuild/linux-mips64el", "npm:0.27.3"]\
+          ["@esbuild/linux-mips64el", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3531,10 +3460,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-linux-ppc64-npm-0.27.3-abfa4eb56e/node_modules/@esbuild/linux-ppc64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-linux-ppc64-npm-0.28.2-41841dd11e/node_modules/@esbuild/linux-ppc64/",\
         "packageDependencies": [\
-          ["@esbuild/linux-ppc64", "npm:0.27.3"]\
+          ["@esbuild/linux-ppc64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3547,10 +3476,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-linux-riscv64-npm-0.27.3-fe0b457682/node_modules/@esbuild/linux-riscv64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-linux-riscv64-npm-0.28.2-61230e90cc/node_modules/@esbuild/linux-riscv64/",\
         "packageDependencies": [\
-          ["@esbuild/linux-riscv64", "npm:0.27.3"]\
+          ["@esbuild/linux-riscv64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3563,10 +3492,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-linux-s390x-npm-0.27.3-a3901c1419/node_modules/@esbuild/linux-s390x/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-linux-s390x-npm-0.28.2-95708d88bf/node_modules/@esbuild/linux-s390x/",\
         "packageDependencies": [\
-          ["@esbuild/linux-s390x", "npm:0.27.3"]\
+          ["@esbuild/linux-s390x", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3579,10 +3508,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-linux-x64-npm-0.27.3-2041dd7b27/node_modules/@esbuild/linux-x64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-linux-x64-npm-0.28.2-74b0dea1a6/node_modules/@esbuild/linux-x64/",\
         "packageDependencies": [\
-          ["@esbuild/linux-x64", "npm:0.27.3"]\
+          ["@esbuild/linux-x64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3595,10 +3524,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-netbsd-arm64-npm-0.27.3-e62baa2b8c/node_modules/@esbuild/netbsd-arm64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-netbsd-arm64-npm-0.28.2-9c4ed982e1/node_modules/@esbuild/netbsd-arm64/",\
         "packageDependencies": [\
-          ["@esbuild/netbsd-arm64", "npm:0.27.3"]\
+          ["@esbuild/netbsd-arm64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3611,10 +3540,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-netbsd-x64-npm-0.27.3-04c8b6bf87/node_modules/@esbuild/netbsd-x64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-netbsd-x64-npm-0.28.2-7efffa3f04/node_modules/@esbuild/netbsd-x64/",\
         "packageDependencies": [\
-          ["@esbuild/netbsd-x64", "npm:0.27.3"]\
+          ["@esbuild/netbsd-x64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3627,10 +3556,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-openbsd-arm64-npm-0.27.3-f249832d7a/node_modules/@esbuild/openbsd-arm64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-openbsd-arm64-npm-0.28.2-34434ea101/node_modules/@esbuild/openbsd-arm64/",\
         "packageDependencies": [\
-          ["@esbuild/openbsd-arm64", "npm:0.27.3"]\
+          ["@esbuild/openbsd-arm64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3643,10 +3572,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-openbsd-x64-npm-0.27.3-1270973fae/node_modules/@esbuild/openbsd-x64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-openbsd-x64-npm-0.28.2-0fce55744b/node_modules/@esbuild/openbsd-x64/",\
         "packageDependencies": [\
-          ["@esbuild/openbsd-x64", "npm:0.27.3"]\
+          ["@esbuild/openbsd-x64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3659,10 +3588,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-openharmony-arm64-npm-0.27.3-ef55456c0b/node_modules/@esbuild/openharmony-arm64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-openharmony-arm64-npm-0.28.2-5c41323745/node_modules/@esbuild/openharmony-arm64/",\
         "packageDependencies": [\
-          ["@esbuild/openharmony-arm64", "npm:0.27.3"]\
+          ["@esbuild/openharmony-arm64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3675,10 +3604,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-sunos-x64-npm-0.27.3-b9cf8f5e3b/node_modules/@esbuild/sunos-x64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-sunos-x64-npm-0.28.2-18fc22ad25/node_modules/@esbuild/sunos-x64/",\
         "packageDependencies": [\
-          ["@esbuild/sunos-x64", "npm:0.27.3"]\
+          ["@esbuild/sunos-x64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3691,10 +3620,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-win32-arm64-npm-0.27.3-4efe5a15ad/node_modules/@esbuild/win32-arm64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-win32-arm64-npm-0.28.2-c03b5983e9/node_modules/@esbuild/win32-arm64/",\
         "packageDependencies": [\
-          ["@esbuild/win32-arm64", "npm:0.27.3"]\
+          ["@esbuild/win32-arm64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3707,10 +3636,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-win32-ia32-npm-0.27.3-bfe05b431c/node_modules/@esbuild/win32-ia32/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-win32-ia32-npm-0.28.2-f9c2152c7c/node_modules/@esbuild/win32-ia32/",\
         "packageDependencies": [\
-          ["@esbuild/win32-ia32", "npm:0.27.3"]\
+          ["@esbuild/win32-ia32", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3723,10 +3652,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/@esbuild-win32-x64-npm-0.27.3-c6a1294f67/node_modules/@esbuild/win32-x64/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/@esbuild-win32-x64-npm-0.28.2-bccc098393/node_modules/@esbuild/win32-x64/",\
         "packageDependencies": [\
-          ["@esbuild/win32-x64", "npm:0.27.3"]\
+          ["@esbuild/win32-x64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -5993,25 +5922,17 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:2.3.0", {\
-        "packageLocation": "./.yarn/cache/@puppeteer-browsers-npm-2.3.0-d092b60205-0a7c791fc0.zip/node_modules/@puppeteer/browsers/",\
-        "packageDependencies": [\
-          ["@puppeteer/browsers", "npm:2.3.0"],\
-          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
-          ["extract-zip", "npm:2.0.1"],\
-          ["progress", "npm:2.0.3"],\
-          ["proxy-agent", "npm:6.5.0"],\
-          ["semver", "npm:7.7.3"],\
-          ["tar-fs", "npm:3.1.1"],\
-          ["unbzip2-stream", "npm:1.4.3"],\
-          ["yargs", "npm:17.7.2"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:3.2.1", {\
         "packageLocation": "./.yarn/cache/@puppeteer-browsers-npm-3.2.1-052cbd3103-88cc18c9de.zip/node_modules/@puppeteer/browsers/",\
         "packageDependencies": [\
           ["@puppeteer/browsers", "npm:3.2.1"]\
+        ],\
+        "linkType": "SOFT"\
+      }],\
+      ["npm:3.3.0", {\
+        "packageLocation": "./.yarn/cache/@puppeteer-browsers-npm-3.3.0-b54ffc2094-bab373903b.zip/node_modules/@puppeteer/browsers/",\
+        "packageDependencies": [\
+          ["@puppeteer/browsers", "npm:3.3.0"]\
         ],\
         "linkType": "SOFT"\
       }],\
@@ -6022,6 +5943,25 @@ const RAW_RUNTIME_STATE =
           ["@types/proxy-agent", null],\
           ["@types/yauzl", null],\
           ["modern-tar", "npm:0.8.4"],\
+          ["proxy-agent", null],\
+          ["yargs", "npm:18.0.0"],\
+          ["yauzl", null]\
+        ],\
+        "packagePeers": [\
+          "@types/proxy-agent",\
+          "@types/yauzl",\
+          "proxy-agent",\
+          "yauzl"\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["virtual:4729a3d9c455668d58f7ebcf32524de94f7c7189e94c21e8dbb7e495ec760db866f311455d539b5aef0d26cf7273845ef95a231c0a59e058ae829bc809b3f9d4#npm:3.3.0", {\
+        "packageLocation": "./.yarn/__virtual__/@puppeteer-browsers-virtual-85b34b16a8/0/cache/@puppeteer-browsers-npm-3.3.0-b54ffc2094-bab373903b.zip/node_modules/@puppeteer/browsers/",\
+        "packageDependencies": [\
+          ["@puppeteer/browsers", "virtual:4729a3d9c455668d58f7ebcf32524de94f7c7189e94c21e8dbb7e495ec760db866f311455d539b5aef0d26cf7273845ef95a231c0a59e058ae829bc809b3f9d4#npm:3.3.0"],\
+          ["@types/proxy-agent", null],\
+          ["@types/yauzl", null],\
+          ["modern-tar", "npm:0.8.7"],\
           ["proxy-agent", null],\
           ["yargs", "npm:18.0.0"],\
           ["yauzl", null]\
@@ -7008,16 +6948,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["@vitest/spy", [\
-      ["npm:3.2.4", {\
-        "packageLocation": "./.yarn/cache/@vitest-spy-npm-3.2.4-ed1c68e965-7d38c299f4.zip/node_modules/@vitest/spy/",\
-        "packageDependencies": [\
-          ["@vitest/spy", "npm:3.2.4"],\
-          ["tinyspy", "npm:4.0.3"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["@vitest/utils", [\
       ["npm:4.1.11", {\
         "packageLocation": "./.yarn/cache/@vitest-utils-npm-4.1.11-0ce2e5953b-f05381e12d.zip/node_modules/@vitest/utils/",\
@@ -7026,18 +6956,6 @@ const RAW_RUNTIME_STATE =
           ["@vitest/pretty-format", "npm:4.1.11"],\
           ["convert-source-map", "npm:2.0.0"],\
           ["tinyrainbow", "npm:3.1.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["@wdio/cdp-bridge", [\
-      ["npm:9.2.1", {\
-        "packageLocation": "./.yarn/cache/@wdio-cdp-bridge-npm-9.2.1-54f8903ecc-afa0fde66d.zip/node_modules/@wdio/cdp-bridge/",\
-        "packageDependencies": [\
-          ["@wdio/cdp-bridge", "npm:9.2.1"],\
-          ["@wdio/electron-utils", "npm:9.2.1"],\
-          ["wait-port", "npm:1.1.0"],\
-          ["ws", "virtual:54f8903ecccefd155580ddcc0042ed877e019452c1951a9e5996274fb5ab33510991105d4d42566ceef6d6e9432f3726b5e10d6ae92e11a2c86ed5bcf523b675#npm:8.18.3"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -7099,43 +7017,52 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["@wdio/electron-types", [\
-      ["npm:9.2.1", {\
-        "packageLocation": "./.yarn/cache/@wdio-electron-types-npm-9.2.1-e3a316d5c2-043ebf72e8.zip/node_modules/@wdio/electron-types/",\
+    ["@wdio/electron-service", [\
+      ["npm:10.4.1", {\
+        "packageLocation": "./.yarn/cache/@wdio-electron-service-npm-10.4.1-8e8602a9c7-24a2e922c0.zip/node_modules/@wdio/electron-service/",\
         "packageDependencies": [\
-          ["@wdio/electron-types", "npm:9.2.1"],\
-          ["@vitest/spy", "npm:3.2.4"]\
+          ["@wdio/electron-service", "npm:10.4.1"]\
         ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["@wdio/electron-utils", [\
-      ["npm:9.2.1", {\
-        "packageLocation": "./.yarn/cache/@wdio-electron-utils-npm-9.2.1-70a1486698-76c4b9ca70.zip/node_modules/@wdio/electron-utils/",\
+        "linkType": "SOFT"\
+      }],\
+      ["virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:10.4.1", {\
+        "packageLocation": "./.yarn/__virtual__/@wdio-electron-service-virtual-f36a52c0ab/0/cache/@wdio-electron-service-npm-10.4.1-8e8602a9c7-24a2e922c0.zip/node_modules/@wdio/electron-service/",\
         "packageDependencies": [\
-          ["@wdio/electron-utils", "npm:9.2.1"],\
-          ["@electron/packager", "npm:18.4.4"],\
-          ["@wdio/logger", "npm:9.18.0"],\
+          ["@wdio/electron-service", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:10.4.1"],\
+          ["@babel/parser", "npm:8.1.9"],\
+          ["@electron/fuses", "npm:2.1.3"],\
+          ["@electron/packager", "npm:20.3.1"],\
+          ["@types/electron", null],\
+          ["@types/webdriverio", null],\
+          ["@wdio/globals", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:9.31.3"],\
+          ["@wdio/logger", "npm:9.29.1"],\
+          ["@wdio/native-cdp-bridge", "npm:1.3.1"],\
+          ["@wdio/native-core", "npm:1.3.1"],\
+          ["@wdio/native-types", "npm:2.6.1"],\
+          ["@wdio/native-utils", "virtual:2cc54e1606f11da172b29329f131685dcda725c71928cb663bfbd21be0b97bbdc6a8a1e614361de4b230a6b5166cdd874735a1b02bd70c1b36067763ec155e82#npm:2.8.1"],\
+          ["compare-versions", "npm:6.1.1"],\
           ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
-          ["esbuild", "npm:0.25.12"],\
+          ["deepmerge-ts", "npm:8.0.3"],\
+          ["electron", "npm:43.10.1"],\
+          ["electron-to-chromium", "npm:1.5.515"],\
+          ["fast-copy", "npm:4.3.6"],\
           ["find-versions", "npm:6.0.0"],\
-          ["json5", "npm:2.2.3"],\
-          ["read-package-up", "npm:11.0.0"],\
-          ["smol-toml", "npm:1.4.2"],\
-          ["tsx", "npm:4.21.0"],\
-          ["yaml", "npm:2.8.1"]\
+          ["get-port", "npm:7.1.0"],\
+          ["puppeteer-core", "npm:25.19.0"],\
+          ["recast", "virtual:f36a52c0abe07566bf4a0ba3b1e4d795b17ae6ba5893ebcb51a7b5eae149e7e3bf37fb82755bfaa5248f99b22b3c5634d3ab1e067f1744fb04ff74f1a3ea90be#npm:0.24.7"],\
+          ["webdriverio", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:9.31.4"],\
+          ["yaml", "npm:2.9.1"]\
+        ],\
+        "packagePeers": [\
+          "@types/electron",\
+          "@types/webdriverio",\
+          "electron",\
+          "webdriverio"\
         ],\
         "linkType": "HARD"\
       }]\
     ]],\
     ["@wdio/globals", [\
-      ["npm:9.23.0", {\
-        "packageLocation": "./.yarn/cache/@wdio-globals-npm-9.23.0-1f3291d9ec-33e079815c.zip/node_modules/@wdio/globals/",\
-        "packageDependencies": [\
-          ["@wdio/globals", "npm:9.23.0"]\
-        ],\
-        "linkType": "SOFT"\
-      }],\
       ["npm:9.31.3", {\
         "packageLocation": "./.yarn/cache/@wdio-globals-npm-9.31.3-4af37c3579-683dbcf132.zip/node_modules/@wdio/globals/",\
         "packageDependencies": [\
@@ -7185,23 +7112,6 @@ const RAW_RUNTIME_STATE =
           ["@types/webdriverio", null],\
           ["expect-webdriverio", "virtual:bde50f337ee022aed1eb7d497a470fa97e96d2b5b4a9ba4f3eb8da170a8276f6572840a126e401702979e0fad420e8e3be93297bcc197bb572f0aa3c8a51f146#npm:6.0.10"],\
           ["webdriverio", "virtual:56f5a626e08b94812648774fab0bcaf40c8d4ca3fc6de39075e6c3235e14033aa006aaa770657b71c2773da77f6667f93328e1bb90c81d7bc0e223bf97cd0a21#npm:9.31.4"]\
-        ],\
-        "packagePeers": [\
-          "@types/expect-webdriverio",\
-          "@types/webdriverio",\
-          "expect-webdriverio",\
-          "webdriverio"\
-        ],\
-        "linkType": "HARD"\
-      }],\
-      ["virtual:a2361fdd4d3d7e0ccecd97f62b8ef9b516c8f9d2e7030386a79cb55d9ff928788b7525aee1b10dbf20f1fac5369fd3639ad8b103bba8aeb17554ac0308fd83bb#npm:9.23.0", {\
-        "packageLocation": "./.yarn/__virtual__/@wdio-globals-virtual-b355024666/0/cache/@wdio-globals-npm-9.23.0-1f3291d9ec-33e079815c.zip/node_modules/@wdio/globals/",\
-        "packageDependencies": [\
-          ["@wdio/globals", "virtual:a2361fdd4d3d7e0ccecd97f62b8ef9b516c8f9d2e7030386a79cb55d9ff928788b7525aee1b10dbf20f1fac5369fd3639ad8b103bba8aeb17554ac0308fd83bb#npm:9.23.0"],\
-          ["@types/expect-webdriverio", null],\
-          ["@types/webdriverio", null],\
-          ["expect-webdriverio", null],\
-          ["webdriverio", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:9.31.4"]\
         ],\
         "packagePeers": [\
           "@types/expect-webdriverio",\
@@ -7268,6 +7178,71 @@ const RAW_RUNTIME_STATE =
           ["@wdio/types", "npm:9.31.2"],\
           ["@wdio/utils", "npm:9.31.2"],\
           ["mocha", "npm:10.8.2"]\
+        ],\
+        "linkType": "HARD"\
+      }]\
+    ]],\
+    ["@wdio/native-cdp-bridge", [\
+      ["npm:1.3.1", {\
+        "packageLocation": "./.yarn/cache/@wdio-native-cdp-bridge-npm-1.3.1-2cc54e1606-18f2de3db0.zip/node_modules/@wdio/native-cdp-bridge/",\
+        "packageDependencies": [\
+          ["@wdio/native-cdp-bridge", "npm:1.3.1"],\
+          ["@wdio/native-utils", "virtual:2cc54e1606f11da172b29329f131685dcda725c71928cb663bfbd21be0b97bbdc6a8a1e614361de4b230a6b5166cdd874735a1b02bd70c1b36067763ec155e82#npm:2.8.1"],\
+          ["wait-port", "npm:1.1.0"],\
+          ["ws", "virtual:2cc54e1606f11da172b29329f131685dcda725c71928cb663bfbd21be0b97bbdc6a8a1e614361de4b230a6b5166cdd874735a1b02bd70c1b36067763ec155e82#npm:8.23.4"]\
+        ],\
+        "linkType": "HARD"\
+      }]\
+    ]],\
+    ["@wdio/native-core", [\
+      ["npm:1.3.1", {\
+        "packageLocation": "./.yarn/cache/@wdio-native-core-npm-1.3.1-6e3ab7a874-5ec900c115.zip/node_modules/@wdio/native-core/",\
+        "packageDependencies": [\
+          ["@wdio/native-core", "npm:1.3.1"],\
+          ["@wdio/logger", "npm:9.29.1"],\
+          ["@wdio/native-types", "npm:2.6.1"],\
+          ["@wdio/native-utils", "virtual:2cc54e1606f11da172b29329f131685dcda725c71928cb663bfbd21be0b97bbdc6a8a1e614361de4b230a6b5166cdd874735a1b02bd70c1b36067763ec155e82#npm:2.8.1"],\
+          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
+          ["get-port", "npm:7.1.0"],\
+          ["tslib", "npm:2.9.1"]\
+        ],\
+        "linkType": "HARD"\
+      }]\
+    ]],\
+    ["@wdio/native-types", [\
+      ["npm:2.6.1", {\
+        "packageLocation": "./.yarn/cache/@wdio-native-types-npm-2.6.1-22fe677a78-0169af4542.zip/node_modules/@wdio/native-types/",\
+        "packageDependencies": [\
+          ["@wdio/native-types", "npm:2.6.1"]\
+        ],\
+        "linkType": "HARD"\
+      }]\
+    ]],\
+    ["@wdio/native-utils", [\
+      ["npm:2.8.1", {\
+        "packageLocation": "./.yarn/cache/@wdio-native-utils-npm-2.8.1-eb274d533a-f7f3106269.zip/node_modules/@wdio/native-utils/",\
+        "packageDependencies": [\
+          ["@wdio/native-utils", "npm:2.8.1"]\
+        ],\
+        "linkType": "SOFT"\
+      }],\
+      ["virtual:2cc54e1606f11da172b29329f131685dcda725c71928cb663bfbd21be0b97bbdc6a8a1e614361de4b230a6b5166cdd874735a1b02bd70c1b36067763ec155e82#npm:2.8.1", {\
+        "packageLocation": "./.yarn/__virtual__/@wdio-native-utils-virtual-6bcebdb501/0/cache/@wdio-native-utils-npm-2.8.1-eb274d533a-f7f3106269.zip/node_modules/@wdio/native-utils/",\
+        "packageDependencies": [\
+          ["@wdio/native-utils", "virtual:2cc54e1606f11da172b29329f131685dcda725c71928cb663bfbd21be0b97bbdc6a8a1e614361de4b230a6b5166cdd874735a1b02bd70c1b36067763ec155e82#npm:2.8.1"],\
+          ["@types/tsx", null],\
+          ["@wdio/logger", "npm:9.29.1"],\
+          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
+          ["esbuild", "npm:0.28.2"],\
+          ["find-up-simple", "npm:1.0.1"],\
+          ["json5", "npm:2.2.3"],\
+          ["smol-toml", "npm:1.9.1"],\
+          ["tsx", null],\
+          ["yaml", "npm:2.9.1"]\
+        ],\
+        "packagePeers": [\
+          "@types/tsx",\
+          "tsx"\
         ],\
         "linkType": "HARD"\
       }]\
@@ -7860,24 +7835,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["at-least-node", [\
-      ["npm:1.0.0", {\
-        "packageLocation": "./.yarn/cache/at-least-node-npm-1.0.0-2b36e661fa-463e2f8e43.zip/node_modules/at-least-node/",\
-        "packageDependencies": [\
-          ["at-least-node", "npm:1.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["author-regex", [\
-      ["npm:1.0.0", {\
-        "packageLocation": "./.yarn/cache/author-regex-npm-1.0.0-0fd8e24108-eb47bb164d.zip/node_modules/author-regex/",\
-        "packageDependencies": [\
-          ["author-regex", "npm:1.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["available-typed-arrays", [\
       ["npm:1.0.7", {\
         "packageLocation": "./.yarn/cache/available-typed-arrays-npm-1.0.7-e5e5d79687-6c9da3a66c.zip/node_modules/available-typed-arrays/",\
@@ -8135,15 +8092,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["bluebird", [\
-      ["npm:3.7.2", {\
-        "packageLocation": "./.yarn/cache/bluebird-npm-3.7.2-6a54136ee3-007c7bad22.zip/node_modules/bluebird/",\
-        "packageDependencies": [\
-          ["bluebird", "npm:3.7.2"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["body-parser", [\
       ["npm:2.4.0", {\
         "packageLocation": "./.yarn/cache/body-parser-npm-2.4.0-3b713870fe-e34971abf7.zip/node_modules/body-parser/",\
@@ -8167,15 +8115,6 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/boolbase-npm-1.0.0-965fe9af6d-3e25c80ef6.zip/node_modules/boolbase/",\
         "packageDependencies": [\
           ["boolbase", "npm:1.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["boolean", [\
-      ["npm:3.2.0", {\
-        "packageLocation": "./.yarn/cache/boolean-npm-3.2.0-168c1e42cc-d28a49dcae.zip/node_modules/boolean/",\
-        "packageDependencies": [\
-          ["boolean", "npm:3.2.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -8252,15 +8191,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["buffer", [\
-      ["npm:5.7.1", {\
-        "packageLocation": "./.yarn/cache/buffer-npm-5.7.1-513ef8259e-997434d3c6.zip/node_modules/buffer/",\
-        "packageDependencies": [\
-          ["buffer", "npm:5.7.1"],\
-          ["base64-js", "npm:1.5.1"],\
-          ["ieee754", "npm:1.2.1"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:6.0.3", {\
         "packageLocation": "./.yarn/cache/buffer-npm-6.0.3-cd90dfedfe-b6bc68237e.zip/node_modules/buffer/",\
         "packageDependencies": [\
@@ -8592,10 +8522,10 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["chromium-bidi", [\
-      ["npm:0.6.3", {\
-        "packageLocation": "./.yarn/cache/chromium-bidi-npm-0.6.3-ae4efa3e9c-5a4dd35a09.zip/node_modules/chromium-bidi/",\
+      ["npm:157.0.8090-0", {\
+        "packageLocation": "./.yarn/cache/chromium-bidi-npm-157.0.8090-0-de09e42a88-869a594ae1.zip/node_modules/chromium-bidi/",\
         "packageDependencies": [\
-          ["chromium-bidi", "npm:0.6.3"]\
+          ["chromium-bidi", "npm:157.0.8090-0"]\
         ],\
         "linkType": "SOFT"\
       }],\
@@ -8606,22 +8536,6 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "SOFT"\
       }],\
-      ["virtual:2dabb1e0b8013e2fdaca43a04ff5516e907d269a5b47d4ffc6f2b442eb957d8cb548f1c54645d78ef91af0b871a6b7fcdd66cbf007351b1269163c63d2b058f7#npm:0.6.3", {\
-        "packageLocation": "./.yarn/__virtual__/chromium-bidi-virtual-98a5a9b777/0/cache/chromium-bidi-npm-0.6.3-ae4efa3e9c-5a4dd35a09.zip/node_modules/chromium-bidi/",\
-        "packageDependencies": [\
-          ["chromium-bidi", "virtual:2dabb1e0b8013e2fdaca43a04ff5516e907d269a5b47d4ffc6f2b442eb957d8cb548f1c54645d78ef91af0b871a6b7fcdd66cbf007351b1269163c63d2b058f7#npm:0.6.3"],\
-          ["@types/devtools-protocol", null],\
-          ["devtools-protocol", "npm:0.0.1312386"],\
-          ["mitt", "npm:3.0.1"],\
-          ["urlpattern-polyfill", "npm:10.0.0"],\
-          ["zod", "npm:3.23.8"]\
-        ],\
-        "packagePeers": [\
-          "@types/devtools-protocol",\
-          "devtools-protocol"\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["virtual:385f078f578a6bcffebcbe92aa09554627ddf5c45f60e97c168c9b9a64217b6831520f60ac9281989bc66f8b9d620fbcb8a7b85c9b54c92382a2ca77a17835c3#npm:17.0.2", {\
         "packageLocation": "./.yarn/__virtual__/chromium-bidi-virtual-3f12aeb312/0/cache/chromium-bidi-npm-17.0.2-4b93447755-32b2236813.zip/node_modules/chromium-bidi/",\
         "packageDependencies": [\
@@ -8630,6 +8544,21 @@ const RAW_RUNTIME_STATE =
           ["devtools-protocol", "npm:0.0.1666840"],\
           ["mitt", "npm:3.0.1"],\
           ["zod", "npm:3.25.76"]\
+        ],\
+        "packagePeers": [\
+          "@types/devtools-protocol",\
+          "devtools-protocol"\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["virtual:4729a3d9c455668d58f7ebcf32524de94f7c7189e94c21e8dbb7e495ec760db866f311455d539b5aef0d26cf7273845ef95a231c0a59e058ae829bc809b3f9d4#npm:157.0.8090-0", {\
+        "packageLocation": "./.yarn/__virtual__/chromium-bidi-virtual-d79df4deb7/0/cache/chromium-bidi-npm-157.0.8090-0-de09e42a88-869a594ae1.zip/node_modules/chromium-bidi/",\
+        "packageDependencies": [\
+          ["chromium-bidi", "virtual:4729a3d9c455668d58f7ebcf32524de94f7c7189e94c21e8dbb7e495ec760db866f311455d539b5aef0d26cf7273845ef95a231c0a59e058ae829bc809b3f9d4#npm:157.0.8090-0"],\
+          ["@types/devtools-protocol", null],\
+          ["devtools-protocol", "npm:0.0.1724436"],\
+          ["mitt", "npm:3.0.1"],\
+          ["zod", "npm:4.6.7"]\
         ],\
         "packagePeers": [\
           "@types/devtools-protocol",\
@@ -8828,26 +8757,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:5.1.0", {\
-        "packageLocation": "./.yarn/cache/commander-npm-5.1.0-7e939e7832-3e2ef5c003.zip/node_modules/commander/",\
-        "packageDependencies": [\
-          ["commander", "npm:5.1.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:9.5.0", {\
         "packageLocation": "./.yarn/cache/commander-npm-9.5.0-993b3f2434-41c49b3d0f.zip/node_modules/commander/",\
         "packageDependencies": [\
           ["commander", "npm:9.5.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["compare-version", [\
-      ["npm:0.1.2", {\
-        "packageLocation": "./.yarn/cache/compare-version-npm-0.1.2-3acf223728-0ceaf50b5f.zip/node_modules/compare-version/",\
-        "packageDependencies": [\
-          ["compare-version", "npm:0.1.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -9097,15 +9010,6 @@ const RAW_RUNTIME_STATE =
           ["semver", "npm:7.7.3"],\
           ["type-fest", "npm:4.41.0"],\
           ["yargs", "npm:17.7.2"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["cross-dirname", [\
-      ["npm:0.1.0", {\
-        "packageLocation": "./.yarn/cache/cross-dirname-npm-0.1.0-9f6d63cda6-4020d8503a.zip/node_modules/cross-dirname/",\
-        "packageDependencies": [\
-          ["cross-dirname", "npm:0.1.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -9378,6 +9282,13 @@ const RAW_RUNTIME_STATE =
           ["deepmerge-ts", "npm:7.1.4"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:8.0.3", {\
+        "packageLocation": "./.yarn/cache/deepmerge-ts-npm-8.0.3-61390b8436-dce95001c5.zip/node_modules/deepmerge-ts/",\
+        "packageDependencies": [\
+          ["deepmerge-ts", "npm:8.0.3"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["defer-to-connect", [\
@@ -9477,27 +9388,18 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["detect-node", [\
-      ["npm:2.1.0", {\
-        "packageLocation": "./.yarn/cache/detect-node-npm-2.1.0-e8de0e94f7-832184ec45.zip/node_modules/detect-node/",\
-        "packageDependencies": [\
-          ["detect-node", "npm:2.1.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["devtools-protocol", [\
-      ["npm:0.0.1312386", {\
-        "packageLocation": "./.yarn/cache/devtools-protocol-npm-0.0.1312386-8e7fe8e6c3-bd5e3d280d.zip/node_modules/devtools-protocol/",\
-        "packageDependencies": [\
-          ["devtools-protocol", "npm:0.0.1312386"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:0.0.1666840", {\
         "packageLocation": "./.yarn/cache/devtools-protocol-npm-0.0.1666840-c77593053b-fb419e16c6.zip/node_modules/devtools-protocol/",\
         "packageDependencies": [\
           ["devtools-protocol", "npm:0.0.1666840"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:0.0.1724436", {\
+        "packageLocation": "./.yarn/cache/devtools-protocol-npm-0.0.1724436-dd9c5907ab-20f1ff406d.zip/node_modules/devtools-protocol/",\
+        "packageDependencies": [\
+          ["devtools-protocol", "npm:0.0.1724436"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -9530,17 +9432,6 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/dijkstrajs-npm-1.0.3-d5b1d1b11a-0d8429699a.zip/node_modules/dijkstrajs/",\
         "packageDependencies": [\
           ["dijkstrajs", "npm:1.0.3"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["dir-compare", [\
-      ["npm:4.2.0", {\
-        "packageLocation": "./.yarn/cache/dir-compare-npm-4.2.0-5a7f002af6-e88cbe5021.zip/node_modules/dir-compare/",\
-        "packageDependencies": [\
-          ["dir-compare", "npm:4.2.0"],\
-          ["minimatch", "npm:3.1.5"],\
-          ["p-limit", "npm:3.1.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -9755,6 +9646,13 @@ const RAW_RUNTIME_STATE =
           ["electron-to-chromium", "npm:1.5.286"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:1.5.515", {\
+        "packageLocation": "./.yarn/cache/electron-to-chromium-npm-1.5.515-b1c5532cb1-824dccf649.zip/node_modules/electron-to-chromium/",\
+        "packageDependencies": [\
+          ["electron-to-chromium", "npm:1.5.515"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["emoji-regex", [\
@@ -9932,15 +9830,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["es6-error", [\
-      ["npm:4.1.1", {\
-        "packageLocation": "./.yarn/cache/es6-error-npm-4.1.1-5e8c22b20f-48483c2570.zip/node_modules/es6-error/",\
-        "packageDependencies": [\
-          ["es6-error", "npm:4.1.1"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["esbuild", [\
       ["npm:0.25.12", {\
         "packageLocation": "./.yarn/unplugged/esbuild-npm-0.25.12-352393c4bd/node_modules/esbuild/",\
@@ -9975,36 +9864,36 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.27.3", {\
-        "packageLocation": "./.yarn/unplugged/esbuild-npm-0.27.3-85b6c20323/node_modules/esbuild/",\
+      ["npm:0.28.2", {\
+        "packageLocation": "./.yarn/unplugged/esbuild-npm-0.28.2-cf50b560fa/node_modules/esbuild/",\
         "packageDependencies": [\
-          ["esbuild", "npm:0.27.3"],\
-          ["@esbuild/aix-ppc64", "npm:0.27.3"],\
-          ["@esbuild/android-arm", "npm:0.27.3"],\
-          ["@esbuild/android-arm64", "npm:0.27.3"],\
-          ["@esbuild/android-x64", "npm:0.27.3"],\
-          ["@esbuild/darwin-arm64", "npm:0.27.3"],\
-          ["@esbuild/darwin-x64", "npm:0.27.3"],\
-          ["@esbuild/freebsd-arm64", "npm:0.27.3"],\
-          ["@esbuild/freebsd-x64", "npm:0.27.3"],\
-          ["@esbuild/linux-arm", "npm:0.27.3"],\
-          ["@esbuild/linux-arm64", "npm:0.27.3"],\
-          ["@esbuild/linux-ia32", "npm:0.27.3"],\
-          ["@esbuild/linux-loong64", "npm:0.27.3"],\
-          ["@esbuild/linux-mips64el", "npm:0.27.3"],\
-          ["@esbuild/linux-ppc64", "npm:0.27.3"],\
-          ["@esbuild/linux-riscv64", "npm:0.27.3"],\
-          ["@esbuild/linux-s390x", "npm:0.27.3"],\
-          ["@esbuild/linux-x64", "npm:0.27.3"],\
-          ["@esbuild/netbsd-arm64", "npm:0.27.3"],\
-          ["@esbuild/netbsd-x64", "npm:0.27.3"],\
-          ["@esbuild/openbsd-arm64", "npm:0.27.3"],\
-          ["@esbuild/openbsd-x64", "npm:0.27.3"],\
-          ["@esbuild/openharmony-arm64", "npm:0.27.3"],\
-          ["@esbuild/sunos-x64", "npm:0.27.3"],\
-          ["@esbuild/win32-arm64", "npm:0.27.3"],\
-          ["@esbuild/win32-ia32", "npm:0.27.3"],\
-          ["@esbuild/win32-x64", "npm:0.27.3"]\
+          ["esbuild", "npm:0.28.2"],\
+          ["@esbuild/aix-ppc64", "npm:0.28.2"],\
+          ["@esbuild/android-arm", "npm:0.28.2"],\
+          ["@esbuild/android-arm64", "npm:0.28.2"],\
+          ["@esbuild/android-x64", "npm:0.28.2"],\
+          ["@esbuild/darwin-arm64", "npm:0.28.2"],\
+          ["@esbuild/darwin-x64", "npm:0.28.2"],\
+          ["@esbuild/freebsd-arm64", "npm:0.28.2"],\
+          ["@esbuild/freebsd-x64", "npm:0.28.2"],\
+          ["@esbuild/linux-arm", "npm:0.28.2"],\
+          ["@esbuild/linux-arm64", "npm:0.28.2"],\
+          ["@esbuild/linux-ia32", "npm:0.28.2"],\
+          ["@esbuild/linux-loong64", "npm:0.28.2"],\
+          ["@esbuild/linux-mips64el", "npm:0.28.2"],\
+          ["@esbuild/linux-ppc64", "npm:0.28.2"],\
+          ["@esbuild/linux-riscv64", "npm:0.28.2"],\
+          ["@esbuild/linux-s390x", "npm:0.28.2"],\
+          ["@esbuild/linux-x64", "npm:0.28.2"],\
+          ["@esbuild/netbsd-arm64", "npm:0.28.2"],\
+          ["@esbuild/netbsd-x64", "npm:0.28.2"],\
+          ["@esbuild/openbsd-arm64", "npm:0.28.2"],\
+          ["@esbuild/openbsd-x64", "npm:0.28.2"],\
+          ["@esbuild/openharmony-arm64", "npm:0.28.2"],\
+          ["@esbuild/sunos-x64", "npm:0.28.2"],\
+          ["@esbuild/win32-arm64", "npm:0.28.2"],\
+          ["@esbuild/win32-ia32", "npm:0.28.2"],\
+          ["@esbuild/win32-x64", "npm:0.28.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -10256,10 +10145,10 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["fast-copy", [\
-      ["npm:3.0.2", {\
-        "packageLocation": "./.yarn/cache/fast-copy-npm-3.0.2-d747bd131f-97e1022e2a.zip/node_modules/fast-copy/",\
+      ["npm:4.3.6", {\
+        "packageLocation": "./.yarn/cache/fast-copy-npm-4.3.6-13f386a81a-0f7712fd5e.zip/node_modules/fast-copy/",\
         "packageDependencies": [\
-          ["fast-copy", "npm:3.0.2"]\
+          ["fast-copy", "npm:4.3.6"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -10407,13 +10296,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["filename-reserved-regex", [\
-      ["npm:2.0.0", {\
-        "packageLocation": "./.yarn/cache/filename-reserved-regex-npm-2.0.0-5d8c6e337c-9322b45726.zip/node_modules/filename-reserved-regex/",\
-        "packageDependencies": [\
-          ["filename-reserved-regex", "npm:2.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:3.0.0", {\
         "packageLocation": "./.yarn/cache/filename-reserved-regex-npm-3.0.0-2ee763333c-1803e19ce6.zip/node_modules/filename-reserved-regex/",\
         "packageDependencies": [\
@@ -10423,16 +10305,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["filenamify", [\
-      ["npm:4.3.0", {\
-        "packageLocation": "./.yarn/cache/filenamify-npm-4.3.0-e6531169ab-5b71a7ff8e.zip/node_modules/filenamify/",\
-        "packageDependencies": [\
-          ["filenamify", "npm:4.3.0"],\
-          ["filename-reserved-regex", "npm:2.0.0"],\
-          ["strip-outer", "npm:1.0.1"],\
-          ["trim-repeated", "npm:1.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:6.0.0", {\
         "packageLocation": "./.yarn/cache/filenamify-npm-6.0.0-d941703445-5914b64a76.zip/node_modules/filenamify/",\
         "packageDependencies": [\
@@ -10468,14 +10340,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["find-up", [\
-      ["npm:2.1.0", {\
-        "packageLocation": "./.yarn/cache/find-up-npm-2.1.0-9f6cb1765c-43284fe4da.zip/node_modules/find-up/",\
-        "packageDependencies": [\
-          ["find-up", "npm:2.1.0"],\
-          ["locate-path", "npm:2.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:4.1.0", {\
         "packageLocation": "./.yarn/cache/find-up-npm-4.1.0-c3ccf8d855-4c172680e8.zip/node_modules/find-up/",\
         "packageDependencies": [\
@@ -10505,10 +10369,10 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["find-up-simple", [\
-      ["npm:1.0.0", {\
-        "packageLocation": "./.yarn/cache/find-up-simple-npm-1.0.0-81eb875be8-91c3d51c11.zip/node_modules/find-up-simple/",\
+      ["npm:1.0.1", {\
+        "packageLocation": "./.yarn/cache/find-up-simple-npm-1.0.1-84aa3c9703-6e374bffda.zip/node_modules/find-up-simple/",\
         "packageDependencies": [\
-          ["find-up-simple", "npm:1.0.0"]\
+          ["find-up-simple", "npm:1.0.1"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -10534,15 +10398,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["flora-colossus", [\
-      ["npm:2.0.0", {\
-        "packageLocation": "./.yarn/cache/flora-colossus-npm-2.0.0-277653bd57-9a2ff44767.zip/node_modules/flora-colossus/",\
-        "packageDependencies": [\
-          ["flora-colossus", "npm:2.0.0"],\
-          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
-          ["fs-extra", "npm:10.1.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:3.0.2", {\
         "packageLocation": "./.yarn/cache/flora-colossus-npm-3.0.2-03028376d5-468a27d3c8.zip/node_modules/flora-colossus/",\
         "packageDependencies": [\
@@ -10658,49 +10513,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["fs-extra", [\
-      ["npm:10.1.0", {\
-        "packageLocation": "./.yarn/cache/fs-extra-npm-10.1.0-86573680ed-05ce2c3b59.zip/node_modules/fs-extra/",\
-        "packageDependencies": [\
-          ["fs-extra", "npm:10.1.0"],\
-          ["graceful-fs", "npm:4.2.11"],\
-          ["jsonfile", "npm:6.1.0"],\
-          ["universalify", "npm:2.0.1"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
-      ["npm:11.3.0", {\
-        "packageLocation": "./.yarn/cache/fs-extra-npm-11.3.0-a6b1b4d5ad-c9fe7b23dd.zip/node_modules/fs-extra/",\
-        "packageDependencies": [\
-          ["fs-extra", "npm:11.3.0"],\
-          ["graceful-fs", "npm:4.2.11"],\
-          ["jsonfile", "npm:6.1.0"],\
-          ["universalify", "npm:2.0.1"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
-      ["npm:8.1.0", {\
-        "packageLocation": "./.yarn/cache/fs-extra-npm-8.1.0-197473387f-6fb12449f5.zip/node_modules/fs-extra/",\
-        "packageDependencies": [\
-          ["fs-extra", "npm:8.1.0"],\
-          ["graceful-fs", "npm:4.2.11"],\
-          ["jsonfile", "npm:4.0.0"],\
-          ["universalify", "npm:0.1.2"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
-      ["npm:9.1.0", {\
-        "packageLocation": "./.yarn/cache/fs-extra-npm-9.1.0-983c2ddb4c-08600da1b4.zip/node_modules/fs-extra/",\
-        "packageDependencies": [\
-          ["fs-extra", "npm:9.1.0"],\
-          ["at-least-node", "npm:1.0.0"],\
-          ["graceful-fs", "npm:4.2.11"],\
-          ["jsonfile", "npm:6.1.0"],\
-          ["universalify", "npm:2.0.1"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["fs-minipass", [\
       ["npm:3.0.3", {\
         "packageLocation": "./.yarn/cache/fs-minipass-npm-3.0.3-d148d6ac19-af143246cf.zip/node_modules/fs-minipass/",\
@@ -10758,16 +10570,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["galactus", [\
-      ["npm:1.0.0", {\
-        "packageLocation": "./.yarn/cache/galactus-npm-1.0.0-cf21e67796-f7a3bd16c8.zip/node_modules/galactus/",\
-        "packageDependencies": [\
-          ["galactus", "npm:1.0.0"],\
-          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
-          ["flora-colossus", "npm:2.0.0"],\
-          ["fs-extra", "npm:10.1.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:2.0.2", {\
         "packageLocation": "./.yarn/cache/galactus-npm-2.0.2-8d6a3551e5-69d978a589.zip/node_modules/galactus/",\
         "packageDependencies": [\
@@ -10835,19 +10637,6 @@ const RAW_RUNTIME_STATE =
           ["has-symbols", "npm:1.1.0"],\
           ["hasown", "npm:2.0.2"],\
           ["math-intrinsics", "npm:1.1.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["get-package-info", [\
-      ["npm:1.0.0", {\
-        "packageLocation": "./.yarn/cache/get-package-info-npm-1.0.0-131f6ed88b-24dac48f8d.zip/node_modules/get-package-info/",\
-        "packageDependencies": [\
-          ["get-package-info", "npm:1.0.0"],\
-          ["bluebird", "npm:3.7.2"],\
-          ["debug", "virtual:4b720da886f3a24ed25e3c8a6340d4d47afe353cab1ba8824d464cfd6b5f69af66967c1478256bd0a5296befed31593460b4110b4ede0955b4b381b51cc215c5#npm:2.6.9"],\
-          ["lodash.get", "npm:4.4.2"],\
-          ["read-pkg-up", "npm:2.0.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -11001,38 +10790,12 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["global-agent", [\
-      ["npm:3.0.0", {\
-        "packageLocation": "./.yarn/cache/global-agent-npm-3.0.0-44e12bb199-a26d96d1d7.zip/node_modules/global-agent/",\
-        "packageDependencies": [\
-          ["global-agent", "npm:3.0.0"],\
-          ["boolean", "npm:3.2.0"],\
-          ["es6-error", "npm:4.1.1"],\
-          ["matcher", "npm:3.0.0"],\
-          ["roarr", "npm:2.15.4"],\
-          ["semver", "npm:7.7.3"],\
-          ["serialize-error", "npm:7.0.1"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["globals", [\
       ["npm:13.24.0", {\
         "packageLocation": "./.yarn/cache/globals-npm-13.24.0-cc7713139c-62c5b1997d.zip/node_modules/globals/",\
         "packageDependencies": [\
           ["globals", "npm:13.24.0"],\
           ["type-fest", "npm:0.20.2"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["globalthis", [\
-      ["npm:1.0.4", {\
-        "packageLocation": "./.yarn/cache/globalthis-npm-1.0.4-de22ac6193-1f1fd078fb.zip/node_modules/globalthis/",\
-        "packageDependencies": [\
-          ["globalthis", "npm:1.0.4"],\
-          ["define-properties", "npm:1.2.1"],\
-          ["gopd", "npm:1.2.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -11402,13 +11165,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["hosted-git-info", [\
-      ["npm:2.8.9", {\
-        "packageLocation": "./.yarn/cache/hosted-git-info-npm-2.8.9-62c44fa93f-96da7d4123.zip/node_modules/hosted-git-info/",\
-        "packageDependencies": [\
-          ["hosted-git-info", "npm:2.8.9"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:7.0.2", {\
         "packageLocation": "./.yarn/cache/hosted-git-info-npm-7.0.2-cd527dd33f-8f085df8a4.zip/node_modules/hosted-git-info/",\
         "packageDependencies": [\
@@ -11639,15 +11395,6 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/imurmurhash-npm-0.1.4-610c5068a0-2d30b157a9.zip/node_modules/imurmurhash/",\
         "packageDependencies": [\
           ["imurmurhash", "npm:0.1.4"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["index-to-position", [\
-      ["npm:0.1.2", {\
-        "packageLocation": "./.yarn/cache/index-to-position-npm-0.1.2-0706eaf734-ae8e2304ed.zip/node_modules/index-to-position/",\
-        "packageDependencies": [\
-          ["index-to-position", "npm:0.1.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -12324,39 +12071,11 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["json-stringify-safe", [\
-      ["npm:5.0.1", {\
-        "packageLocation": "./.yarn/cache/json-stringify-safe-npm-5.0.1-064ddd6ab4-59169a081e.zip/node_modules/json-stringify-safe/",\
-        "packageDependencies": [\
-          ["json-stringify-safe", "npm:5.0.1"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["json5", [\
       ["npm:2.2.3", {\
         "packageLocation": "./.yarn/cache/json5-npm-2.2.3-9962c55073-1db67b853f.zip/node_modules/json5/",\
         "packageDependencies": [\
           ["json5", "npm:2.2.3"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["jsonfile", [\
-      ["npm:4.0.0", {\
-        "packageLocation": "./.yarn/cache/jsonfile-npm-4.0.0-10ce3aea15-17796f0ab1.zip/node_modules/jsonfile/",\
-        "packageDependencies": [\
-          ["jsonfile", "npm:4.0.0"],\
-          ["graceful-fs", "npm:4.2.11"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
-      ["npm:6.1.0", {\
-        "packageLocation": "./.yarn/cache/jsonfile-npm-6.1.0-20a4796cee-03014769e7.zip/node_modules/jsonfile/",\
-        "packageDependencies": [\
-          ["jsonfile", "npm:6.1.0"],\
-          ["graceful-fs", "npm:4.2.11"],\
-          ["universalify", "npm:2.0.1"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -12375,13 +12094,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["junk", [\
-      ["npm:3.1.0", {\
-        "packageLocation": "./.yarn/cache/junk-npm-3.1.0-aa1fa701c6-6c4d68e8f8.zip/node_modules/junk/",\
-        "packageDependencies": [\
-          ["junk", "npm:3.1.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:4.0.1", {\
         "packageLocation": "./.yarn/cache/junk-npm-4.0.1-989df0f7ae-4f0c94c0b2.zip/node_modules/junk/",\
         "packageDependencies": [\
@@ -12448,6 +12160,7 @@ const RAW_RUNTIME_STATE =
           ["@types/ws", "npm:8.18.1"],\
           ["@types/youtube-player", "npm:5.5.11"],\
           ["@wdio/cli", "npm:9.31.4"],\
+          ["@wdio/electron-service", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:10.4.1"],\
           ["@wdio/globals", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:9.31.3"],\
           ["@wdio/local-runner", "npm:9.31.4"],\
           ["@wdio/mocha-framework", "npm:9.31.2"],\
@@ -12513,7 +12226,6 @@ const RAW_RUNTIME_STATE =
           ["uuid", "npm:14.0.2"],\
           ["wait-on", "npm:9.1.0"],\
           ["wanakana", "npm:5.3.1"],\
-          ["wdio-electron-service", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:9.2.1"],\
           ["webdriverio", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:9.31.4"],\
           ["ws", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:8.23.4"],\
           ["yaml", "npm:2.9.0"],\
@@ -12745,19 +12457,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["load-json-file", [\
-      ["npm:2.0.0", {\
-        "packageLocation": "./.yarn/cache/load-json-file-npm-2.0.0-9317df26fa-7f212bbf08.zip/node_modules/load-json-file/",\
-        "packageDependencies": [\
-          ["load-json-file", "npm:2.0.0"],\
-          ["graceful-fs", "npm:4.2.11"],\
-          ["parse-json", "npm:2.2.0"],\
-          ["pify", "npm:2.3.0"],\
-          ["strip-bom", "npm:3.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["load-script", [\
       ["npm:1.0.0", {\
         "packageLocation": "./.yarn/cache/load-script-npm-1.0.0-32a3163a57-8458e3f07b.zip/node_modules/load-script/",\
@@ -12780,15 +12479,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["locate-path", [\
-      ["npm:2.0.0", {\
-        "packageLocation": "./.yarn/cache/locate-path-npm-2.0.0-673d28b0ea-02d581edbb.zip/node_modules/locate-path/",\
-        "packageDependencies": [\
-          ["locate-path", "npm:2.0.0"],\
-          ["p-locate", "npm:2.0.0"],\
-          ["path-exists", "npm:3.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:5.0.0", {\
         "packageLocation": "./.yarn/cache/locate-path-npm-5.0.0-46580c43e4-83e51725e6.zip/node_modules/locate-path/",\
         "packageDependencies": [\
@@ -12871,15 +12561,6 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/lodash.flattendeep-npm-4.4.0-26b2b4cbd7-0d0b41d8d8.zip/node_modules/lodash.flattendeep/",\
         "packageDependencies": [\
           ["lodash.flattendeep", "npm:4.4.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["lodash.get", [\
-      ["npm:4.4.2", {\
-        "packageLocation": "./.yarn/cache/lodash.get-npm-4.4.2-7bda64ed87-2a4925f6e8.zip/node_modules/lodash.get/",\
-        "packageDependencies": [\
-          ["lodash.get", "npm:4.4.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -13097,16 +12778,6 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["map-limit", "npm:0.0.1"],\
           ["once", "npm:1.3.3"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["matcher", [\
-      ["npm:3.0.0", {\
-        "packageLocation": "./.yarn/cache/matcher-npm-3.0.0-d32d29365e-8bee1a7ab7.zip/node_modules/matcher/",\
-        "packageDependencies": [\
-          ["matcher", "npm:3.0.0"],\
-          ["escape-string-regexp", "npm:4.0.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -13428,6 +13099,13 @@ const RAW_RUNTIME_STATE =
           ["modern-tar", "npm:0.8.4"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:0.8.7", {\
+        "packageLocation": "./.yarn/cache/modern-tar-npm-0.8.7-b24187726a-809a6eb9f4.zip/node_modules/modern-tar/",\
+        "packageDependencies": [\
+          ["modern-tar", "npm:0.8.7"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["ms", [\
@@ -13690,17 +13368,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["normalize-package-data", [\
-      ["npm:2.5.0", {\
-        "packageLocation": "./.yarn/cache/normalize-package-data-npm-2.5.0-af0345deed-644f830a8b.zip/node_modules/normalize-package-data/",\
-        "packageDependencies": [\
-          ["normalize-package-data", "npm:2.5.0"],\
-          ["hosted-git-info", "npm:2.8.9"],\
-          ["resolve", "patch:resolve@npm%3A1.22.10#optional!builtin<compat/resolve>::version=1.22.10&hash=c3c19d"],\
-          ["semver", "npm:5.7.2"],\
-          ["validate-npm-package-license", "npm:3.0.4"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:6.0.2", {\
         "packageLocation": "./.yarn/cache/normalize-package-data-npm-6.0.2-dc1f732439-7c4216a242.zip/node_modules/normalize-package-data/",\
         "packageDependencies": [\
@@ -13886,14 +13553,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["p-limit", [\
-      ["npm:1.3.0", {\
-        "packageLocation": "./.yarn/cache/p-limit-npm-1.3.0-fdb471d864-eb9d9bc378.zip/node_modules/p-limit/",\
-        "packageDependencies": [\
-          ["p-limit", "npm:1.3.0"],\
-          ["p-try", "npm:1.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:2.3.0", {\
         "packageLocation": "./.yarn/cache/p-limit-npm-2.3.0-94a0310039-84ff17f1a3.zip/node_modules/p-limit/",\
         "packageDependencies": [\
@@ -13920,14 +13579,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["p-locate", [\
-      ["npm:2.0.0", {\
-        "packageLocation": "./.yarn/cache/p-locate-npm-2.0.0-3a2ee263dd-e2dceb9b49.zip/node_modules/p-locate/",\
-        "packageDependencies": [\
-          ["p-locate", "npm:2.0.0"],\
-          ["p-limit", "npm:1.3.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:4.1.0", {\
         "packageLocation": "./.yarn/cache/p-locate-npm-4.1.0-eec6872537-513bd14a45.zip/node_modules/p-locate/",\
         "packageDependencies": [\
@@ -13963,13 +13614,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["p-try", [\
-      ["npm:1.0.0", {\
-        "packageLocation": "./.yarn/cache/p-try-npm-1.0.0-7373139e40-20d9735f57.zip/node_modules/p-try/",\
-        "packageDependencies": [\
-          ["p-try", "npm:1.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:2.2.0", {\
         "packageLocation": "./.yarn/cache/p-try-npm-2.2.0-e0390dbaf8-f8a8e9a769.zip/node_modules/p-try/",\
         "packageDependencies": [\
@@ -14080,25 +13724,7 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["parse-author", [\
-      ["npm:2.0.0", {\
-        "packageLocation": "./.yarn/cache/parse-author-npm-2.0.0-05189640ff-5b9f45ad78.zip/node_modules/parse-author/",\
-        "packageDependencies": [\
-          ["parse-author", "npm:2.0.0"],\
-          ["author-regex", "npm:1.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["parse-json", [\
-      ["npm:2.2.0", {\
-        "packageLocation": "./.yarn/cache/parse-json-npm-2.2.0-f7c91e74a7-39924c0ddb.zip/node_modules/parse-json/",\
-        "packageDependencies": [\
-          ["parse-json", "npm:2.2.0"],\
-          ["error-ex", "npm:1.3.2"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:4.0.0", {\
         "packageLocation": "./.yarn/cache/parse-json-npm-4.0.0-a6f7771010-0fe227d410.zip/node_modules/parse-json/",\
         "packageDependencies": [\
@@ -14128,16 +13754,6 @@ const RAW_RUNTIME_STATE =
           ["json-parse-even-better-errors", "npm:3.0.2"],\
           ["lines-and-columns", "npm:2.0.4"],\
           ["type-fest", "npm:3.13.1"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
-      ["npm:8.1.0", {\
-        "packageLocation": "./.yarn/cache/parse-json-npm-8.1.0-3bb3720119-efc4256c91.zip/node_modules/parse-json/",\
-        "packageDependencies": [\
-          ["parse-json", "npm:8.1.0"],\
-          ["@babel/code-frame", "npm:7.27.1"],\
-          ["index-to-position", "npm:0.1.2"],\
-          ["type-fest", "npm:4.41.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -14201,13 +13817,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["path-exists", [\
-      ["npm:3.0.0", {\
-        "packageLocation": "./.yarn/cache/path-exists-npm-3.0.0-e80371aa68-96e92643aa.zip/node_modules/path-exists/",\
-        "packageDependencies": [\
-          ["path-exists", "npm:3.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:4.0.0", {\
         "packageLocation": "./.yarn/cache/path-exists-npm-4.0.0-e9e4f63eb0-505807199d.zip/node_modules/path-exists/",\
         "packageDependencies": [\
@@ -14296,14 +13905,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["path-type", [\
-      ["npm:2.0.0", {\
-        "packageLocation": "./.yarn/cache/path-type-npm-2.0.0-67d5226c36-749dc0c32d.zip/node_modules/path-type/",\
-        "packageDependencies": [\
-          ["path-type", "npm:2.0.0"],\
-          ["pify", "npm:2.3.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:4.0.0", {\
         "packageLocation": "./.yarn/cache/path-type-npm-4.0.0-10d47fc86a-5b1e2daa24.zip/node_modules/path-type/",\
         "packageDependencies": [\
@@ -14374,15 +13975,6 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/picomatch-npm-4.0.7-2906b103fe-66e1df34bc.zip/node_modules/picomatch/",\
         "packageDependencies": [\
           ["picomatch", "npm:4.0.7"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["pify", [\
-      ["npm:2.3.0", {\
-        "packageLocation": "./.yarn/cache/pify-npm-2.3.0-8b63310934-9503aaeaf4.zip/node_modules/pify/",\
-        "packageDependencies": [\
-          ["pify", "npm:2.3.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -14478,13 +14070,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["prettier", [\
-      ["npm:3.6.2", {\
-        "packageLocation": "./.yarn/unplugged/prettier-npm-3.6.2-2668152203/node_modules/prettier/",\
-        "packageDependencies": [\
-          ["prettier", "npm:3.6.2"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:3.9.6", {\
         "packageLocation": "./.yarn/unplugged/prettier-npm-3.9.6-ad164eec07/node_modules/prettier/",\
         "packageDependencies": [\
@@ -14657,15 +14242,16 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["puppeteer-core", [\
-      ["npm:22.15.0", {\
-        "packageLocation": "./.yarn/cache/puppeteer-core-npm-22.15.0-2dabb1e0b8-904d98673c.zip/node_modules/puppeteer-core/",\
+      ["npm:25.19.0", {\
+        "packageLocation": "./.yarn/cache/puppeteer-core-npm-25.19.0-4729a3d9c4-2c6caa0319.zip/node_modules/puppeteer-core/",\
         "packageDependencies": [\
-          ["puppeteer-core", "npm:22.15.0"],\
-          ["@puppeteer/browsers", "npm:2.3.0"],\
-          ["chromium-bidi", "virtual:2dabb1e0b8013e2fdaca43a04ff5516e907d269a5b47d4ffc6f2b442eb957d8cb548f1c54645d78ef91af0b871a6b7fcdd66cbf007351b1269163c63d2b058f7#npm:0.6.3"],\
-          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
-          ["devtools-protocol", "npm:0.0.1312386"],\
-          ["ws", "virtual:54f8903ecccefd155580ddcc0042ed877e019452c1951a9e5996274fb5ab33510991105d4d42566ceef6d6e9432f3726b5e10d6ae92e11a2c86ed5bcf523b675#npm:8.18.3"]\
+          ["puppeteer-core", "npm:25.19.0"],\
+          ["@puppeteer/browsers", "virtual:4729a3d9c455668d58f7ebcf32524de94f7c7189e94c21e8dbb7e495ec760db866f311455d539b5aef0d26cf7273845ef95a231c0a59e058ae829bc809b3f9d4#npm:3.3.0"],\
+          ["chromium-bidi", "virtual:4729a3d9c455668d58f7ebcf32524de94f7c7189e94c21e8dbb7e495ec760db866f311455d539b5aef0d26cf7273845ef95a231c0a59e058ae829bc809b3f9d4#npm:157.0.8090-0"],\
+          ["devtools-protocol", "npm:0.0.1724436"],\
+          ["typed-query-selector", "npm:2.12.4"],\
+          ["webdriver-bidi-protocol", "npm:1.0.2"],\
+          ["ws", "virtual:2cc54e1606f11da172b29329f131685dcda725c71928cb663bfbd21be0b97bbdc6a8a1e614361de4b230a6b5166cdd874735a1b02bd70c1b36067763ec155e82#npm:8.23.4"]\
         ],\
         "linkType": "HARD"\
       }],\
@@ -14971,29 +14557,7 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["read-package-up", [\
-      ["npm:11.0.0", {\
-        "packageLocation": "./.yarn/cache/read-package-up-npm-11.0.0-e39aefc766-535b7554d4.zip/node_modules/read-package-up/",\
-        "packageDependencies": [\
-          ["read-package-up", "npm:11.0.0"],\
-          ["find-up-simple", "npm:1.0.0"],\
-          ["read-pkg", "npm:9.0.1"],\
-          ["type-fest", "npm:4.41.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["read-pkg", [\
-      ["npm:2.0.0", {\
-        "packageLocation": "./.yarn/cache/read-pkg-npm-2.0.0-4715901f4f-85c5bf35f2.zip/node_modules/read-pkg/",\
-        "packageDependencies": [\
-          ["read-pkg", "npm:2.0.0"],\
-          ["load-json-file", "npm:2.0.0"],\
-          ["normalize-package-data", "npm:2.5.0"],\
-          ["path-type", "npm:2.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:8.1.0", {\
         "packageLocation": "./.yarn/cache/read-pkg-npm-8.1.0-05761f7fd1-f4cd164f09.zip/node_modules/read-pkg/",\
         "packageDependencies": [\
@@ -15002,18 +14566,6 @@ const RAW_RUNTIME_STATE =
           ["normalize-package-data", "npm:6.0.2"],\
           ["parse-json", "npm:7.1.1"],\
           ["type-fest", "npm:4.41.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
-      ["npm:9.0.1", {\
-        "packageLocation": "./.yarn/cache/read-pkg-npm-9.0.1-a6051ad95a-5544bea2a5.zip/node_modules/read-pkg/",\
-        "packageDependencies": [\
-          ["read-pkg", "npm:9.0.1"],\
-          ["@types/normalize-package-data", "npm:2.4.4"],\
-          ["normalize-package-data", "npm:6.0.2"],\
-          ["parse-json", "npm:8.1.0"],\
-          ["type-fest", "npm:4.41.0"],\
-          ["unicorn-magic", "npm:0.1.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -15026,15 +14578,6 @@ const RAW_RUNTIME_STATE =
           ["find-up", "npm:6.3.0"],\
           ["read-pkg", "npm:8.1.0"],\
           ["type-fest", "npm:4.41.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
-      ["npm:2.0.0", {\
-        "packageLocation": "./.yarn/cache/read-pkg-up-npm-2.0.0-34b8096760-22f9026fb7.zip/node_modules/read-pkg-up/",\
-        "packageDependencies": [\
-          ["read-pkg-up", "npm:2.0.0"],\
-          ["find-up", "npm:2.1.0"],\
-          ["read-pkg", "npm:2.0.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -15106,15 +14649,28 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["recast", [\
-      ["npm:0.23.11", {\
-        "packageLocation": "./.yarn/cache/recast-npm-0.23.11-1ecce54038-a622b7848e.zip/node_modules/recast/",\
+      ["npm:0.24.7", {\
+        "packageLocation": "./.yarn/cache/recast-npm-0.24.7-3b8f6b485d-e3c662effc.zip/node_modules/recast/",\
         "packageDependencies": [\
-          ["recast", "npm:0.23.11"],\
+          ["recast", "npm:0.24.7"]\
+        ],\
+        "linkType": "SOFT"\
+      }],\
+      ["virtual:f36a52c0abe07566bf4a0ba3b1e4d795b17ae6ba5893ebcb51a7b5eae149e7e3bf37fb82755bfaa5248f99b22b3c5634d3ab1e067f1744fb04ff74f1a3ea90be#npm:0.24.7", {\
+        "packageLocation": "./.yarn/__virtual__/recast-virtual-064d82ddc1/0/cache/recast-npm-0.24.7-3b8f6b485d-e3c662effc.zip/node_modules/recast/",\
+        "packageDependencies": [\
+          ["recast", "virtual:f36a52c0abe07566bf4a0ba3b1e4d795b17ae6ba5893ebcb51a7b5eae149e7e3bf37fb82755bfaa5248f99b22b3c5634d3ab1e067f1744fb04ff74f1a3ea90be#npm:0.24.7"],\
+          ["@types/acorn", null],\
+          ["acorn", null],\
           ["ast-types", "npm:0.16.1"],\
           ["esprima", "npm:4.0.1"],\
           ["source-map", "npm:0.6.1"],\
           ["tiny-invariant", "npm:1.3.3"],\
           ["tslib", "npm:2.8.1"]\
+        ],\
+        "packagePeers": [\
+          "@types/acorn",\
+          "acorn"\
         ],\
         "linkType": "HARD"\
       }]\
@@ -15428,21 +14984,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["roarr", [\
-      ["npm:2.15.4", {\
-        "packageLocation": "./.yarn/cache/roarr-npm-2.15.4-a3dcbf0852-baaa5ad914.zip/node_modules/roarr/",\
-        "packageDependencies": [\
-          ["roarr", "npm:2.15.4"],\
-          ["boolean", "npm:3.2.0"],\
-          ["detect-node", "npm:2.1.0"],\
-          ["globalthis", "npm:1.0.4"],\
-          ["json-stringify-safe", "npm:5.0.1"],\
-          ["semver-compare", "npm:1.0.0"],\
-          ["sprintf-js", "npm:1.1.3"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["router", [\
       ["npm:2.2.0", {\
         "packageLocation": "./.yarn/cache/router-npm-2.2.0-745100319e-8949bd1d3d.zip/node_modules/router/",\
@@ -15601,15 +15142,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["semver-compare", [\
-      ["npm:1.0.0", {\
-        "packageLocation": "./.yarn/cache/semver-compare-npm-1.0.0-33f7033df0-75f9c7a778.zip/node_modules/semver-compare/",\
-        "packageDependencies": [\
-          ["semver-compare", "npm:1.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["semver-regex", [\
       ["npm:4.0.5", {\
         "packageLocation": "./.yarn/cache/semver-regex-npm-4.0.5-9917344f87-b9e5c0573c.zip/node_modules/semver-regex/",\
@@ -15645,14 +15177,6 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["serialize-error", "npm:12.0.0"],\
           ["type-fest", "npm:4.41.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
-      ["npm:7.0.1", {\
-        "packageLocation": "./.yarn/cache/serialize-error-npm-7.0.1-c0b3f881a0-e0aba4dca2.zip/node_modules/serialize-error/",\
-        "packageDependencies": [\
-          ["serialize-error", "npm:7.0.1"],\
-          ["type-fest", "npm:0.13.1"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -15908,10 +15432,10 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["smol-toml", [\
-      ["npm:1.4.2", {\
-        "packageLocation": "./.yarn/cache/smol-toml-npm-1.4.2-e50c6ddbc6-00c3c45859.zip/node_modules/smol-toml/",\
+      ["npm:1.9.1", {\
+        "packageLocation": "./.yarn/cache/smol-toml-npm-1.9.1-de611a7e60-0bdcd39bba.zip/node_modules/smol-toml/",\
         "packageDependencies": [\
-          ["smol-toml", "npm:1.4.2"]\
+          ["smol-toml", "npm:1.9.1"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -16183,15 +15707,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["strip-bom", [\
-      ["npm:3.0.0", {\
-        "packageLocation": "./.yarn/cache/strip-bom-npm-3.0.0-71e8f81ff9-8d50ff27b7.zip/node_modules/strip-bom/",\
-        "packageDependencies": [\
-          ["strip-bom", "npm:3.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["strip-final-newline", [\
       ["npm:4.0.0", {\
         "packageLocation": "./.yarn/cache/strip-final-newline-npm-4.0.0-4dfc6b8843-b5fe48f695.zip/node_modules/strip-final-newline/",\
@@ -16206,16 +15721,6 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/strip-json-comments-npm-3.1.1-dcb2324823-492f73e272.zip/node_modules/strip-json-comments/",\
         "packageDependencies": [\
           ["strip-json-comments", "npm:3.1.1"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["strip-outer", [\
-      ["npm:1.0.1", {\
-        "packageLocation": "./.yarn/cache/strip-outer-npm-1.0.1-4ed024bb0a-f8d65d33ca.zip/node_modules/strip-outer/",\
-        "packageDependencies": [\
-          ["strip-outer", "npm:1.0.1"],\
-          ["escape-string-regexp", "npm:1.0.5"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -16358,15 +15863,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["through", [\
-      ["npm:2.3.8", {\
-        "packageLocation": "./.yarn/cache/through-npm-2.3.8-df5f72a16e-5da78346f7.zip/node_modules/through/",\
-        "packageDependencies": [\
-          ["through", "npm:2.3.8"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["through2", [\
       ["npm:0.6.5", {\
         "packageLocation": "./.yarn/cache/through2-npm-0.6.5-562fbaa3f1-37571f0bd4.zip/node_modules/through2/",\
@@ -16440,22 +15936,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["tinyspy", [\
-      ["npm:4.0.3", {\
-        "packageLocation": "./.yarn/cache/tinyspy-npm-4.0.3-c7c4f5d39d-b6a3ed40dd.zip/node_modules/tinyspy/",\
-        "packageDependencies": [\
-          ["tinyspy", "npm:4.0.3"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
-      ["npm:4.0.4", {\
-        "packageLocation": "./.yarn/cache/tinyspy-npm-4.0.4-94a3f61e82-858a99e3de.zip/node_modules/tinyspy/",\
-        "packageDependencies": [\
-          ["tinyspy", "npm:4.0.4"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["to-buffer", [\
       ["npm:1.2.1", {\
         "packageLocation": "./.yarn/cache/to-buffer-npm-1.2.1-d977d5fb59-f8d03f070b.zip/node_modules/to-buffer/",\
@@ -16514,16 +15994,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["trim-repeated", [\
-      ["npm:1.0.0", {\
-        "packageLocation": "./.yarn/cache/trim-repeated-npm-1.0.0-1152152315-e25c235305.zip/node_modules/trim-repeated/",\
-        "packageDependencies": [\
-          ["trim-repeated", "npm:1.0.0"],\
-          ["escape-string-regexp", "npm:1.0.5"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["ts-invariant", [\
       ["npm:0.10.3", {\
         "packageLocation": "./.yarn/cache/ts-invariant-npm-0.10.3-4657a5b439-bb07d56fe4.zip/node_modules/ts-invariant/",\
@@ -16546,6 +16016,13 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/tslib-npm-2.8.1-66590b21b8-3e2e043d5c.zip/node_modules/tslib/",\
         "packageDependencies": [\
           ["tslib", "npm:2.8.1"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:2.9.1", {\
+        "packageLocation": "./.yarn/cache/tslib-npm-2.9.1-1db60cfff0-20aa8c3282.zip/node_modules/tslib/",\
+        "packageDependencies": [\
+          ["tslib", "npm:2.9.1"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -16627,16 +16104,6 @@ const RAW_RUNTIME_STATE =
           ["get-tsconfig", "npm:4.10.0"]\
         ],\
         "linkType": "HARD"\
-      }],\
-      ["npm:4.21.0", {\
-        "packageLocation": "./.yarn/cache/tsx-npm-4.21.0-3bc9626d81-7afedeff85.zip/node_modules/tsx/",\
-        "packageDependencies": [\
-          ["tsx", "npm:4.21.0"],\
-          ["esbuild", "npm:0.27.3"],\
-          ["fsevents", "patch:fsevents@npm%3A2.3.3#optional!builtin<compat/fsevents>::version=2.3.3&hash=df0bf1"],\
-          ["get-tsconfig", "npm:4.10.0"]\
-        ],\
-        "linkType": "HARD"\
       }]\
     ]],\
     ["tunnel", [\
@@ -16658,13 +16125,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["type-fest", [\
-      ["npm:0.13.1", {\
-        "packageLocation": "./.yarn/cache/type-fest-npm-0.13.1-7f4486b973-11e9476dc8.zip/node_modules/type-fest/",\
-        "packageDependencies": [\
-          ["type-fest", "npm:0.13.1"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:0.20.2", {\
         "packageLocation": "./.yarn/cache/type-fest-npm-0.20.2-b36432617f-8907e16284.zip/node_modules/type-fest/",\
         "packageDependencies": [\
@@ -16742,6 +16202,13 @@ const RAW_RUNTIME_STATE =
           ["typed-query-selector", "npm:2.12.2"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:2.12.4", {\
+        "packageLocation": "./.yarn/cache/typed-query-selector-npm-2.12.4-d5ffb014cf-75562dbde2.zip/node_modules/typed-query-selector/",\
+        "packageDependencies": [\
+          ["typed-query-selector", "npm:2.12.4"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["typescript", [\
@@ -16758,17 +16225,6 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/ua-parser-js-npm-1.0.40-325ddb8d64-7fced5f74e.zip/node_modules/ua-parser-js/",\
         "packageDependencies": [\
           ["ua-parser-js", "npm:1.0.40"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["unbzip2-stream", [\
-      ["npm:1.4.3", {\
-        "packageLocation": "./.yarn/cache/unbzip2-stream-npm-1.4.3-c5582d6a9f-4ffc0e14f4.zip/node_modules/unbzip2-stream/",\
-        "packageDependencies": [\
-          ["unbzip2-stream", "npm:1.4.3"],\
-          ["buffer", "npm:5.7.1"],\
-          ["through", "npm:2.3.8"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -16872,13 +16328,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["unicorn-magic", [\
-      ["npm:0.1.0", {\
-        "packageLocation": "./.yarn/cache/unicorn-magic-npm-0.1.0-12d4f6ff8b-9b4d0e9809.zip/node_modules/unicorn-magic/",\
-        "packageDependencies": [\
-          ["unicorn-magic", "npm:0.1.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:0.3.0", {\
         "packageLocation": "./.yarn/cache/unicorn-magic-npm-0.3.0-4d15f393a4-bdd7d7c522.zip/node_modules/unicorn-magic/",\
         "packageDependencies": [\
@@ -16903,22 +16352,6 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["unique-slug", "npm:5.0.0"],\
           ["imurmurhash", "npm:0.1.4"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["universalify", [\
-      ["npm:0.1.2", {\
-        "packageLocation": "./.yarn/cache/universalify-npm-0.1.2-9b22d31d2d-40cdc60f6e.zip/node_modules/universalify/",\
-        "packageDependencies": [\
-          ["universalify", "npm:0.1.2"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
-      ["npm:2.0.1", {\
-        "packageLocation": "./.yarn/cache/universalify-npm-2.0.1-040ba5a21e-ecd8469fe0.zip/node_modules/universalify/",\
-        "packageDependencies": [\
-          ["universalify", "npm:2.0.1"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -17089,49 +16522,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["wdio-electron-service", [\
-      ["npm:9.2.1", {\
-        "packageLocation": "./.yarn/cache/wdio-electron-service-npm-9.2.1-d4284c4a4f-a24e42b8c8.zip/node_modules/wdio-electron-service/",\
-        "packageDependencies": [\
-          ["wdio-electron-service", "npm:9.2.1"]\
-        ],\
-        "linkType": "SOFT"\
-      }],\
-      ["virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:9.2.1", {\
-        "packageLocation": "./.yarn/__virtual__/wdio-electron-service-virtual-a2361fdd4d/0/cache/wdio-electron-service-npm-9.2.1-d4284c4a4f-a24e42b8c8.zip/node_modules/wdio-electron-service/",\
-        "packageDependencies": [\
-          ["wdio-electron-service", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:9.2.1"],\
-          ["@babel/parser", "npm:7.28.4"],\
-          ["@electron/fuses", "npm:2.0.0"],\
-          ["@types/electron", null],\
-          ["@types/webdriverio", null],\
-          ["@vitest/spy", "npm:3.2.4"],\
-          ["@wdio/cdp-bridge", "npm:9.2.1"],\
-          ["@wdio/electron-types", "npm:9.2.1"],\
-          ["@wdio/electron-utils", "npm:9.2.1"],\
-          ["@wdio/globals", "virtual:a2361fdd4d3d7e0ccecd97f62b8ef9b516c8f9d2e7030386a79cb55d9ff928788b7525aee1b10dbf20f1fac5369fd3639ad8b103bba8aeb17554ac0308fd83bb#npm:9.23.0"],\
-          ["@wdio/logger", "npm:9.18.0"],\
-          ["compare-versions", "npm:6.1.1"],\
-          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
-          ["electron", "npm:43.10.1"],\
-          ["electron-to-chromium", "npm:1.5.286"],\
-          ["fast-copy", "npm:3.0.2"],\
-          ["get-port", "npm:7.1.0"],\
-          ["puppeteer-core", "npm:22.15.0"],\
-          ["read-package-up", "npm:11.0.0"],\
-          ["recast", "npm:0.23.11"],\
-          ["tinyspy", "npm:4.0.4"],\
-          ["webdriverio", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:9.31.4"]\
-        ],\
-        "packagePeers": [\
-          "@types/electron",\
-          "@types/webdriverio",\
-          "electron",\
-          "webdriverio"\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["weak-lru-cache", [\
       ["npm:1.2.2", {\
         "packageLocation": "./.yarn/cache/weak-lru-cache-npm-1.2.2-0dc8dfa322-441f86236d.zip/node_modules/weak-lru-cache/",\
@@ -17184,6 +16574,13 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/webdriver-bidi-protocol-npm-0.4.2-91ad3b2d9d-66b83275cf.zip/node_modules/webdriver-bidi-protocol/",\
         "packageDependencies": [\
           ["webdriver-bidi-protocol", "npm:0.4.2"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:1.0.2", {\
+        "packageLocation": "./.yarn/cache/webdriver-bidi-protocol-npm-1.0.2-6cba4e8bd8-cacc70ce49.zip/node_modules/webdriver-bidi-protocol/",\
+        "packageDependencies": [\
+          ["webdriver-bidi-protocol", "npm:1.0.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -17443,13 +16840,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["ws", [\
-      ["npm:8.18.3", {\
-        "packageLocation": "./.yarn/cache/ws-npm-8.18.3-665d39209d-725964438d.zip/node_modules/ws/",\
-        "packageDependencies": [\
-          ["ws", "npm:8.18.3"]\
-        ],\
-        "linkType": "SOFT"\
-      }],\
       ["npm:8.21.1", {\
         "packageLocation": "./.yarn/cache/ws-npm-8.21.1-15d3d5537c-8493bc5430.zip/node_modules/ws/",\
         "packageDependencies": [\
@@ -17488,6 +16878,23 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
+      ["virtual:2cc54e1606f11da172b29329f131685dcda725c71928cb663bfbd21be0b97bbdc6a8a1e614361de4b230a6b5166cdd874735a1b02bd70c1b36067763ec155e82#npm:8.23.4", {\
+        "packageLocation": "./.yarn/__virtual__/ws-virtual-f74b3238dd/0/cache/ws-npm-8.23.4-5db2009b06-8c491cbd06.zip/node_modules/ws/",\
+        "packageDependencies": [\
+          ["ws", "virtual:2cc54e1606f11da172b29329f131685dcda725c71928cb663bfbd21be0b97bbdc6a8a1e614361de4b230a6b5166cdd874735a1b02bd70c1b36067763ec155e82#npm:8.23.4"],\
+          ["@types/bufferutil", null],\
+          ["@types/utf-8-validate", null],\
+          ["bufferutil", null],\
+          ["utf-8-validate", null]\
+        ],\
+        "packagePeers": [\
+          "@types/bufferutil",\
+          "@types/utf-8-validate",\
+          "bufferutil",\
+          "utf-8-validate"\
+        ],\
+        "linkType": "HARD"\
+      }],\
       ["virtual:385f078f578a6bcffebcbe92aa09554627ddf5c45f60e97c168c9b9a64217b6831520f60ac9281989bc66f8b9d620fbcb8a7b85c9b54c92382a2ca77a17835c3#npm:8.21.3", {\
         "packageLocation": "./.yarn/__virtual__/ws-virtual-d0acb3cec3/0/cache/ws-npm-8.21.3-63c47e1f60-8856922c26.zip/node_modules/ws/",\
         "packageDependencies": [\
@@ -17509,23 +16916,6 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/__virtual__/ws-virtual-0590a62111/0/cache/ws-npm-8.21.1-15d3d5537c-8493bc5430.zip/node_modules/ws/",\
         "packageDependencies": [\
           ["ws", "virtual:429587070364c01a712f284c27c4da1abe524e4f48d345fd3b1274060a49a16f4f8d07635c71b9d3f507e98c8fae2b392fadfd6830fd52904673fcef6bd4c5c3#npm:8.21.1"],\
-          ["@types/bufferutil", null],\
-          ["@types/utf-8-validate", null],\
-          ["bufferutil", null],\
-          ["utf-8-validate", null]\
-        ],\
-        "packagePeers": [\
-          "@types/bufferutil",\
-          "@types/utf-8-validate",\
-          "bufferutil",\
-          "utf-8-validate"\
-        ],\
-        "linkType": "HARD"\
-      }],\
-      ["virtual:54f8903ecccefd155580ddcc0042ed877e019452c1951a9e5996274fb5ab33510991105d4d42566ceef6d6e9432f3726b5e10d6ae92e11a2c86ed5bcf523b675#npm:8.18.3", {\
-        "packageLocation": "./.yarn/__virtual__/ws-virtual-65d171c95e/0/cache/ws-npm-8.18.3-665d39209d-725964438d.zip/node_modules/ws/",\
-        "packageDependencies": [\
-          ["ws", "virtual:54f8903ecccefd155580ddcc0042ed877e019452c1951a9e5996274fb5ab33510991105d4d42566ceef6d6e9432f3726b5e10d6ae92e11a2c86ed5bcf523b675#npm:8.18.3"],\
           ["@types/bufferutil", null],\
           ["@types/utf-8-validate", null],\
           ["bufferutil", null],\
@@ -17621,17 +17011,17 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:2.8.1", {\
-        "packageLocation": "./.yarn/cache/yaml-npm-2.8.1-b364b3bec4-eae07b3947.zip/node_modules/yaml/",\
-        "packageDependencies": [\
-          ["yaml", "npm:2.8.1"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:2.9.0", {\
         "packageLocation": "./.yarn/cache/yaml-npm-2.9.0-0cdd9bc0bc-9a95e8e086.zip/node_modules/yaml/",\
         "packageDependencies": [\
           ["yaml", "npm:2.9.0"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:2.9.1", {\
+        "packageLocation": "./.yarn/cache/yaml-npm-2.9.1-d61da744fe-123c5e56a2.zip/node_modules/yaml/",\
+        "packageDependencies": [\
+          ["yaml", "npm:2.9.1"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -17832,17 +17222,17 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["zod", [\
-      ["npm:3.23.8", {\
-        "packageLocation": "./.yarn/cache/zod-npm-3.23.8-11c49c85b5-846fd73e1a.zip/node_modules/zod/",\
-        "packageDependencies": [\
-          ["zod", "npm:3.23.8"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:3.25.76", {\
         "packageLocation": "./.yarn/cache/zod-npm-3.25.76-7de26333f8-f0c963ec40.zip/node_modules/zod/",\
         "packageDependencies": [\
           ["zod", "npm:3.25.76"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:4.6.7", {\
+        "packageLocation": "./.yarn/cache/zod-npm-4.6.7-93f9f3c3ad-3ca8b8d6bb.zip/node_modules/zod/",\
+        "packageDependencies": [\
+          ["zod", "npm:4.6.7"]\
         ],\
         "linkType": "HARD"\
       }]\
