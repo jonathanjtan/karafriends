@@ -1073,7 +1073,12 @@ function Player(props: {
 
               if (trackRef?.current && popSong?.hasCaptions) {
                 trackRef.current.default = true;
-                trackRef.current.src = `karafriends://local/yt-${popSong.songId}.${popSong.captionCode}.vtt`;
+                // A song queued by a version that named the file without the
+                // language has no code.
+                const language = popSong.captionCode
+                  ? `.${popSong.captionCode}`
+                  : "";
+                trackRef.current.src = `karafriends://local/yt-${popSong.songId}${language}.vtt`;
               }
 
               console.log(
