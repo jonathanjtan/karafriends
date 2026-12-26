@@ -17,6 +17,12 @@ const breakEndsAtMutation = graphql`
   }
 `;
 
+const breakEndsAtStepMutation = graphql`
+  mutation useBreakEndsAtStepMutation($by: Float!) {
+    stepBreakEndsAt(by: $by)
+  }
+`;
+
 const breakEndsAtSubscription = graphql`
   subscription useBreakEndsAtSubscription {
     breakEndsAtChanged
@@ -29,7 +35,11 @@ const breakEndsAtSubscription = graphql`
 // across every renderer/remocon client; set at most once per tap, so commits
 // go out immediately (no debounce).
 export default function useBreakEndsAt() {
-  const { value: breakEndsAt, setValue: setBreakEndsAt } = useSyncedServerValue<
+  const {
+    value: breakEndsAt,
+    setValue: setBreakEndsAt,
+    stepValue: stepBreakEndsAt,
+  } = useSyncedServerValue<
     useBreakEndsAtQuery,
     useBreakEndsAtMutation,
     useBreakEndsAtSubscription,
@@ -42,7 +52,14 @@ export default function useBreakEndsAt() {
     subscription: breakEndsAtSubscription,
     getSubscriptionValue: (response) => response.breakEndsAtChanged ?? null,
     defaultValue: null,
+    // Never below "now", since a deadline in the past would read as a negative
+    // countdown.
+    step: {
+      mutation: breakEndsAtStepMutation,
+      apply: (endsAt, by) =>
+        endsAt === null ? null : Math.max(endsAt + by, Date.now()),
+    },
   });
 
-  return { breakEndsAt, setBreakEndsAt };
+  return { breakEndsAt, setBreakEndsAt, stepBreakEndsAt };
 }

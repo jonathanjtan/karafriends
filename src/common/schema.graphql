@@ -311,6 +311,9 @@ type Mutation {
   setBgmVolume(volume: Float!): Boolean!
   # Start a break ending at the given epoch ms, or pass null to end it.
   setBreakEndsAt(endsAt: Float): Boolean!
+  # Move the end of the running break by this many ms. Relative, like the key
+  # below, so that two people tapping at the same moment both count.
+  stepBreakEndsAt(by: Float!): Boolean!
   setBreakMessage(text: String, author: String): Boolean!
   setGuideMelodyVolume(volume: Float!): Boolean!
   setMicOutputEnabled(enabled: Boolean!): Boolean!
@@ -337,6 +340,7 @@ type Mutation {
   setPianoRollOpacity(opacity: Float!): Boolean!
   setPianoRollSize(size: Float!): Boolean!
   setPitchShiftSemis(semis: Int!): Boolean!
+  stepPitchShiftSemis(by: Int!): Boolean!
   setJoysoundRomajiWordSegmentation(enabled: Boolean!): Boolean!
   setJoysoundTopAnnotation(annotation: LyricsAnnotation!): Boolean!
   setJoysoundBottomAnnotation(annotation: LyricsAnnotation!): Boolean!

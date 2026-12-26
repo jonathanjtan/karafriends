@@ -6,7 +6,7 @@ import accessibleClick from "../accessibleClick";
 import * as styles from "./PitchControls.module.scss";
 
 const PitchControls = (props: { disabled: boolean }) => {
-  const { pitchShiftSemis, setPitchShiftSemis } = usePitchShiftSemis();
+  const { pitchShiftSemis, stepPitchShiftSemis } = usePitchShiftSemis();
 
   return (
     <div
@@ -16,7 +16,7 @@ const PitchControls = (props: { disabled: boolean }) => {
     >
       <div
         className={styles.symbol}
-        {...accessibleClick(() => setPitchShiftSemis(pitchShiftSemis - 1), {
+        {...accessibleClick(() => stepPitchShiftSemis(-1), {
           ariaLabel: "Pitch down",
           disabled: props.disabled,
         })}
@@ -26,7 +26,7 @@ const PitchControls = (props: { disabled: boolean }) => {
       <div className={styles.display}>{pitchShiftSemis}</div>
       <div
         className={styles.symbol}
-        {...accessibleClick(() => setPitchShiftSemis(pitchShiftSemis + 1), {
+        {...accessibleClick(() => stepPitchShiftSemis(1), {
           ariaLabel: "Pitch up",
           disabled: props.disabled,
         })}

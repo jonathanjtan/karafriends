@@ -17,6 +17,12 @@ const pitchShiftSemisMutation = graphql`
   }
 `;
 
+const pitchShiftSemisStepMutation = graphql`
+  mutation usePitchShiftSemisStepMutation($by: Int!) {
+    stepPitchShiftSemis(by: $by)
+  }
+`;
+
 const pitchShiftSemisSubscription = graphql`
   subscription usePitchShiftSemisSubscription {
     pitchShiftSemisChanged
@@ -26,22 +32,28 @@ const pitchShiftSemisSubscription = graphql`
 type StateType = usePitchShiftSemisQuery["response"]["pitchShiftSemis"];
 
 export default function usePitchShiftSemis() {
-  const { value: pitchShiftSemis, setValue: setPitchShiftSemis } =
-    useSyncedServerValue<
-      usePitchShiftSemisQuery,
-      usePitchShiftSemisMutation,
-      usePitchShiftSemisSubscription,
-      StateType
-    >({
-      query: pitchShiftSemisQuery,
-      getQueryValue: (response) => response.pitchShiftSemis,
-      mutation: pitchShiftSemisMutation,
-      makeMutationVariables: (semis) => ({ semis }),
-      subscription: pitchShiftSemisSubscription,
-      getSubscriptionValue: (response) => response.pitchShiftSemisChanged,
-      defaultValue: 0,
-      stepped: true,
-    });
+  const {
+    value: pitchShiftSemis,
+    setValue: setPitchShiftSemis,
+    stepValue: stepPitchShiftSemis,
+  } = useSyncedServerValue<
+    usePitchShiftSemisQuery,
+    usePitchShiftSemisMutation,
+    usePitchShiftSemisSubscription,
+    StateType
+  >({
+    query: pitchShiftSemisQuery,
+    getQueryValue: (response) => response.pitchShiftSemis,
+    mutation: pitchShiftSemisMutation,
+    makeMutationVariables: (semis) => ({ semis }),
+    subscription: pitchShiftSemisSubscription,
+    getSubscriptionValue: (response) => response.pitchShiftSemisChanged,
+    defaultValue: 0,
+    step: {
+      mutation: pitchShiftSemisStepMutation,
+      apply: (semis, by) => semis + by,
+    },
+  });
 
-  return { pitchShiftSemis, setPitchShiftSemis };
+  return { pitchShiftSemis, setPitchShiftSemis, stepPitchShiftSemis };
 }

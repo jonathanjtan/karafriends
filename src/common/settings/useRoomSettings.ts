@@ -101,7 +101,7 @@ export default function useRoomSettings(): RoomSettings {
     useJoysoundBottomAnnotation();
   const { settingsCollapsed, setSettingsCollapsed } = useSettingsCollapsed();
   const { sidebarCollapsed, setSidebarCollapsed } = useSidebarCollapsed();
-  const { breakEndsAt, setBreakEndsAt } = useBreakEndsAt();
+  const { breakEndsAt, setBreakEndsAt, stepBreakEndsAt } = useBreakEndsAt();
   const { setBreakMessage } = useBreakMessage();
 
   // Break length is a per-screen choice; only the break itself is synced.
@@ -178,15 +178,14 @@ export default function useRoomSettings(): RoomSettings {
           ).padStart(2, "0")}`
         : `${breakMinutes}:00`,
       // While a break runs, ± move its deadline; while idle, they set how long
-      // the next one will be. Never below "now", since a deadline in the past
-      // would read as a negative countdown.
+      // the next one will be.
       decrement: () =>
         breakActive
-          ? setBreakEndsAt(Math.max(breakEndsAt! - 60 * 1000, Date.now()))
+          ? stepBreakEndsAt(-60 * 1000)
           : setBreakMinutes(Math.max(breakMinutes - 1, 1)),
       increment: () =>
         breakActive
-          ? setBreakEndsAt(breakEndsAt! + 60 * 1000)
+          ? stepBreakEndsAt(60 * 1000)
           : setBreakMinutes(breakMinutes + 1),
       toggle: () => {
         const now = Date.now();

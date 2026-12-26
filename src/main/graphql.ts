@@ -2563,6 +2563,25 @@ function clampPitchShift(semis: number): number {
   );
 }
 
+// These two publish even when nothing changed: a phone has already shown the
+// step it asked for, and goes by the answer.
+function setPitchShiftSemis(semis: number): true {
+  db.pitchShiftSemis = clampPitchShift(semis);
+  pubsub.publish(SubscriptionEvent.PitchShiftSemisChanged, {
+    pitchShiftSemisChanged: db.pitchShiftSemis,
+  });
+  return true;
+}
+
+function setBreakEndsAt(endsAt: number | null): true {
+  db.breakEndsAt = endsAt;
+  pubsub.publish(SubscriptionEvent.BreakEndsAtChanged, {
+    breakEndsAtChanged: db.breakEndsAt,
+  });
+  saveDb();
+  return true;
+}
+
 function pushSongToQueue(
   queueItem: QueueItem,
   pushToHead: boolean = false,
@@ -4989,14 +5008,15 @@ const resolvers = {
       saveDb();
       return true;
     },
-    setBreakEndsAt: (_: any, args: { endsAt: number | null }): boolean => {
-      db.breakEndsAt = args.endsAt ?? null;
-      pubsub.publish(SubscriptionEvent.BreakEndsAtChanged, {
-        breakEndsAtChanged: db.breakEndsAt,
-      });
-      saveDb();
-      return true;
-    },
+    setBreakEndsAt: (_: any, args: { endsAt: number | null }): boolean =>
+      setBreakEndsAt(args.endsAt ?? null),
+    // A tap that comes in after somebody ended the break must not start one.
+    stepBreakEndsAt: (_: any, args: { by: number }): boolean =>
+      setBreakEndsAt(
+        db.breakEndsAt === null
+          ? null
+          : Math.max(db.breakEndsAt + args.by, Date.now()),
+      ),
     setBreakMessage: (
       _: any,
       args: { text: string | null; author: string | null },
@@ -5049,13 +5069,10 @@ const resolvers = {
       saveDb();
       return true;
     },
-    setPitchShiftSemis: (_: any, args: { semis: number }): boolean => {
-      db.pitchShiftSemis = clampPitchShift(args.semis);
-      pubsub.publish(SubscriptionEvent.PitchShiftSemisChanged, {
-        pitchShiftSemisChanged: db.pitchShiftSemis,
-      });
-      return true;
-    },
+    setPitchShiftSemis: (_: any, args: { semis: number }): boolean =>
+      setPitchShiftSemis(args.semis),
+    stepPitchShiftSemis: (_: any, args: { by: number }): boolean =>
+      setPitchShiftSemis(db.pitchShiftSemis + args.by),
     setPlaybackState: (
       _: any,
       args: { playbackState: PlaybackState; songKey?: string | null },
