@@ -66,10 +66,10 @@ jobs:
           path: |
             renderer.png
             remocon-*.png
-  # One job for both kinds of Mac, because GitHub often has no free Mac and
-  # cancels a job that gets none in 15 minutes. retry-build.yaml then runs it
-  # again. It is an Intel Mac because Apple Silicon is the scarcer kind. It
-  # builds the arm64 code but can't run it.
+  # Builds the app for Apple Silicon on an Intel Mac, because GitHub rarely has a
+  # free Apple Silicon machine. An Intel Mac can't run arm64 code, so the native
+  # tests run as Intel code here. When no Mac is free for 15 minutes, GitHub
+  # cancels the job and retry-build.yaml runs it again.
   build-macos:
     if: ${{ !inputs.self_hosted_mac }}
     # GitHub retires this image on November 29, 2027. The label after it is
@@ -98,20 +98,16 @@ jobs:
         with:
           path: |
             extraResources
-          key: ${{ runner.os }}-x86_64-resources-${{ hashFiles('scripts/getExternalResources.mjs', 'scripts/getPortraits.mjs') }}
+          key: ${{ runner.os }}-aarch64-resources-${{ hashFiles('scripts/getExternalResources.mjs', 'scripts/getPortraits.mjs') }}
       - run: yarn install --immutable
       - run: yarn build-dev
-        env:
-          CARGO_ARGS: --target x86_64-apple-darwin
-          CARGO_INCREMENTAL: false
-      - run: cargo install cargo-careful
-        continue-on-error: true
-      - run: yarn test:native
-      - run: yarn build-native-dev
         env:
           CARGO_ARGS: --target aarch64-apple-darwin
           CARGO_INCREMENTAL: false
       - run: test "$(lipo -archs native/index.node)" = arm64
+      - run: cargo install cargo-careful
+        continue-on-error: true
+      - run: yarn test:native
   build-windows-x86_64:
     runs-on: windows-latest
     steps:
@@ -158,7 +154,7 @@ jobs:
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           toolchain: stable
-          target: x86_64-unknown-linux-gnu, aarch64-apple-darwin, x86_64-apple-darwin
+          target: x86_64-unknown-linux-gnu, aarch64-apple-darwin
           components: clippy, rustfmt
           cache-workspaces: native
       - uses: actions/setup-node@v7
@@ -182,7 +178,7 @@ jobs:
         continue-on-error: true
       - run: yarn test:native
       # Finds most mistakes in the macOS code even when no Mac is free.
-      - run: cargo clippy --manifest-path native/Cargo.toml --target aarch64-apple-darwin --target x86_64-apple-darwin
+      - run: cargo clippy --manifest-path native/Cargo.toml --target aarch64-apple-darwin
       - run: yarn test:wdio
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}

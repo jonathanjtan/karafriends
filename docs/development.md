@@ -161,9 +161,10 @@ There are three layers of tests:
 [The build workflow](../.github/workflows/build.yaml) builds and tests every
 push to `master` and every pull request on GitHub's machines. The Linux job
 also runs the browser tests, packages the app and lints the native code for
-macOS. The Mac job runs on an Intel Mac, because GitHub's Apple Silicon machines
-are nearly always taken. It builds for both kinds of Mac and runs the native
-tests on Intel.
+macOS. The Mac job builds the app for Apple Silicon, but on an Intel Mac, because
+GitHub's Apple Silicon machines are nearly always taken. The native tests run as
+Intel code there. Run `yarn test:native` on an Apple Silicon Mac after changing
+the native code.
 
 GitHub drops a job that has waited 15 minutes for a free machine, and shows it
 as cancelled. On `master`,
