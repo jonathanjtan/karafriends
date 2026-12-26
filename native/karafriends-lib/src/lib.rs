@@ -170,6 +170,12 @@ impl InputDevice {
         let input_device = input_devices
             .get(name)
             .ok_or(format!("Could not find device: {}", name))?;
+        retry_open(OPEN_TRIES, || {
+            Self::open(name, input_device, channel_selection)
+        })
+    }
+
+    fn open(name: &str, input_device: &cpal::Device, channel_selection: usize) -> Result<Self> {
         let (input_config, input_format) =
             best_config(input_device.supported_input_configs()?, None)
                 .ok_or("No supported input configs")?;
@@ -536,6 +542,22 @@ impl InputDevice {
     }
 }
 
+/// Opening a device can switch it to a higher sample rate, and CoreAudio's
+/// smallest buffer grows with the rate. The size it listed at the old rate is
+/// then refused, but it lists the right one from then on. The mic and the
+/// speakers can each fail once like that.
+const OPEN_TRIES: usize = if cfg!(target_os = "macos") { 3 } else { 1 };
+
+fn retry_open<T>(tries: usize, mut open: impl FnMut() -> Result<T>) -> Result<T> {
+    for _ in 1..tries {
+        match open() {
+            Err(e) if e.is::<cpal::Error>() => eprintln!("Opening the mic again after: {}", e),
+            result => return result,
+        }
+    }
+    open()
+}
+
 pub(crate) fn rms(samples: &[f32]) -> f32 {
     if samples.is_empty() {
         return 0.0;
@@ -759,6 +781,43 @@ mod tests {
             }
             assert_eq!(got, 1, "{} left a prime factor above 5", sample_rate);
         }
+    }
+
+    // A MacBook with its mic at 44.1kHz and its speakers at 48kHz.
+    #[test]
+    fn a_mic_opens_although_the_smallest_buffer_grows_with_the_rate() {
+        let smallest_buffer = |rate: u32| (rate as f64 * 0.0003).ceil() as u32;
+        let mut rates = [44100, 48000];
+        let mut open = || -> Result<()> {
+            for rate in &mut rates {
+                let buffer_size = smallest_buffer(*rate);
+                *rate = 96000;
+                if buffer_size < smallest_buffer(*rate) {
+                    return Err(cpal::Error::new(cpal::ErrorKind::UnsupportedConfig).into());
+                }
+            }
+            Ok(())
+        };
+        assert!(retry_open(3, &mut open).is_ok());
+    }
+
+    #[test]
+    fn a_mic_that_never_opens_is_given_up_on() {
+        let count_tries = |error: fn() -> Box<dyn std::error::Error + Send + Sync>| {
+            let mut tries = 0;
+            let result: Result<()> = retry_open(3, || {
+                tries += 1;
+                Err(error())
+            });
+            assert!(result.is_err());
+            tries
+        };
+        assert_eq!(
+            count_tries(|| cpal::Error::new(cpal::ErrorKind::DeviceNotAvailable).into()),
+            3
+        );
+        // Trying again can't add the channel.
+        assert_eq!(count_tries(|| "mic has no channel 2".into()), 1);
     }
 
     // What cpal lists for the PulseAudio and PipeWire plugins, and for a USB mic.
