@@ -43,6 +43,8 @@ export class PianoRollScene {
   // every mic (they are all singing the same song) and rewound whenever the
   // trails are cleared.
   private currentNoteIndex = 0;
+  // The time last drawn, null before the first frame.
+  private drawnTime: number | null = null;
   private disposed = false;
 
   constructor(
@@ -145,12 +147,15 @@ export class PianoRollScene {
   }
 
   // Matches the backing store to the element's CSS box. Cheap enough to call
-  // from a ResizeObserver on every change.
+  // from a ResizeObserver on every change. Resizing a canvas empties it, and an
+  // observer runs after the frame was drawn, so the roll is drawn once more, or
+  // it would be gone for as long as the sidebar takes to slide.
   resize() {
     if (this.disposed || this.pipeline === null) return;
     this.canvas.width = this.canvas.clientWidth * window.devicePixelRatio;
     this.canvas.height = this.canvas.clientHeight * window.devicePixelRatio;
     this.pipeline.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    if (this.drawnTime !== null) this.draw(this.drawnTime);
   }
 
   // Draws the roll at media time `time`. Returns whether that time is inside
@@ -158,6 +163,7 @@ export class PianoRollScene {
   // glow; the phone ignores it.
   draw(time: number): boolean {
     if (this.disposed || this.pipeline === null) return false;
+    this.drawnTime = time;
     const { gl, note, seek, freeTime, pitch } = this.pipeline;
     const canvasWidth = this.canvas.width;
 
