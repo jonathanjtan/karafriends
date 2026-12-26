@@ -17,6 +17,13 @@
 //      formula change lands the bands where you meant it to across every take
 //      rather than just the one you were listening to.
 //
+//   3. Bringing saved scores along to a new formula, which leaves them out
+//      otherwise (see scoreHistoryFor). Close the app first, since it writes the
+//      file from memory:
+//        node scripts/replayScoring.mjs --rescore <userData>/scores.json
+//      prints what each one becomes, and --out writes a copy of the file with
+//      the new records added. See rescore() for how a score finds its take.
+//
 // Inputs are what the app already leaves lying around:
 //   * PROBE_PITCH logs from `pitchProbeEnabled`, at
 //     <userData>/probe-logs/probe-<date>.log (see the handoff doc for how to
@@ -56,6 +63,7 @@ function usage(msg) {
   node scripts/replayScoring.mjs [--out <file|->] [--logs <dir|file>]
                                  [--melody-dir <dir>] [--compensation <ms>]
                                  [--song <songId>] [--decimate-hop <ms>]
+  node scripts/replayScoring.mjs --rescore <scores.json> [--out <file>] [...]
   node scripts/replayScoring.mjs --diff <before.json> <after.json>`,
   );
   process.exit(1);
@@ -82,7 +90,7 @@ function parseArgs() {
 // Compile the real scoring code rather than reimplementing it: a
 // reimplementation drifts, and then the replay is measuring the wrong thing.
 // Same approach as scripts/measureMicLatency.mjs.
-function compileScoring() {
+function compileScoring(sourceDir = path.join(REPO, "src/common")) {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "karafriends_replay"));
   execFileSync(
     "corepack",
@@ -92,8 +100,8 @@ function compileScoring() {
       "--ignoreConfig",
       "--types",
       "node",
-      "src/common/scoring.ts",
-      "src/common/scoringData.ts",
+      path.join(sourceDir, "scoring.ts"),
+      path.join(sourceDir, "scoringData.ts"),
       "--outDir",
       outDir,
       "--module",
@@ -123,6 +131,35 @@ function compileScoring() {
     fs.rmSync(p);
   }
   return outDir;
+}
+
+// The scoring code as it was while `version` was current, from the git history:
+// the last commit before the one that replaced it.
+async function loadOldScoring(version) {
+  const git = (...gitArgs) =>
+    execFileSync("git", gitArgs, { cwd: REPO, encoding: "utf8" });
+  const [replacedBy] = git(
+    "log",
+    "--format=%H",
+    `-SSCORING_FORMULA_VERSION = ${version};`,
+    "--",
+    "src/common/scoring.ts",
+  ).split("\n");
+  const sourceDir = fs.mkdtempSync(path.join(os.tmpdir(), "karafriends_old"));
+  for (const file of ["scoring.ts", "scoringData.ts"]) {
+    fs.writeFileSync(
+      path.join(sourceDir, file),
+      git("show", `${replacedBy}^:src/common/${file}`),
+    );
+  }
+  const compiled = compileScoring(sourceDir);
+  const scoring = await import(path.join(compiled, "scoring.mjs"));
+  fs.rmSync(sourceDir, { recursive: true, force: true });
+  fs.rmSync(compiled, { recursive: true, force: true });
+  if (scoring.SCORING_FORMULA_VERSION !== version) {
+    throw new Error(`Could not find formula ${version} in the git history.`);
+  }
+  return scoring;
 }
 
 function defaultLogDir() {
@@ -317,6 +354,152 @@ function diff(beforePath, afterPath) {
   process.exit(changed === 0 ? 0 : 1);
 }
 
+// How far the old formula's reading of a take may be from the saved one and
+// still be the same take. The log rounds times and pitches, which moves the
+// odd sample into the next slot. A song has far fewer held notes than notes, so
+// one slot weighs more on the long tone.
+const SAME_PITCH = 0.01;
+const SAME_LONG_TONE = 0.03;
+
+// Works out what each saved score would be on the current formula, from the
+// recording of the take it was given for.
+//
+// The log says which song a take was, and on which day, but not when or who
+// sang it, so the take is recognised by its reading: the old formula, at the
+// compensation saved with the score, has to give the saved pitch and long tone
+// again. That also leaves out a take whose recording isn't complete, and one
+// that was scrubbed through, where the old code scored only a part of it.
+//
+// The old records stay in the file. A new one keeps the singer, song and time
+// of the score it comes from.
+async function rescore(scoresPath, takes, scoreTake) {
+  const file = JSON.parse(fs.readFileSync(scoresPath, "utf8"));
+  const current = file.scores.filter(
+    (r) => r.formulaVersion === SCORING_FORMULA_VERSION,
+  );
+  const same = (a, b) =>
+    a.songType === b.songType &&
+    a.songId === b.songId &&
+    a.timestamp === b.timestamp;
+  const oldScoring = new Map();
+  const melodies = new Map();
+  const used = new Set();
+  const scores = [];
+  const left = {};
+  const misses = [];
+  const leave = (reason) => (left[reason] = (left[reason] ?? 0) + 1);
+
+  for (const record of file.scores) {
+    scores.push(record);
+    if (record.formulaVersion === SCORING_FORMULA_VERSION) continue;
+    if (current.some((r) => same(r, record))) {
+      leave("already on the current formula");
+      continue;
+    }
+    if (record.songType !== "JoysoundQueueItem") {
+      leave("a DAM song, which has no saved melody");
+      continue;
+    }
+    // The log is named by the UTC day it was written on.
+    const day = new Date(record.timestamp).toISOString().slice(0, 10);
+    const candidates = [...takes].filter(
+      ([key, take]) =>
+        take.songId === record.songId && key.startsWith(`probe-${day}/`),
+    );
+    if (candidates.length === 0) {
+      leave("no recording");
+      continue;
+    }
+    if (!melodies.has(record.songId)) {
+      melodies.set(record.songId, readMelody(record.songId));
+    }
+    const melody = melodies.get(record.songId);
+    if (melody === null) {
+      leave("no cached melody");
+      continue;
+    }
+    if (!oldScoring.has(record.formulaVersion)) {
+      oldScoring.set(
+        record.formulaVersion,
+        await loadOldScoring(record.formulaVersion),
+      );
+    }
+    const old = oldScoring.get(record.formulaVersion);
+    // How far the old formula's reading of a take is from the saved one.
+    const compare = ([key, take]) => {
+      const placement = old.placeSamples(
+        melody.notes,
+        take.samples.map((s) => ({
+          timeSecs: s.t,
+          midiNumber: s.midi,
+          pitchShiftSemis: s.shift,
+          rms: null,
+        })),
+        record.compensationMs,
+      );
+      const longTone = old.longToneScore(melody.notes, placement).score;
+      const pitchOff = Math.abs(
+        old.pitchScore(melody.notes, placement) - record.pitch,
+      );
+      const longToneOff =
+        longTone === null && record.longTone === null
+          ? 0
+          : longTone === null || record.longTone === null
+            ? Infinity
+            : Math.abs(longTone - record.longTone);
+      return { key, take, pitchOff, longToneOff };
+    };
+    const [closest] = candidates
+      .filter(([key]) => !used.has(key))
+      .map(compare)
+      .sort((a, b) => a.pitchOff - b.pitchOff);
+    if (
+      closest === undefined ||
+      closest.pitchOff > SAME_PITCH ||
+      closest.longToneOff > SAME_LONG_TONE
+    ) {
+      leave("no recording that gives the same reading");
+      misses.push(
+        closest === undefined
+          ? "none left"
+          : `${closest.pitchOff.toFixed(3)}/${closest.longToneOff.toFixed(3)}`,
+      );
+      continue;
+    }
+    used.add(closest.key);
+    const result = scoreTake(closest.take, melody);
+    if (result === null || result.notesAttempted === 0) {
+      leave("no score on the current formula");
+      continue;
+    }
+    scores.push({
+      ...record,
+      display: result.display,
+      band: result.band,
+      overall: result.overall,
+      pitch: result.pitch,
+      longTone: result.longTone,
+      timing: result.timing,
+      compensationMs: result.compensationMs,
+      formulaVersion: SCORING_FORMULA_VERSION,
+    });
+    console.log(
+      `v${record.formulaVersion} ${record.display.toFixed(1).padStart(5)} ${record.band.padEnd(3)} -> ${result.display.toFixed(1).padStart(5)} ${result.band.padEnd(3)}  ${day}  ${record.songName}`,
+    );
+  }
+
+  console.log(
+    `\n${scores.length - file.scores.length} of ${file.scores.length} saved scores worked out again`,
+  );
+  for (const [reason, count] of Object.entries(left)) {
+    console.log(`  ${count} left: ${reason}`);
+  }
+  if (misses.length > 0) {
+    console.log(`  pitch/long tone were off by: ${misses.join(", ")}`);
+  }
+  return { ...file, scores };
+}
+
 const args = parseArgs();
 if (args.diff) diff(args.diff[0], args.diff[1]);
 
@@ -341,13 +524,46 @@ if (!melodyDirs.some((dir) => fs.existsSync(dir))) {
 }
 
 const outDir = compileScoring();
-const { ScoreAccumulator, isScoreable, timingConfidence } = await import(
-  path.join(outDir, "scoring.mjs")
-);
+const {
+  SCORING_FORMULA_VERSION,
+  ScoreAccumulator,
+  isScoreable,
+  timingConfidence,
+} = await import(path.join(outDir, "scoring.mjs"));
 const { parseScoringData } = await import(path.join(outDir, "scoringData.mjs"));
 
-const names = readSongNames();
+// Null when the song's melody isn't cached.
+function readMelody(songId) {
+  const melodyPath = findMelody(melodyDirs, songId);
+  return melodyPath === null
+    ? null
+    : parseScoringData([...fs.readFileSync(melodyPath)]);
+}
+
+function scoreSamples({ notes, lyricsIntervals }, samples) {
+  const accumulator = new ScoreAccumulator(
+    notes,
+    lyricsIntervals,
+    compensationMs,
+  );
+  for (const s of samples) {
+    accumulator.addSample(s.t, s.midi, s.shift);
+  }
+  return accumulator.finalize();
+}
+
 const takes = readTakes(logTarget);
+
+if (args.rescore) {
+  const rescored = await rescore(args.rescore, takes, (take, melody) =>
+    scoreSamples(melody, take.samples),
+  );
+  fs.rmSync(outDir, { recursive: true, force: true });
+  if (args.out) fs.writeFileSync(args.out, JSON.stringify(rescored));
+  process.exit(0);
+}
+
+const names = readSongNames();
 const results = {};
 const rows = [];
 const skipped = [];
@@ -355,8 +571,8 @@ const skipped = [];
 for (const [key, take] of [...takes.entries()].sort()) {
   if (args.song !== undefined && take.songId !== args.song) continue;
 
-  const melodyPath = findMelody(melodyDirs, take.songId);
-  if (melodyPath === null) {
+  const melody = readMelody(take.songId);
+  if (melody === null) {
     skipped.push(`${key}: no cached melody`);
     continue;
   }
@@ -365,29 +581,19 @@ for (const [key, take] of [...takes.entries()].sort()) {
     continue;
   }
 
-  const { notes, lyricsIntervals } = parseScoringData([
-    ...fs.readFileSync(melodyPath),
-  ]);
+  const { notes } = melody;
   if (notes.length < MIN_NOTES || !isScoreable(notes)) {
     skipped.push(`${key}: ${notes.length} reference notes`);
     continue;
   }
 
-  const accumulator = new ScoreAccumulator(
-    notes,
-    lyricsIntervals,
-    compensationMs,
-  );
   // Gated on the captured count above, not this one, so that a decimated run
   // and a full one select the same takes and stay diffable.
   const samples =
     args.decimateHop === undefined
       ? take.samples
       : decimate(take.samples, Number(args.decimateHop));
-  for (const s of samples) {
-    accumulator.addSample(s.t, s.midi, s.shift);
-  }
-  const result = accumulator.finalize();
+  const result = scoreSamples(melody, samples);
   if (result === null) {
     skipped.push(`${key}: not scoreable`);
     continue;
@@ -417,7 +623,7 @@ for (const [key, take] of [...takes.entries()].sort()) {
     compensationMs: result.compensationMs,
     buckets: result.buckets.map((b) => (b === null ? null : round(b))),
   };
-  rows.push({ key, ...results[key], samples: accumulator.samples().length });
+  rows.push({ key, ...results[key], samples: samples.length });
 }
 
 fs.rmSync(outDir, { recursive: true, force: true });

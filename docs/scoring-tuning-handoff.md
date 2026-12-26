@@ -231,6 +231,8 @@ to identify a real peak.
 
 The formula is at **v5** (`SCORING_FORMULA_VERSION`). Scores are only compared
 within a version, so the v1 records from 1 Aug do not compete as personal bests.
+After a bump, `scripts/replayScoring.mjs --rescore` works the saved JOYSOUND scores
+out again from their recordings, so that singers keep their personal bests.
 
 What changed after the first live takes, all measured against the 54-take
 corpus with `replayScoring.mjs --diff`:
