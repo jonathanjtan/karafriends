@@ -68,7 +68,8 @@ jobs:
           fail_on_unmatched_files: true
           files: dist/karafriends-darwin-arm64.zip
   release-macos-x86_64:
-    runs-on: macos-latest
+    # The same machine as in build.yaml, so a release comes from a tested setup.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
       - uses: actions-rust-lang/setup-rust-toolchain@v1

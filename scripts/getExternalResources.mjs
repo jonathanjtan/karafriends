@@ -29,9 +29,9 @@ const extraResourcesDir = `${process.cwd()}/extraResources`;
 const maxMsToWaitForExtraction = 5 * 60 * 1000;
 
 // ffmpeg for macOS must match the *target* arch, which isn't necessarily the
-// build host's: CI builds both the arm64 and x86_64 macOS releases on the same
-// (arm64) runner, distinguished only by the cargo target in CARGO_ARGS. Prefer
-// that signal; fall back to the host arch for local dev. We source a native
+// build host's: an Apple Silicon Mac can also build for x86_64, and then only
+// the cargo target in CARGO_ARGS tells. Prefer that signal; fall back to the
+// host arch for local dev. We source a native
 // arm64 build from eugeneware/ffmpeg-static (GitHub-hosted, versioned, gzipped
 // single binary), because evermeet.cx only ships x86_64, which fails with "bad
 // CPU type" on Apple Silicon without Rosetta.

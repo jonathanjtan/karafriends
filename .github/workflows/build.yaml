@@ -42,8 +42,8 @@ jobs:
         with:
           node-version: lts/*
       - run: npm install -g yarn
-      # The arch is in the key because both Mac jobs run on the same kind of
-      # machine but need a different ffmpeg.
+      # The arch is in the key because runner.os is the same for both Mac jobs,
+      # and each needs an ffmpeg of its own arch.
       - uses: actions/cache@v6
         with:
           path: |
@@ -67,7 +67,11 @@ jobs:
             renderer.png
             remocon-*.png
   build-macos-x86_64:
-    runs-on: macos-latest
+    # An Intel Mac, so that the tests run on the arch they are built for. GitHub
+    # retires this image on November 29, 2027. The label after it is
+    # macos-26-intel, which still froze in the middle of some jobs in December
+    # 2026 (actions/runner-images#15596).
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
       - uses: actions-rust-lang/setup-rust-toolchain@v1
