@@ -68,7 +68,11 @@ import express from "express";
 import karafriendsConfig, { configProblem } from "../common/config";
 import { TEMP_FOLDER } from "./../common/videoDownloader";
 import { MinseiAPI } from "./damApi";
-import { applyGraphQLMiddleware, flushReadingCacheOnShutdown } from "./graphql";
+import {
+  applyGraphQLMiddleware,
+  flushReadingCacheOnShutdown,
+  setSettingsPoppedOut,
+} from "./graphql";
 import { JoysoundAPI } from "./joysoundApi";
 import setupMdns from "./mdns";
 import remoconReverseProxy from "./middleware/remoconReverseProxy";
@@ -173,11 +177,13 @@ function createSettingsPanelWindow() {
   settingsPanelWindow
     .loadURL(rendererUrl("?panel=settings"))
     .catch((err) => console.error("Failed to load the settings panel:", err));
+  // Hand the whole big screen to the video.
+  setSettingsPoppedOut(true);
 
   settingsPanelWindow.on("closed", () => {
     settingsPanelWindow = null;
-    // The big screen re-shows its docked sidebar when the panel goes away,
-    // and stops publishing mic levels nobody is watching.
+    setSettingsPoppedOut(false);
+    // The big screen stops publishing mic levels nobody is watching.
     broadcastSettingsPanelMessage(null, { type: "panelClosed" });
   });
 }

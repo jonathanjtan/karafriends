@@ -1892,6 +1892,10 @@ type NotARealDb = {
   queueIntermissionEnabled: boolean;
   settingsCollapsed: boolean;
   sidebarCollapsed: boolean;
+  // Whether the settings are in their own window, which hides the sidebar. That
+  // window isn't opened again on the next launch, so loadDb goes by this to show
+  // the sidebar again.
+  settingsPoppedOut: boolean;
   songQueue: QueueItem[];
   downloadQueue: DownloadQueueItem[];
   songHistory: SongHistoryItem[];
@@ -1994,6 +1998,7 @@ let db: NotARealDb = {
   queueIntermissionEnabled: true,
   settingsCollapsed: false,
   sidebarCollapsed: false,
+  settingsPoppedOut: false,
   songQueue: [],
   downloadQueue: [],
   songHistory: [],
@@ -2371,6 +2376,7 @@ function loadDb(): NotARealDb {
     queueIntermissionEnabled: true,
     settingsCollapsed: false,
     sidebarCollapsed: false,
+    settingsPoppedOut: false,
     songQueue: [],
     downloadQueue: [],
     songHistory: [],
@@ -2417,6 +2423,8 @@ function loadDb(): NotARealDb {
     loaded.joysoundAnnotationOverride = null;
   }
   loaded.playbackState = PlaybackState.WAITING;
+  if (loaded.settingsPoppedOut) loaded.sidebarCollapsed = false;
+  loaded.settingsPoppedOut = false;
   // Whichever of the two survived the last sweep, plus anything the other
   // one has that it doesn't.
   loaded.songHistory = mergeHistory(
@@ -2436,6 +2444,18 @@ function loadDb(): NotARealDb {
 }
 
 const pubsub = new PubSub();
+
+// Hides the sidebar while the settings are in their own window, and shows it
+// again afterwards. Done here because the big screen can be reloading when that
+// window closes, and would then never hear of it.
+export function setSettingsPoppedOut(poppedOut: boolean): void {
+  db.settingsPoppedOut = poppedOut;
+  db.sidebarCollapsed = poppedOut;
+  pubsub.publish(SubscriptionEvent.SidebarCollapsedChanged, {
+    sidebarCollapsedChanged: db.sidebarCollapsed,
+  });
+  saveDb();
+}
 
 // A pubsub subscription that keeps `pitchTraceSubscribers` honest. graphql-ws
 // calls return() (or throw()) on the iterator when the client unsubscribes or

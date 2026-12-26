@@ -108,8 +108,8 @@ function App(props: {
   const sidebarVisible = !sidebarCollapsed;
   // The floating collapse/expand tab auto-hides; mouse movement reveals it.
   const [controlsVisible, setControlsVisible] = useState(false);
-  // True while the sidebar is detached into its own window. The docked copy
-  // stays collapsed for as long as it is.
+  // True while the sidebar is detached into its own window. The main process
+  // collapses the docked copy for as long as it is.
   const [settingsPoppedOut, setSettingsPoppedOut] = useState(false);
   // Canonical name of the BGM track currently audible, for the intermission
   // screen's "Now Playing" line.
@@ -340,14 +340,10 @@ function App(props: {
       switch (message.type) {
         case "panelOpened":
           setSettingsPoppedOut(true);
-          // Hand the whole screen to the video: the settings live in the
-          // other window now.
-          setSidebarCollapsed(true);
           publishOwnerState();
           break;
         case "panelClosed":
           setSettingsPoppedOut(false);
-          setSidebarCollapsed(false);
           break;
         case "requestOwnerState":
           publishOwnerState();
