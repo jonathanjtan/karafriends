@@ -60,7 +60,9 @@ import {
   globalShortcut,
   ipcMain,
   IpcMainEvent,
+  powerSaveBlocker,
   protocol,
+  screen,
 } from "electron"; // tslint:disable-line:no-implicit-dependencies
 import isDev from "electron-is-dev";
 import express from "express";
@@ -221,6 +223,11 @@ function createQrPanelWindow() {
 
 function createWindow() {
   rendererWindow = new BrowserWindow({
+    // On Linux it is up to the window manager to make a window fullscreen, and
+    // one that doesn't would leave it at 800x600.
+    ...(process.platform === "linux" &&
+      !isDev &&
+      screen.getPrimaryDisplay().bounds),
     frame: isDev,
     fullscreen: !isDev,
     webPreferences: rendererWebPreferences,
@@ -450,6 +457,12 @@ function createWindow() {
 
 app.on("ready", () => {
   createWindow();
+  if (process.platform === "linux") {
+    // A handheld goes to sleep when nobody touches it, and a room that queues
+    // songs from phones never does. A playing video keeps the screen on by
+    // itself, but nothing does between songs.
+    powerSaveBlocker.start("prevent-display-sleep");
+  }
   if (configProblem && rendererWindow) {
     dialog
       .showMessageBox(rendererWindow, {
