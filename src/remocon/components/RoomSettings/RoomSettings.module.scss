@@ -50,14 +50,14 @@ $rule: var(--accent-soft);
   font-weight: bold;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  opacity: 0.7;
+  color: var(--accent-muted);
 }
 
 .hint {
   margin-top: 4px;
   font-size: 11px;
   line-height: 15px;
-  opacity: 0.6;
+  color: var(--accent-muted);
 }
 
 .labelRow {

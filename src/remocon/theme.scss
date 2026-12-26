@@ -39,7 +39,7 @@
 
   --text: #333;
   --text-muted: #666;
-  --text-faint: #999;
+  --text-faint: #727272;
 
   --border: #ddd;
   /* Shadows are authored as translucent black rather than a gray so they read
@@ -54,6 +54,9 @@
   --accent: #1cb3ff;
   --accent-surface: #1cb3ff;
   --accent-soft: rgba(28, 179, 255, 0.2);
+  /* Small print next to accent-colored text. Its own color and not the accent
+     at a lower opacity, which leaves it hard to read (4.5:1 is the aim). */
+  --accent-muted: #2879a8;
   --on-accent: #fff;
 
   /* Unfilled switch tracks and disabled button fills. */
@@ -84,7 +87,7 @@
   --chrome-veil: rgba(28, 179, 255, 0.9);
   --chrome-raised-veil: rgba(247, 249, 250, 0.9);
 
-  --danger: #de4e4e;
+  --danger: #d63838;
   --danger-surface: #de4e4e;
   --success-surface: #2ecc71;
   --warning-surface: #ffc107;
@@ -101,7 +104,7 @@ html.darkerBlue:not(.dark) {
   --accent-soft: rgba(0, 122, 184, 0.2);
 
   --chrome: #007ab8;
-  --on-chrome-raised: #007ab8;
+  --on-chrome-raised: #006fa8;
   --chrome-veil: rgba(0, 122, 184, 0.9);
   /* The standard values stand out too little against a darker bar. */
   --chrome-inset: rgba(0, 0, 0, 0.18);
@@ -123,7 +126,7 @@ html.dark {
 
   --text: #e3e7eb;
   --text-muted: #9aa5b1;
-  --text-faint: #6d7885;
+  --text-faint: #7c8794;
 
   --border: #2c3540;
   --shadow: rgba(0, 0, 0, 0.7);
@@ -132,6 +135,7 @@ html.dark {
   --accent: #4cc2ff;
   --accent-surface: #11719f;
   --accent-soft: rgba(76, 194, 255, 0.16);
+  --accent-muted: #4592ba;
   --on-accent: #f2fbff;
 
   --control-off: #3a434f;
