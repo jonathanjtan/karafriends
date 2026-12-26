@@ -99,7 +99,3 @@ export function latestVocalRangeFor(
   if (mine.length === 0) return null;
   return mine.reduce((a, b) => (b.timestamp > a.timestamp ? b : a));
 }
-
-export function listVocalRanges(): VocalRangeRecord[] {
-  return ranges;
-}

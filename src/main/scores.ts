@@ -123,7 +123,3 @@ export function scoreHistoryFor(
   const previous = mine.reduce((a, b) => (b.timestamp > a.timestamp ? b : a));
   return { best, previous, count: mine.length };
 }
-
-export function listScores(): ScoreRecord[] {
-  return scores;
-}
