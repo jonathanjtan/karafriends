@@ -87,6 +87,7 @@ import {
   getVideoDownloadProgress,
   TEMP_FOLDER,
 } from "./../common/videoDownloader";
+import { canConnect } from "./canConnect";
 import concurrencyLimit from "./concurrencyLimit";
 import { DkwebsysAPI, MinseiAPI, MinseiCredentialsProvider } from "./damApi";
 import { JoysoundAPI, JoysoundCredentialsProvider } from "./joysoundApi";
@@ -2239,6 +2240,7 @@ function currentHostname(): string {
 }
 
 type ServiceHealthState = {
+  proxyReachable: boolean;
   damAvailable: boolean;
   joysoundAvailable: boolean;
   checkedAt: string;
@@ -2247,8 +2249,7 @@ type ServiceHealthState = {
 let currentServiceHealth: ServiceHealthState | null = null;
 let healthCheckInFlight: Promise<ServiceHealthState> | null = null;
 let runHealthCheckOnce:
-  | (() => Promise<{ damAvailable: boolean; joysoundAvailable: boolean }>)
-  | null = null;
+  (() => Promise<Omit<ServiceHealthState, "checkedAt">>) | null = null;
 
 const DB_PATH = path.resolve(TEMP_FOLDER, "queue.json");
 
@@ -3697,6 +3698,7 @@ const resolvers = {
     queue: () => db.songQueue,
     serviceHealth: (): ServiceHealthState =>
       currentServiceHealth ?? {
+        proxyReachable: true,
         damAvailable: true,
         joysoundAvailable: true,
         checkedAt: "0",
@@ -5572,7 +5574,22 @@ async function probeService(
 async function runHealthCheck(
   server: ApolloServer<IDataSources>,
   fetcher: Fetcher,
-): Promise<{ damAvailable: boolean; joysoundAvailable: boolean }> {
+): Promise<Omit<ServiceHealthState, "checkedAt">> {
+  if (
+    karafriendsConfig.proxyEnable &&
+    !(await canConnect(
+      karafriendsConfig.proxyHost,
+      karafriendsConfig.proxyPort,
+    ))
+  ) {
+    console.error("[healthcheck] The proxy does not answer");
+    return {
+      proxyReachable: false,
+      damAvailable: false,
+      joysoundAvailable: false,
+    };
+  }
+
   const minsei = new MinseiAPI(minseiCredentialsProvider, {
     cache: server.cache,
     fetch: fetcher,
@@ -5600,7 +5617,7 @@ async function runHealthCheck(
     `[healthcheck] DAM available=${damAvailable}, Joysound available=${joysoundAvailable}`,
   );
 
-  return { damAvailable, joysoundAvailable };
+  return { proxyReachable: true, damAvailable, joysoundAvailable };
 }
 
 // Dedupes overlapping triggers (periodic timer, per-song, and a manual
@@ -5612,6 +5629,7 @@ async function runHealthCheck(
 // The run counter lets a superseded run finish without clobbering the shared
 // state with its stale result.
 let latestHealthCheckRun = 0;
+let proxyRecheckTimer: ReturnType<typeof setTimeout> | undefined;
 
 function triggerHealthCheck(force = false): Promise<ServiceHealthState> {
   if (healthCheckInFlight && !force) return healthCheckInFlight;
@@ -5619,6 +5637,7 @@ function triggerHealthCheck(force = false): Promise<ServiceHealthState> {
   if (!runHealthCheckOnce) {
     return Promise.resolve(
       currentServiceHealth ?? {
+        proxyReachable: true,
         damAvailable: true,
         joysoundAvailable: true,
         checkedAt: "0",
@@ -5645,6 +5664,13 @@ function triggerHealthCheck(force = false): Promise<ServiceHealthState> {
     if (thisRun === latestHealthCheckRun) {
       currentServiceHealth = state;
       healthCheckInFlight = null;
+      clearTimeout(proxyRecheckTimer);
+      if (!state.proxyReachable) {
+        proxyRecheckTimer = setTimeout(
+          triggerHealthCheck,
+          PROXY_RECHECK_INTERVAL_MS,
+        );
+      }
     }
     return state;
   });
@@ -5653,6 +5679,9 @@ function triggerHealthCheck(force = false): Promise<ServiceHealthState> {
 }
 
 const HEALTH_CHECK_INTERVAL_MS = 3 * 60 * 1000;
+// A computer that has just started or woken up can need a moment to connect to
+// the VPN that the proxy is on.
+const PROXY_RECHECK_INTERVAL_MS = 15 * 1000;
 // Checking a query takes time quadratic in its repeated fields, and a 200kb one
 // stopped the whole app for a minute. The app's own are under 200 tokens.
 const PARSE_LIMITS = { maxTokens: 5000 };

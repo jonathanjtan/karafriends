@@ -158,6 +158,12 @@ export default function Sidebar(props: Props) {
             control column for the grid's dense flow to backfill with the next
             row's label. .settingValue keeps the icon beside its label in the
             narrow layout, where wide controls drop onto their own line. */}
+        {props.serviceHealth?.proxyReachable === false && (
+          <>
+            <span className="settingLabel settingLabelWide">Proxy</span>
+            <span className="settingValue">{serviceHealthCell(false)}</span>
+          </>
+        )}
         <span className="settingLabel settingLabelWide">DAM</span>
         <span className="settingValue">
           {serviceHealthCell(props.serviceHealth?.damAvailable)}

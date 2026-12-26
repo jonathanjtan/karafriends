@@ -8,6 +8,7 @@ import { useServiceHealthRecheckMutation } from "./__generated__/useServiceHealt
 const serviceHealthQuery = graphql`
   query useServiceHealthQuery {
     serviceHealth {
+      proxyReachable
       damAvailable
       joysoundAvailable
       checkedAt
@@ -18,6 +19,7 @@ const serviceHealthQuery = graphql`
 const recheckServiceHealthMutation = graphql`
   mutation useServiceHealthRecheckMutation {
     recheckServiceHealth {
+      proxyReachable
       damAvailable
       joysoundAvailable
       checkedAt
@@ -31,6 +33,7 @@ const recheckServiceHealthMutation = graphql`
 const SERVICE_HEALTH_POLL_INTERVAL_MS = 30 * 1000;
 
 export interface ServiceHealthState {
+  proxyReachable: boolean;
   damAvailable: boolean;
   joysoundAvailable: boolean;
   checkedAt: string;

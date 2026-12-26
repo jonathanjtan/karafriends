@@ -235,6 +235,13 @@ function App(props: {
         return;
       }
 
+      if (!health.proxyReachable) {
+        M.toast({
+          html: "<span>⚠️ Can't reach the proxy, so DAM & Joysound are unavailable. Check this computer's WiFi and VPN</span>",
+        });
+        return;
+      }
+
       const unavailable = [
         !health.damAvailable && "DAM",
         !health.joysoundAvailable && "Joysound",

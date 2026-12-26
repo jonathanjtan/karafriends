@@ -679,6 +679,9 @@ type Emote {
 }
 
 type ServiceHealth {
+  # False when a proxy is configured and does not answer. Neither service was
+  # tried in that case.
+  proxyReachable: Boolean!
   damAvailable: Boolean!
   joysoundAvailable: Boolean!
   checkedAt: String!

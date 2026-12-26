@@ -90,6 +90,12 @@ const RoomSettings = ({ onNavigate }: { onNavigate?: () => void }) => {
     ),
     services: (
       <div className={styles.row}>
+        {serviceHealth?.proxyReachable === false && (
+          <div className={styles.healthRow}>
+            <span>Proxy</span>
+            <span>{healthIcon(false)}</span>
+          </div>
+        )}
         <div className={styles.healthRow}>
           <span>DAM</span>
           <span>{healthIcon(serviceHealth?.damAvailable)}</span>

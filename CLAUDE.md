@@ -284,9 +284,10 @@ These stay here. The first two are whole-app contracts, the third spans
   playing, and Player starts it a few seconds before the last reported position.
 - **Service health** (`serviceHealth` / `recheckServiceHealth`): live
   DAM/JOYSOUND reachability check (periodic + per-song-transition + manual
-  "Check now"). Gate the per-song trigger on a **real** song transition. The
-  Player polls `popSong` every ~5s while idle, which will otherwise hammer the
-  services.
+  "Check now"). With a proxy configured that doesn't answer, neither service is
+  tried, `proxyReachable` is false, and the check repeats every 15s. Gate the
+  per-song trigger on a **real** song transition. The Player polls `popSong`
+  every ~5s while idle, which will otherwise hammer the services.
 - **Merged search** (`searchSongs` / `searchArtists`): one search covers both
   catalogs. Each leg is the same per-service search as before, run under
   `Promise.allSettled` so a catalog that 403s lands in `unavailableSources`
