@@ -254,8 +254,14 @@ const macosTasks = {
   },
 };
 
+// The build that brings its own Python. The plain "yt-dlp" file needs a recent
+// python3 on the computer, and Steam can start an app in a container without one.
+const linuxYtdlpUrl = `https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux${
+  linuxTargetArch() === "arm64" ? "_aarch64" : ""
+}`;
+
 const linuxTasks = {
-  ytdlpUrl: "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp",
+  ytdlpUrl: linuxYtdlpUrl,
   ytdlpPath: `${extraResourcesDir}/ytdlp/yt-dlp`,
   doChecks: () => [
     fs.existsSync(`${extraResourcesDir}/ytdlp/yt-dlp`),
@@ -275,10 +281,7 @@ const linuxTasks = {
     ]),
   getAssets: async (tmpDir) =>
     Promise.all([
-      downloadFile(
-        "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp",
-        `${extraResourcesDir}/ytdlp/yt-dlp`,
-      ),
+      downloadFile(linuxYtdlpUrl, `${extraResourcesDir}/ytdlp/yt-dlp`),
       // GitHub-hosted; johnvansickle.com resets connections from some IPs.
       downloadFile(linuxFfmpegUrl, `${tmpDir}/ffmpeg/linux/ffmpeg.tar.xz`),
     ]),
