@@ -51,8 +51,8 @@ figure on the card as a diagnostic rather than a score component.
 ### 2. The displayed scale uses four of seven bands
 
 Over 49 saved cards: no C, no D, no SSS. Range 60–91. `BAND_THRESHOLDS` sits on a
-raw ratio, so every formula change moves every band, which is exactly the
-re-tuning treadmill open item #2 in the handoff describes.
+raw ratio, so every formula change moves every band and the
+ladder has to be re-tuned.
 
 Recommendation: separate the **formula** from the **display scale**. A monotone
 piecewise-linear `DISPLAY_CURVE` maps the raw composite to the shown number, with
@@ -166,7 +166,7 @@ estimates since the last poll (`get_pitch` → `get_pitches`, a vec of
   is affordable, and off the audio callback.
 - This decouples analysis resolution from renderer scheduling, which also removes
   the discarded-audio share of the coverage artifact in finding 1, and gives short
-  notes more frames to be judged on (handoff open item #4).
+  notes more frames to be judged on (see "100-150ms notes" in the handoff).
 
 One change unblocks vibrato, ornament detection and short notes, but it is a real
 DSP project and shouldn't start on the strength of a mock.

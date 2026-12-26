@@ -7,6 +7,7 @@ import useRetryableLazyLoadQuery from "../hooks/useRetryableLazyLoadQuery";
 import DamQueueButtons from "../components/DamQueueButtons";
 import { withLoader } from "../components/Loader";
 import SongLyrics from "../components/SongLyrics";
+import SongScores from "../components/SongScores";
 import { SongPageQuery } from "./__generated__/SongPageQuery.graphql";
 
 const songPageQuery = graphql`
@@ -43,6 +44,7 @@ const SongPage = () => {
         {song.artistName}
       </Link>
       {!!song.tieUp && <span> • {song.tieUp}</span>}
+      <SongScores songType="DamQueueItem" songId={song.id} />
       <SongLyrics
         source="DAM"
         songId={song.id}

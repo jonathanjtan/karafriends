@@ -1,0 +1,14 @@
+.scores {
+  margin: 12px 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.best {
+  color: var(--text);
+  font-size: 18px;
+}

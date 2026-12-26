@@ -14,6 +14,7 @@ import { List, ListItem } from "../components/List";
 import { withLoader } from "../components/Loader";
 import SearchFormWrapper from "../components/SearchFormWrapper";
 import SongLyrics from "../components/SongLyrics";
+import SongScores from "../components/SongScores";
 import WeebText from "../components/WeebText";
 import { JoysoundSongPageQuery } from "./__generated__/JoysoundSongPageQuery.graphql";
 import { JoysoundSongPageSuggestedYoutubeVideosQuery } from "./__generated__/JoysoundSongPageSuggestedYoutubeVideosQuery.graphql";
@@ -217,6 +218,7 @@ const JoysoundSongPage = () => {
         <WeebText text={song.artistName} yomi={song.artistNameYomi} />
       </Link>
       {!!song.tieUp && <span> • {song.tieUp}</span>}
+      <SongScores songType="JoysoundQueueItem" songId={song.id} />
       <SongLyrics
         source="JOYSOUND"
         songId={song.id}

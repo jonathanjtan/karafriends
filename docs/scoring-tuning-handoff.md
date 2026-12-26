@@ -264,34 +264,30 @@ Ordered by what unblocks the most.
    build. Needs singing, a night's worth rather than a take. The A/S and S/SS
    boundaries are deliberately **not** corpus-fitted; see the Bands note above
    before touching them.
-2. **Surface scores on the remocon.** The data is there (`scores.json`,
-   `scoreHistory`) and nothing reads it. The phone is where people actually
-   re-read a result; the TV card is gone in nine seconds. No new data needed,
-   and this is the biggest thing that can be built today.
-3. **Raise timing's sample size, or stop scoring it.** 18 qualifying onsets per
+2. **Raise timing's sample size, or stop scoring it.** 18 qualifying onsets per
    take from ~400 notes, and some takes still go `null`. The confidence ramp keeps a
    thin reading from doing much damage but does not make it informative. The
    honest options are a better onset detector or demoting timing to an unscored
    tendency like the median attack error.
-4. **Write the vibrato detector.** The 10ms hop makes rate measurable, and a unit
+3. **Write the vibrato detector.** The 10ms hop makes rate measurable, and a unit
    test recovers 5.5Hz / ±50 cents from a synthetic tone, which the old framing
    could not represent at all. The detector itself (4.5-8Hz band, coherence
    gate, ≥3 cycles) still has to be written against
    `ScoreAccumulator.samples()`, and validated on singing rather than a
    synthesised tone. Depth is probably already measurable; rate was the blocker.
-5. **Cache DAM scoring blobs so DAM takes can be replayed.** See the blind spot
+4. **Cache DAM scoring blobs so DAM takes can be replayed.** See the blind spot
    below. Four of seven takes on 2 Aug were invisible to every offline tool.
-6. **Redefine stability on held notes.** Frame-to-frame wobble measured 12-22
+5. **Redefine stability on held notes.** Frame-to-frame wobble measured 12-22
    cents across every take in the corpus, the tracker's own noise floor rather than
    the singers. If it earns an axis it should be drift from note start to end,
    and worst excursion within the note, where the corpus does show spread.
-7. **100-150ms notes** (~8% of a typical song) were unresolvable at a 25ms hop,
+6. **100-150ms notes** (~8% of a typical song) were unresolvable at a 25ms hop,
    hit only ~36% of the time even generously. The 10ms hop gives them 2-3x the
    readings; whether that is enough is untested and needs #1's corpus.
-8. **Scoop/fall counting** needs takes where somebody deliberately scooped, to
+7. **Scoop/fall counting** needs takes where somebody deliberately scooped, to
    set a gate against. The prototype swung between 0% and 50% of notes on gate
    choice alone.
-9. **A vocal-range readout** needs octave-corrected range estimation first: the
+8. **A vocal-range readout** needs octave-corrected range estimation first: the
    2nd percentile of detected pitch was MIDI 42-44 on every corpus take, which
    is F2 for singers who plainly were not there.
 
@@ -376,6 +372,8 @@ DAM takes never enter the corpus at all. See the blind spot above.
 - `src/renderer/ScoreCard.tsx`, `NoteRibbon.tsx`: the card and its ribbon.
 - `src/renderer/PianoRoll.tsx`: the pitch poll and the PROBE_PITCH capture.
 - `src/main/scores.ts`: persisted scores and `scoreHistoryFor`.
+- `src/remocon/components/SongScores/`: a singer's own best and latest score, on
+  the song page.
 - `src/main/joysoundMelody.ts`: melody extraction, the userData mirror.
 - `src/main/graphql.ts`: `songPlayCount`, `scoreHistory`, `recordScore`,
   `backfillGuideMelody`, and the `historyRecordingEnabled` gate in
