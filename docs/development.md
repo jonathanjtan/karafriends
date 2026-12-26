@@ -160,11 +160,15 @@ There are three layers of tests:
 
 [The build workflow](../.github/workflows/build.yaml) builds and tests every
 push to `master` and every pull request on GitHub's machines. The Linux job
-also runs the browser tests and packages the app. Both Mac jobs run on Intel
-Macs, because GitHub's Apple Silicon machines are often all taken. So the Apple
-Silicon job builds for arm64 and checks the native code, but runs no tests.
+also runs the browser tests, packages the app and lints the native code for
+macOS. The Mac job runs on an Intel Mac, because GitHub's Apple Silicon machines
+are nearly always taken. It builds for both kinds of Mac and runs the native
+tests on Intel.
+
 GitHub drops a job that has waited 15 minutes for a free machine, and shows it
-as cancelled. "Re-run failed jobs" on the run's page tries again.
+as cancelled. On `master`,
+[another workflow](../.github/workflows/retry-build.yaml) then runs it again, up
+to seven times. After that, "Re-run failed jobs" on the run's page tries again.
 
 To build and test for Apple Silicon on your own Mac instead:
 

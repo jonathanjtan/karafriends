@@ -1,0 +1,41 @@
+name: Retry build
+# Runs a build of master again when all that went wrong is that GitHub had no
+# free machine for one of its jobs. Real failures are left alone.
+on:
+  workflow_run:
+    workflows:
+      - Build
+    types:
+      - completed
+permissions:
+  actions: write
+  contents: read
+jobs:
+  retry:
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.run_attempt < 8
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: repos/${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # Running an old build again would cancel the one of a newer push.
+          if [ "$(gh api "$REPO/commits/$BRANCH" --jq .sha)" != "$SHA" ]; then
+            echo "There is a newer push."
+            exit 0
+          fi
+          # A job that no machine took has no runner name.
+          failed=$(gh api "$REPO/actions/runs/$RUN_ID/jobs" --jq '
+            [.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")
+              | select((.runner_name // "") != "") | .name] | join(", ")')
+          if [ -n "$failed" ]; then
+            echo "Failed on a machine: $failed"
+            exit 0
+          fi
+          gh api -X POST "$REPO/actions/runs/$RUN_ID/rerun-failed-jobs"
