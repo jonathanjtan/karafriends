@@ -11,6 +11,16 @@ import {
   Variables,
 } from "relay-runtime";
 
+import { AccessIdentity } from "./access";
+
+// Set by the phone page, so that main can apply supervised mode. The TV leaves it
+// alone: main lets a request that doesn't say who sent it do anything.
+let readIdentity: (() => AccessIdentity) | undefined;
+
+export function sendIdentity(read: () => AccessIdentity) {
+  readIdentity = read;
+}
+
 function fetchQuery(request: RequestParameters, variables: Variables) {
   return Observable.create((sink) => {
     // Relay stops waiting for a request that nothing needs any more, but the
@@ -32,6 +42,10 @@ function fetchQuery(request: RequestParameters, variables: Variables) {
         body: JSON.stringify({
           query: request.text,
           variables,
+          extensions:
+            request.operationKind === "mutation" && readIdentity
+              ? { identity: readIdentity() }
+              : undefined,
         }),
         signal: controller.signal,
       },

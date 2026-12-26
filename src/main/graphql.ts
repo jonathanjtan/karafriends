@@ -20,7 +20,7 @@ import { type Fetcher, type FetcherRequestInit } from "@apollo/utils.fetcher";
 import { expressMiddleware } from "@as-integrations/express5";
 import { makeExecutableSchema } from "@graphql-tools/schema";
 import isDev from "electron-is-dev";
-import express, { Application } from "express";
+import express, { Application, Request } from "express";
 import { parse } from "graphql";
 import { PubSub } from "graphql-subscriptions";
 import { useServer } from "graphql-ws/use/ws"; // tslint:disable-line:no-submodule-imports
@@ -32,7 +32,13 @@ import { Innertube } from "youtubei.js";
 
 // tslint:disable-next-line:no-submodule-imports no-implicit-dependencies
 import rawSchema from "inline-string:../common/schema.graphql";
-import { isAdmin } from "../common/access";
+import {
+  AccessIdentity,
+  asIdentity,
+  canChange,
+  findAccount,
+  isAdmin,
+} from "../common/access";
 import { BGM_TRACKS, SHUFFLE_VALUE } from "../common/bgmTracks";
 import { isCaptionCode } from "../common/captionCode";
 import karafriendsConfig, { KarafriendsConfig } from "../common/config";
@@ -149,6 +155,8 @@ import "regenerator-runtime/runtime"; // tslint:disable-line:no-submodule-import
 import { isRomaji, toHiragana, toKana, toKatakana } from "wanakana";
 
 export interface IDataSources {
+  // Null when the page didn't say who is using it.
+  identity: AccessIdentity | null;
   dataSources: {
     minsei: MinseiAPI;
     joysound: JoysoundAPI;
@@ -5265,6 +5273,80 @@ const resolvers = {
   },
 };
 
+// Supervised mode, for a page that hasn't heard yet that it is on. It stops
+// mistakes rather than people, since a phone says itself who is using it. A
+// request that doesn't say is let through, as all of the TV's are.
+function supervise(
+  names: (keyof typeof resolvers.Mutation)[],
+  findOwner?: (args: any) => UserIdentity | undefined,
+) {
+  const mutations: Record<string, (...args: any[]) => any> = resolvers.Mutation;
+  for (const name of names) {
+    const resolve = mutations[name];
+    mutations[name] = (
+      parent,
+      args,
+      context: IDataSources | undefined,
+      info,
+    ) => {
+      // A request over the WebSocket has no context.
+      const identity = context?.identity;
+      if (
+        identity &&
+        !canChange(
+          karafriendsConfig,
+          identity,
+          findAccount(listPeople(), identity),
+          findOwner?.(args),
+        )
+      ) {
+        throw new Error("Supervised mode leaves this to the admins");
+      }
+      return resolve(parent, args, context, info);
+    };
+  }
+}
+
+supervise([
+  "clearQueue",
+  "setBgmTrack",
+  "setBgmVolume",
+  "setBreakEndsAt",
+  "setBreakMessage",
+  "setExperimentalScoringEnabled",
+  "setHistoryRecordingEnabled",
+  "setJoysoundBottomAnnotation",
+  "setJoysoundRomajiWordSegmentation",
+  "setJoysoundTopAnnotation",
+  "setMicOutputEnabled",
+  "setMicRmsGateEnabled",
+  "setMicRmsGateThreshold",
+  "setOledFriendly",
+  "setPianoRollOpacity",
+  "setPianoRollSize",
+  "setQueueIntermissionEnabled",
+  "setSettingsCollapsed",
+  "setSidebarCollapsed",
+  "stepBreakEndsAt",
+]);
+supervise(
+  [
+    "setGuideMelodyVolume",
+    "setPitchShiftSemis",
+    "setPlaybackState",
+    "stepPitchShiftSemis",
+  ],
+  () => db.currentSong?.userIdentity,
+);
+supervise(
+  ["moveSong", "removeSong"],
+  (args) =>
+    db.songQueue.find(
+      (item) =>
+        item.songId === args.songId && item.timestamp === args.timestamp,
+    )?.userIdentity,
+);
+
 const schema = makeExecutableSchema({
   typeDefs: rawSchema,
   resolvers,
@@ -5711,8 +5793,9 @@ export function applyGraphQLMiddleware(app: Application) {
         // typical song and more for a long one.
         express.json({ limit: "4mb" }),
         expressMiddleware(server, {
-          context: async () => {
+          context: async ({ req }: { req: Request }) => {
             return {
+              identity: asIdentity(req.body?.extensions?.identity),
               dataSources: {
                 minsei: new MinseiAPI(minseiCredentialsProvider, {
                   cache: server.cache,

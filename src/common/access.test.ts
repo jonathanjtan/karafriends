@@ -2,7 +2,13 @@ import { strict as assert } from "assert";
 // Only importable with the prefix, which this tslint does not know.
 import { test } from "node:test"; // tslint:disable-line:no-implicit-dependencies
 
-import { findAccount, isAdmin, ownsSong } from "./access.ts";
+import {
+  asIdentity,
+  canChange,
+  findAccount,
+  isAdmin,
+  ownsSong,
+} from "./access.ts";
 
 const phone = { deviceId: "phone", nickname: "Aki", personId: "p1" };
 const account = {
@@ -10,7 +16,7 @@ const account = {
   displayName: "Aki",
   deviceIds: ["phone", "laptop"],
 };
-const nobody = { adminNicks: [], adminDeviceIds: [] };
+const nobody = { adminNicks: [], adminDeviceIds: [], supervisedMode: false };
 
 test("counts an admin by name or device, of the phone or the account", () => {
   assert.equal(isAdmin(nobody, phone, account), false);
@@ -59,4 +65,27 @@ test("finds an account by its id before its devices", () => {
     findAccount(accounts, { ...phone, personId: "gone", deviceId: "x" }),
     null,
   );
+});
+
+test("restricts nobody unless supervised mode is on", () => {
+  const own = { deviceId: "phone", nickname: "Aki", personId: "p1" };
+  const other = { deviceId: "other", nickname: "Bo", personId: "p2" };
+  for (const owner of [undefined, null, own, other]) {
+    assert.ok(canChange(nobody, phone, account, owner));
+  }
+
+  const supervised = { ...nobody, supervisedMode: true };
+  assert.ok(canChange(supervised, phone, account, own));
+  for (const owner of [undefined, null, other]) {
+    assert.equal(canChange(supervised, phone, account, owner), false);
+    const config = { ...supervised, adminNicks: ["Aki"] };
+    assert.ok(canChange(config, phone, account, owner));
+  }
+});
+
+test("takes only a usable identity from a request", () => {
+  assert.equal(asIdentity(phone), phone);
+  for (const value of [undefined, null, "phone", {}, { deviceId: 1 }]) {
+    assert.equal(asIdentity(value), null);
+  }
 });

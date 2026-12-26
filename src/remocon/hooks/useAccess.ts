@@ -1,8 +1,8 @@
 import {
   AccessIdentity,
+  canChange,
   findAccount,
   isAdmin,
-  ownsSong,
 } from "../../common/access";
 import useConfig from "./useConfig";
 import usePeople from "./usePeople";
@@ -16,13 +16,11 @@ export default function useAccess() {
   const identity = useUserIdentity();
 
   const account = findAccount(people ?? [], identity);
-  const admin = config !== undefined && isAdmin(config, identity, account);
-  const canChangeRoom = config === undefined || !config.supervisedMode || admin;
 
   return {
-    isAdmin: admin,
-    canChangeRoom,
+    isAdmin: config !== undefined && isAdmin(config, identity, account),
+    canChangeRoom: config === undefined || canChange(config, identity, account),
     canControlSong: (owner: AccessIdentity | null | undefined) =>
-      canChangeRoom || (!!owner && ownsSong(owner, identity, account)),
+      config === undefined || canChange(config, identity, account, owner),
   };
 }

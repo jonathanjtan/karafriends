@@ -156,7 +156,10 @@ want to be. Nicknames are easy to spoof, deviceIds aren't.
 
 Turn on `supervisedMode` and name at least one admin if guests should not be
 able to skip each other's songs. With it off, everybody can, whether or not
-there are admins. Being an admin then only lifts the queue limit, and allows
+there are admins. The phone hides or locks the controls, and the app also
+refuses the request in case the page was out of date. It takes the phone's word
+for who is using it, so this prevents mistakes, not deliberate misuse. With
+supervised mode off, being an admin only lifts the queue limit, and allows
 queueing at the head of the queue (shift-click the queue button) and deleting
 accounts.
 

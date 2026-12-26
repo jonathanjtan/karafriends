@@ -93,7 +93,7 @@ interface UserIdentity {
   personId: string | null;
 }
 
-const readIdentity = (): UserIdentity => ({
+export const readIdentity = (): UserIdentity => ({
   deviceId: ensureDeviceId(),
   nickname: localStorage.getItem(NICKNAME_STORAGE_KEY) || "Unknown",
   profilePictureUrl: localStorage.getItem(PROFILE_PICTURE_STORAGE_KEY),

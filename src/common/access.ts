@@ -4,6 +4,7 @@
 export interface AccessConfig {
   adminNicks: ReadonlyArray<string>;
   adminDeviceIds: ReadonlyArray<string>;
+  supervisedMode: boolean;
 }
 
 // What a phone says about itself, and what a queued song was stamped with.
@@ -11,6 +12,14 @@ export interface AccessIdentity {
   deviceId: string;
   nickname: string;
   personId?: string | null;
+}
+
+// For what comes in over the network.
+export function asIdentity(value: any): AccessIdentity | null {
+  return typeof value?.deviceId === "string" &&
+    typeof value.nickname === "string"
+    ? value
+    : null;
 }
 
 // The registry's entry for a singer (Person).
@@ -61,5 +70,20 @@ export function ownsSong(
     owner.nickname === identity.nickname ||
     owner.deviceId === identity.deviceId ||
     !!account?.deviceIds.includes(owner.deviceId)
+  );
+}
+
+// Supervised mode leaves the room's settings to the admins, and a song to them
+// and whoever queued it. Leave `owner` out for the settings.
+export function canChange(
+  config: AccessConfig,
+  identity: AccessIdentity,
+  account: AccessAccount | null,
+  owner?: AccessIdentity | null,
+): boolean {
+  return (
+    !config.supervisedMode ||
+    isAdmin(config, identity, account) ||
+    (!!owner && ownsSong(owner, identity, account))
   );
 }

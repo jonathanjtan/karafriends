@@ -41,6 +41,7 @@ export default function useSyncedServerFloat<
 }) {
   const [value, setLocalValue] = useState<number>(config.defaultValue);
   const [commit] = useMutation<TMutation>(config.mutation);
+  const queryRef = useRef<{ refetch: () => void } | null>(null);
   const pendingCommit = useRef<PendingCommit | null>(null);
 
   useEffect(() => {
@@ -68,6 +69,7 @@ export default function useSyncedServerFloat<
       {},
       (response) => applyRemoteValue(config.getQueryValue(response)),
     );
+    queryRef.current = query;
 
     const subscription = requestSubscription<TSubscription>(environment, {
       subscription: config.subscription,
@@ -81,6 +83,7 @@ export default function useSyncedServerFloat<
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener(WS_RECONNECTED_EVENT, handleVisibilityChange);
 
+      queryRef.current = null;
       query.unsubscribe();
       subscription.dispose();
 
@@ -103,7 +106,11 @@ export default function useSyncedServerFloat<
     pendingCommit.current = {
       timeout: setTimeout(() => {
         pendingCommit.current = null;
-        commit({ variables: config.makeMutationVariables(newValue) });
+        commit({
+          variables: config.makeMutationVariables(newValue),
+          // The value on screen is one the server never took.
+          onError: () => queryRef.current?.refetch(),
+        });
       }, COMMIT_DEBOUNCE_MS),
       value: newValue,
     };
