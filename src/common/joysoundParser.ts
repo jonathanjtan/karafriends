@@ -7,6 +7,7 @@ import KuromojiAnalyzer, { AnalyzerResult } from "kuroshiro-analyzer-kuromoji";
 import { toKatakana } from "wanakana";
 
 import { RUBY_FONT_SIZE, RUBY_FONT_STROKE } from "../common/constants";
+import { readCountedWord, readNumber } from "./countedWords";
 import kanjiToReading from "./dictionary.json";
 import { expandIterationMark } from "./kana";
 import {
@@ -308,6 +309,63 @@ function fixSungReadings(tokenizedLyrics: AnalyzerResult[]): void {
   });
 }
 
+// Kuromoji reads a number digit by digit and its counter as it stands alone:
+// 三本 as サンホン, １０年 as イチゼロネン. The two become one word here, so that
+// the digits, which are in no romaji otherwise, get theirs together with it.
+function joinCountedWords(tokenizedLyrics: AnalyzerResult[]): void {
+  for (let start = 0; start < tokenizedLyrics.length; start++) {
+    let end = start;
+    while (tokenizedLyrics[end]?.pos_detail_1 === "数") {
+      end += 1;
+    }
+
+    if (end === start) {
+      continue;
+    }
+
+    const count = tokenizedLyrics
+      .slice(start, end)
+      .map((word) => word.surface_form)
+      .join("");
+    const next = tokenizedLyrics[end];
+    let reading: string | null = null;
+
+    if (
+      // The 5 of 1.5.
+      !/[.,．，]$/.test(tokenizedLyrics[start - 1]?.surface_form ?? "") &&
+      // じゅうぶん
+      !(count === "十" && next?.surface_form === "分")
+    ) {
+      reading = readCountedWord(
+        count,
+        next?.surface_form ?? "",
+        next?.reading ?? "",
+      );
+
+      if (reading !== null) {
+        end += 1;
+      } else if (/[０-９][十百千万億]+$/.test(count)) {
+        reading = readNumber(count);
+      }
+    }
+
+    if (reading !== null) {
+      tokenizedLyrics.splice(start, end - start, {
+        ...tokenizedLyrics[start],
+        surface_form: tokenizedLyrics
+          .slice(start, end)
+          .map((word) => word.surface_form)
+          .join(""),
+        reading,
+        pronunciation: reading,
+        pos_detail_1: "一般",
+      });
+    } else {
+      start = end - 1;
+    }
+  }
+}
+
 // Kuromoji splits the words with 々 that it doesn't know and has no reading for
 // the mark: 神々 is 神 and 々. The mark repeats the kanji before it, and voices
 // its first kana (かみがみ) unless it has a voiced kana already. Two marks repeat
@@ -451,7 +509,6 @@ function getUnreadTokens(
 
   let tokenizedLyricsIndex = 0;
   let tokenizedLyricsCharIndex = 0;
-  let prevChar: JoysoundLyricsChar | null = null;
 
   for (const char of chars) {
     const unicodeChar = decodeJoysoundText(char.charCode, char.font);
@@ -467,29 +524,21 @@ function getUnreadTokens(
       // The ヶ of 三ヶ月 and 茅ヶ崎 is read along with the kanji.
       !Kuroshiro.Util.hasKana(
         tokenizedLyrics[tokenizedLyricsIndex].surface_form.replace(
-          /[ヶヵケ]/g,
+          /[ヶヵケ]|[かカ](?=月)/g,
           "",
         ),
       )
     ) {
       unreadTokens.add(tokenizedLyricsIndex);
-
-      // １人 and ２人 are one word, ひとり and ふたり, digit included.
-      const digit = tokenizedLyrics[tokenizedLyricsIndex - 1];
-      const word = tokenizedLyrics[tokenizedLyricsIndex];
-
-      if (
-        tokenizedLyricsCharIndex === 0 &&
-        isNumberToken(digit) &&
-        !isNumberToken(tokenizedLyrics[tokenizedLyricsIndex - 2]) &&
-        digit.surface_form + word.surface_form in kanjiToReading &&
-        prevChar!.furiganaIndex < 0
-      ) {
-        unreadTokens.add(tokenizedLyricsIndex - 1);
-      }
+    } else if (
+      // ３つ has no kanji, but its digit is part of みっつ.
+      char.furiganaIndex < 0 &&
+      /^[１-９]つ$/.test(tokenizedLyrics[tokenizedLyricsIndex].surface_form) &&
+      tokenizedLyrics[tokenizedLyricsIndex].reading &&
+      tokenizedLyricsCharIndex === 0
+    ) {
+      unreadTokens.add(tokenizedLyricsIndex);
     }
-
-    prevChar = char;
 
     [tokenizedLyricsIndex, tokenizedLyricsCharIndex] = advanceTokenPosition(
       tokenizedLyrics,
@@ -566,9 +615,11 @@ async function getOkuriganaLyrics(
     pieces[pieces.length - 1] += rawLyrics.slice(rawIndex, end);
     rawIndex = end;
 
+    const nextChar = tokenizedLyrics[i + 1]?.surface_form.charAt(0) ?? "";
+
     if (
       /[っッ]$/.test(token.surface_form) &&
-      isKanjiUnicodeChar(tokenizedLyrics[i + 1]?.surface_form.charAt(0) ?? "")
+      (isKanjiUnicodeChar(nextChar) || /[０-９]/.test(nextChar))
     ) {
       pieces.push("");
     }
@@ -1370,6 +1421,7 @@ async function parseLyricsBlock(
     fixNanReadings(tokenizedLyrics);
     fixSungReadings(tokenizedLyrics);
     fixIterationMarkReadings(tokenizedLyrics);
+    joinCountedWords(tokenizedLyrics);
     const convertedLyrics = await getOkuriganaLyrics(
       kuroshiro.kuroshiro,
       rawLyrics,
