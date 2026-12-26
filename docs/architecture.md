@@ -282,7 +282,7 @@ A concrete walk-through:
 - **Cargo** builds the native Rust module via the
   `cargo-cp-artifact` shim, which puts the compiled `.node` file where
   the JS code expects it.
-- **electron-packager** + **7zip** produce the final distributable
+- **@electron/packager** + **7zip** produce the final distributable
   bundle ([packager.js](../packager.js)) for end users.
 
 External binaries used at runtime, `ffmpeg` (transcoding) and `yt-dlp`

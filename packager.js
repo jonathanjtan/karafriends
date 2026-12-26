@@ -4,7 +4,6 @@ const fs = require("fs");
 const path = require("path");
 
 const sevenBin = require("7zip-bin");
-const packager = require("electron-packager");
 
 // Node exits with 0 when a library stops without settling its promise, so the
 // run counts as failed until it reaches the end.
@@ -28,8 +27,12 @@ const isUnusedCopy = (file) =>
       .filter((file) => !isUnusedCopy(file))
       .map((file) => `/${file}`),
   ]);
+  // require() fails for this ES module on Node 22.12 with Yarn PnP.
+  const { packager } = await import("@electron/packager");
   const output = await packager({
     arch: process.env.PACKAGER_ARCH,
+    // The default is an archive, which the app has never been run from.
+    asar: false,
     dir: ".",
     extraResource: ["extraResources"],
     ignore: (path) => !buildFiles.has(path),
@@ -44,7 +47,6 @@ const isUnusedCopy = (file) =>
       // locally instead of failing on a missing Developer ID cert.
       ...(process.env.NOTARIZATION_KEY_PATH && {
         osxNotarize: {
-          tool: "notarytool",
           appleApiKey: process.env.NOTARIZATION_KEY_PATH,
           appleApiKeyId: "Z4H7RZ6QUT",
           appleApiIssuer: "69a6de70-1249-47e3-e053-5b8c7c11a4d1",

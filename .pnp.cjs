@@ -37,6 +37,7 @@ const RAW_RUNTIME_STATE =
           ["@babel/preset-env", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:7.29.5"],\
           ["@babel/preset-react", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:7.28.5"],\
           ["@babel/runtime", "npm:7.29.2"],\
+          ["@electron/packager", "npm:20.3.1"],\
           ["@graphql-tools/schema", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:10.1.0"],\
           ["@parcel/config-default", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:2.16.4"],\
           ["@parcel/core", "npm:2.16.4"],\
@@ -96,7 +97,6 @@ const RAW_RUNTIME_STATE =
           ["dataloader", "npm:2.2.3"],\
           ["electron", "npm:43.10.1"],\
           ["electron-is-dev", "npm:3.0.1"],\
-          ["electron-packager", "npm:17.1.2"],\
           ["express", "npm:5.2.1"],\
           ["fft.js", "npm:4.0.4"],\
           ["format-duration", "npm:4.0.0"],\
@@ -3104,6 +3104,15 @@ const RAW_RUNTIME_STATE =
           ["minimatch", "npm:3.1.5"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:4.3.4", {\
+        "packageLocation": "./.yarn/cache/@electron-asar-npm-4.3.4-2e1dac6b64-3a90e316f5.zip/node_modules/@electron/asar/",\
+        "packageDependencies": [\
+          ["@electron/asar", "npm:4.3.4"],\
+          ["glob", "npm:14.0.9"],\
+          ["minimatch", "npm:11.0.27"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@electron/fuses", [\
@@ -3116,21 +3125,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["@electron/get", [\
-      ["npm:2.0.3", {\
-        "packageLocation": "./.yarn/cache/@electron-get-npm-2.0.3-d576982a3c-ac736cdeac.zip/node_modules/@electron/get/",\
-        "packageDependencies": [\
-          ["@electron/get", "npm:2.0.3"],\
-          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
-          ["env-paths", "npm:2.2.1"],\
-          ["fs-extra", "npm:8.1.0"],\
-          ["global-agent", "npm:3.0.0"],\
-          ["got", "npm:11.8.6"],\
-          ["progress", "npm:2.0.3"],\
-          ["semver", "npm:6.3.1"],\
-          ["sumchecker", "npm:3.0.1"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:3.1.0", {\
         "packageLocation": "./.yarn/cache/@electron-get-npm-3.1.0-cb6eced04a-0645d6da26.zip/node_modules/@electron/get/",\
         "packageDependencies": [\
@@ -3162,21 +3156,21 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["@electron/notarize", [\
-      ["npm:1.2.4", {\
-        "packageLocation": "./.yarn/cache/@electron-notarize-npm-1.2.4-658a971440-c0c163d85a.zip/node_modules/@electron/notarize/",\
-        "packageDependencies": [\
-          ["@electron/notarize", "npm:1.2.4"],\
-          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
-          ["fs-extra", "npm:9.1.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:2.5.0", {\
         "packageLocation": "./.yarn/cache/@electron-notarize-npm-2.5.0-b15dc30c99-16380675e4.zip/node_modules/@electron/notarize/",\
         "packageDependencies": [\
           ["@electron/notarize", "npm:2.5.0"],\
           ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
           ["fs-extra", "npm:9.1.0"],\
+          ["promise-retry", "npm:2.0.1"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:3.1.2", {\
+        "packageLocation": "./.yarn/cache/@electron-notarize-npm-3.1.2-0148485d06-9c996f42cc.zip/node_modules/@electron/notarize/",\
+        "packageDependencies": [\
+          ["@electron/notarize", "npm:3.1.2"],\
+          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
           ["promise-retry", "npm:2.0.1"]\
         ],\
         "linkType": "HARD"\
@@ -3193,6 +3187,17 @@ const RAW_RUNTIME_STATE =
           ["isbinaryfile", "npm:4.0.10"],\
           ["minimist", "npm:1.2.8"],\
           ["plist", "npm:3.1.0"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:2.7.3", {\
+        "packageLocation": "./.yarn/unplugged/@electron-osx-sign-npm-2.7.3-c21f079f6c/node_modules/@electron/osx-sign/",\
+        "packageDependencies": [\
+          ["@electron/osx-sign", "npm:2.7.3"],\
+          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
+          ["isbinaryfile", "npm:4.0.10"],\
+          ["plist", "npm:5.2.2"],\
+          ["semver", "npm:7.7.3"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3225,23 +3230,33 @@ const RAW_RUNTIME_STATE =
           ["yargs-parser", "npm:21.1.1"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:20.3.1", {\
+        "packageLocation": "./.yarn/cache/@electron-packager-npm-20.3.1-a2d4f25cb7-3a0dd5fa56.zip/node_modules/@electron/packager/",\
+        "packageDependencies": [\
+          ["@electron/packager", "npm:20.3.1"],\
+          ["@electron-internal/extract-zip", "npm:1.0.4"],\
+          ["@electron/asar", "npm:4.3.4"],\
+          ["@electron/get", "npm:5.0.0"],\
+          ["@electron/notarize", "npm:3.1.2"],\
+          ["@electron/osx-sign", "npm:2.7.3"],\
+          ["@electron/universal", "npm:3.0.6"],\
+          ["@electron/windows-sign", "npm:2.1.0"],\
+          ["@malept/cross-spawn-promise", "npm:2.0.0"],\
+          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
+          ["filenamify", "npm:6.0.0"],\
+          ["galactus", "npm:2.0.2"],\
+          ["graceful-fs", "npm:4.2.11"],\
+          ["junk", "npm:4.0.1"],\
+          ["plist", "npm:3.1.0"],\
+          ["resedit", "npm:2.0.3"],\
+          ["semver", "npm:7.8.6"],\
+          ["yargs-parser", "npm:22.0.0"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@electron/universal", [\
-      ["npm:1.5.1", {\
-        "packageLocation": "./.yarn/cache/@electron-universal-npm-1.5.1-f7073e7d6a-9e6cd5dbc0.zip/node_modules/@electron/universal/",\
-        "packageDependencies": [\
-          ["@electron/universal", "npm:1.5.1"],\
-          ["@electron/asar", "npm:3.2.18"],\
-          ["@malept/cross-spawn-promise", "npm:1.1.1"],\
-          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
-          ["dir-compare", "npm:3.3.0"],\
-          ["fs-extra", "npm:9.1.0"],\
-          ["minimatch", "npm:3.1.5"],\
-          ["plist", "npm:3.1.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:2.0.1", {\
         "packageLocation": "./.yarn/cache/@electron-universal-npm-2.0.1-d5f9b2ed3a-9a4fe3a15b.zip/node_modules/@electron/universal/",\
         "packageDependencies": [\
@@ -3252,6 +3267,16 @@ const RAW_RUNTIME_STATE =
           ["dir-compare", "npm:4.2.0"],\
           ["fs-extra", "npm:11.3.0"],\
           ["minimatch", "npm:9.0.9"],\
+          ["plist", "npm:3.1.0"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:3.0.6", {\
+        "packageLocation": "./.yarn/cache/@electron-universal-npm-3.0.6-b9c0eb7069-9f2b81bb15.zip/node_modules/@electron/universal/",\
+        "packageDependencies": [\
+          ["@electron/universal", "npm:3.0.6"],\
+          ["@electron/asar", "npm:4.3.4"],\
+          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
           ["plist", "npm:3.1.0"]\
         ],\
         "linkType": "HARD"\
@@ -3266,6 +3291,16 @@ const RAW_RUNTIME_STATE =
           ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
           ["fs-extra", "npm:11.3.0"],\
           ["minimist", "npm:1.2.8"],\
+          ["postject", "npm:1.0.0-alpha.6"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:2.1.0", {\
+        "packageLocation": "./.yarn/unplugged/@electron-windows-sign-npm-2.1.0-8fa681c5b7/node_modules/@electron/windows-sign/",\
+        "packageDependencies": [\
+          ["@electron/windows-sign", "npm:2.1.0"],\
+          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
+          ["graceful-fs", "npm:4.2.11"],\
           ["postject", "npm:1.0.0-alpha.6"]\
         ],\
         "linkType": "HARD"\
@@ -4294,6 +4329,15 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
+    ["@isaacs/nonrecursive-glob-match", [\
+      ["npm:1.1.13", {\
+        "packageLocation": "./.yarn/cache/@isaacs-nonrecursive-glob-match-npm-1.1.13-c7ab124e4b-3337f619fa.zip/node_modules/@isaacs/nonrecursive-glob-match/",\
+        "packageDependencies": [\
+          ["@isaacs/nonrecursive-glob-match", "npm:1.1.13"]\
+        ],\
+        "linkType": "HARD"\
+      }]\
+    ]],\
     ["@jest/diff-sequences", [\
       ["npm:30.4.0", {\
         "packageLocation": "./.yarn/cache/@jest-diff-sequences-npm-30.4.0-339e4c07cc-65c27937c1.zip/node_modules/@jest/diff-sequences/",\
@@ -4500,14 +4544,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["@malept/cross-spawn-promise", [\
-      ["npm:1.1.1", {\
-        "packageLocation": "./.yarn/cache/@malept-cross-spawn-promise-npm-1.1.1-f60cae05fd-8f04dcbe02.zip/node_modules/@malept/cross-spawn-promise/",\
-        "packageDependencies": [\
-          ["@malept/cross-spawn-promise", "npm:1.1.1"],\
-          ["cross-spawn", "npm:7.0.6"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:2.0.0", {\
         "packageLocation": "./.yarn/cache/@malept-cross-spawn-promise-npm-2.0.0-aa7d1cfc64-b7402d050e.zip/node_modules/@malept/cross-spawn-promise/",\
         "packageDependencies": [\
@@ -7363,6 +7399,13 @@ const RAW_RUNTIME_STATE =
           ["@xmldom/xmldom", "npm:0.8.13"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:0.9.12", {\
+        "packageLocation": "./.yarn/cache/@xmldom-xmldom-npm-0.9.12-8cda0bdc1f-4a38ed4376.zip/node_modules/@xmldom/xmldom/",\
+        "packageDependencies": [\
+          ["@xmldom/xmldom", "npm:0.9.12"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@yarnpkg/core", [\
@@ -7970,6 +8013,13 @@ const RAW_RUNTIME_STATE =
           ["balanced-match", "npm:1.0.2"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:4.0.4", {\
+        "packageLocation": "./.yarn/cache/balanced-match-npm-4.0.4-fd666b3c7f-fb07bb66a0.zip/node_modules/balanced-match/",\
+        "packageDependencies": [\
+          ["balanced-match", "npm:4.0.4"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["bare-events", [\
@@ -8147,6 +8197,14 @@ const RAW_RUNTIME_STATE =
           ["balanced-match", "npm:1.0.2"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:5.1.6", {\
+        "packageLocation": "./.yarn/cache/brace-expansion-npm-5.1.6-6590db06a6-866be7cd4f.zip/node_modules/brace-expansion/",\
+        "packageDependencies": [\
+          ["brace-expansion", "npm:5.1.6"],\
+          ["balanced-match", "npm:4.0.4"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["braces", [\
@@ -8218,15 +8276,6 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/buffer-crc32-npm-1.0.0-3a0d1f8f40-ef3b7c0762.zip/node_modules/buffer-crc32/",\
         "packageDependencies": [\
           ["buffer-crc32", "npm:1.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["buffer-equal", [\
-      ["npm:1.0.1", {\
-        "packageLocation": "./.yarn/cache/buffer-equal-npm-1.0.1-eca4aa6d0d-0d56dbeec3.zip/node_modules/buffer-equal/",\
-        "packageDependencies": [\
-          ["buffer-equal", "npm:1.0.1"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -9104,18 +9153,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["cross-spawn-windows-exe", [\
-      ["npm:1.2.0", {\
-        "packageLocation": "./.yarn/cache/cross-spawn-windows-exe-npm-1.2.0-ef50d04891-fa67673c54.zip/node_modules/cross-spawn-windows-exe/",\
-        "packageDependencies": [\
-          ["cross-spawn-windows-exe", "npm:1.2.0"],\
-          ["@malept/cross-spawn-promise", "npm:1.1.1"],\
-          ["is-wsl", "npm:2.2.0"],\
-          ["which", "npm:2.0.2"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["css-select", [\
       ["npm:5.1.0", {\
         "packageLocation": "./.yarn/cache/css-select-npm-5.1.0-9365a79de5-d486b1e7eb.zip/node_modules/css-select/",\
@@ -9498,15 +9535,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["dir-compare", [\
-      ["npm:3.3.0", {\
-        "packageLocation": "./.yarn/cache/dir-compare-npm-3.3.0-f1b755cdf8-4e4ca87564.zip/node_modules/dir-compare/",\
-        "packageDependencies": [\
-          ["dir-compare", "npm:3.3.0"],\
-          ["buffer-equal", "npm:1.0.1"],\
-          ["minimatch", "npm:3.1.5"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:4.2.0", {\
         "packageLocation": "./.yarn/cache/dir-compare-npm-4.2.0-5a7f002af6-e88cbe5021.zip/node_modules/dir-compare/",\
         "packageDependencies": [\
@@ -9709,34 +9737,6 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/electron-is-dev-npm-3.0.1-2c942b5cb7-0f3bb1ebac.zip/node_modules/electron-is-dev/",\
         "packageDependencies": [\
           ["electron-is-dev", "npm:3.0.1"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["electron-packager", [\
-      ["npm:17.1.2", {\
-        "packageLocation": "./.yarn/cache/electron-packager-npm-17.1.2-e0745ac23a-9e8cac6893.zip/node_modules/electron-packager/",\
-        "packageDependencies": [\
-          ["electron-packager", "npm:17.1.2"],\
-          ["@electron/asar", "npm:3.2.18"],\
-          ["@electron/get", "npm:2.0.3"],\
-          ["@electron/notarize", "npm:1.2.4"],\
-          ["@electron/osx-sign", "npm:1.3.2"],\
-          ["@electron/universal", "npm:1.5.1"],\
-          ["cross-spawn-windows-exe", "npm:1.2.0"],\
-          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
-          ["extract-zip", "npm:2.0.1"],\
-          ["filenamify", "npm:4.3.0"],\
-          ["fs-extra", "npm:11.3.0"],\
-          ["galactus", "npm:1.0.0"],\
-          ["get-package-info", "npm:1.0.0"],\
-          ["junk", "npm:3.1.0"],\
-          ["parse-author", "npm:2.0.0"],\
-          ["plist", "npm:3.1.0"],\
-          ["rcedit", "npm:3.1.0"],\
-          ["resolve", "patch:resolve@npm%3A1.22.10#optional!builtin<compat/resolve>::version=1.22.10&hash=c3c19d"],\
-          ["semver", "npm:7.7.3"],\
-          ["yargs-parser", "npm:21.1.1"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -10413,6 +10413,13 @@ const RAW_RUNTIME_STATE =
           ["filename-reserved-regex", "npm:2.0.0"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:3.0.0", {\
+        "packageLocation": "./.yarn/cache/filename-reserved-regex-npm-3.0.0-2ee763333c-1803e19ce6.zip/node_modules/filename-reserved-regex/",\
+        "packageDependencies": [\
+          ["filename-reserved-regex", "npm:3.0.0"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["filenamify", [\
@@ -10423,6 +10430,14 @@ const RAW_RUNTIME_STATE =
           ["filename-reserved-regex", "npm:2.0.0"],\
           ["strip-outer", "npm:1.0.1"],\
           ["trim-repeated", "npm:1.0.0"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:6.0.0", {\
+        "packageLocation": "./.yarn/cache/filenamify-npm-6.0.0-d941703445-5914b64a76.zip/node_modules/filenamify/",\
+        "packageDependencies": [\
+          ["filenamify", "npm:6.0.0"],\
+          ["filename-reserved-regex", "npm:3.0.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -10525,6 +10540,14 @@ const RAW_RUNTIME_STATE =
           ["flora-colossus", "npm:2.0.0"],\
           ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
           ["fs-extra", "npm:10.1.0"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:3.0.2", {\
+        "packageLocation": "./.yarn/cache/flora-colossus-npm-3.0.2-03028376d5-468a27d3c8.zip/node_modules/flora-colossus/",\
+        "packageDependencies": [\
+          ["flora-colossus", "npm:3.0.2"],\
+          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -10744,6 +10767,15 @@ const RAW_RUNTIME_STATE =
           ["fs-extra", "npm:10.1.0"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:2.0.2", {\
+        "packageLocation": "./.yarn/cache/galactus-npm-2.0.2-8d6a3551e5-69d978a589.zip/node_modules/galactus/",\
+        "packageDependencies": [\
+          ["galactus", "npm:2.0.2"],\
+          ["debug", "virtual:3d605855b6d3d7eafd6eb5da331a216b7cc7ce7f73ae41f045460c895430bc3047336a53df4f4b3df05785b1b909917bd50bab97736ed695443f6fb65c923513#npm:4.4.3"],\
+          ["flora-colossus", "npm:3.0.2"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["geckodriver", [\
@@ -10908,6 +10940,16 @@ const RAW_RUNTIME_STATE =
           ["minipass", "npm:7.1.2"],\
           ["package-json-from-dist", "npm:1.0.1"],\
           ["path-scurry", "npm:1.11.1"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:14.0.9", {\
+        "packageLocation": "./.yarn/cache/glob-npm-14.0.9-4e581040af-4901bf7141.zip/node_modules/glob/",\
+        "packageDependencies": [\
+          ["glob", "npm:14.0.9"],\
+          ["minimatch", "npm:11.0.27"],\
+          ["minipass", "npm:7.1.3"],\
+          ["path-scurry", "npm:3.0.3"]\
         ],\
         "linkType": "HARD"\
       }],\
@@ -11801,15 +11843,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["is-docker", [\
-      ["npm:2.2.1", {\
-        "packageLocation": "./.yarn/cache/is-docker-npm-2.2.1-3f18a53aff-3fef7ddbf0.zip/node_modules/is-docker/",\
-        "packageDependencies": [\
-          ["is-docker", "npm:2.2.1"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["is-extglob", [\
       ["npm:2.1.1", {\
         "packageLocation": "./.yarn/cache/is-extglob-npm-2.1.1-0870ea68b5-df033653d0.zip/node_modules/is-extglob/",\
@@ -12014,16 +12047,6 @@ const RAW_RUNTIME_STATE =
           ["is-weakset", "npm:2.0.4"],\
           ["call-bound", "npm:1.0.4"],\
           ["get-intrinsic", "npm:1.3.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["is-wsl", [\
-      ["npm:2.2.0", {\
-        "packageLocation": "./.yarn/cache/is-wsl-npm-2.2.0-2ba10d6393-20849846ae.zip/node_modules/is-wsl/",\
-        "packageDependencies": [\
-          ["is-wsl", "npm:2.2.0"],\
-          ["is-docker", "npm:2.2.1"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -12358,6 +12381,13 @@ const RAW_RUNTIME_STATE =
           ["junk", "npm:3.1.0"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:4.0.1", {\
+        "packageLocation": "./.yarn/cache/junk-npm-4.0.1-989df0f7ae-4f0c94c0b2.zip/node_modules/junk/",\
+        "packageDependencies": [\
+          ["junk", "npm:4.0.1"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["karafriends", [\
@@ -12375,6 +12405,7 @@ const RAW_RUNTIME_STATE =
           ["@babel/preset-env", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:7.29.5"],\
           ["@babel/preset-react", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:7.28.5"],\
           ["@babel/runtime", "npm:7.29.2"],\
+          ["@electron/packager", "npm:20.3.1"],\
           ["@graphql-tools/schema", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:10.1.0"],\
           ["@parcel/config-default", "virtual:1cb46121cac5c3b5fcafbbc2f2be3dbc61042f1d39014468aceb7329098980d765a877a7dd0cc051cfbceff2442aaf5c8fca8d7fe23fd2660746643d17e013bc#npm:2.16.4"],\
           ["@parcel/core", "npm:2.16.4"],\
@@ -12434,7 +12465,6 @@ const RAW_RUNTIME_STATE =
           ["dataloader", "npm:2.2.3"],\
           ["electron", "npm:43.10.1"],\
           ["electron-is-dev", "npm:3.0.1"],\
-          ["electron-packager", "npm:17.1.2"],\
           ["express", "npm:5.2.1"],\
           ["fft.js", "npm:4.0.4"],\
           ["format-duration", "npm:4.0.0"],\
@@ -13197,6 +13227,15 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["minimatch", [\
+      ["npm:11.0.27", {\
+        "packageLocation": "./.yarn/cache/minimatch-npm-11.0.27-3190669466-b3f925a9f8.zip/node_modules/minimatch/",\
+        "packageDependencies": [\
+          ["minimatch", "npm:11.0.27"],\
+          ["@isaacs/nonrecursive-glob-match", "npm:1.1.13"],\
+          ["brace-expansion", "npm:5.1.6"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
       ["npm:3.1.5", {\
         "packageLocation": "./.yarn/cache/minimatch-npm-3.1.5-86958baf50-b11a7ee577.zip/node_modules/minimatch/",\
         "packageDependencies": [\
@@ -13244,6 +13283,13 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/minipass-npm-7.1.2-3a5327d36d-c25f0ee819.zip/node_modules/minipass/",\
         "packageDependencies": [\
           ["minipass", "npm:7.1.2"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:7.1.3", {\
+        "packageLocation": "./.yarn/cache/minipass-npm-7.1.3-b73a16498d-175e4d5e20.zip/node_modules/minipass/",\
+        "packageDependencies": [\
+          ["minipass", "npm:7.1.3"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -14229,6 +14275,15 @@ const RAW_RUNTIME_STATE =
           ["minipass", "npm:7.1.2"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:3.0.3", {\
+        "packageLocation": "./.yarn/cache/path-scurry-npm-3.0.3-b2b85b52ba-abbed2962f.zip/node_modules/path-scurry/",\
+        "packageDependencies": [\
+          ["path-scurry", "npm:3.0.3"],\
+          ["lru-cache", "npm:11.1.0"],\
+          ["minipass", "npm:7.1.2"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["path-to-regexp", [\
@@ -14339,6 +14394,15 @@ const RAW_RUNTIME_STATE =
           ["plist", "npm:3.1.0"],\
           ["@xmldom/xmldom", "npm:0.8.13"],\
           ["base64-js", "npm:1.5.1"],\
+          ["xmlbuilder", "npm:15.1.1"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:5.2.2", {\
+        "packageLocation": "./.yarn/cache/plist-npm-5.2.2-a1befbcc0c-2fdb1946bd.zip/node_modules/plist/",\
+        "packageDependencies": [\
+          ["plist", "npm:5.2.2"],\
+          ["@xmldom/xmldom", "npm:0.9.12"],\
           ["xmlbuilder", "npm:15.1.1"]\
         ],\
         "linkType": "HARD"\
@@ -14706,16 +14770,6 @@ const RAW_RUNTIME_STATE =
           ["http-errors", "npm:2.0.1"],\
           ["iconv-lite", "npm:0.7.2"],\
           ["unpipe", "npm:1.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["rcedit", [\
-      ["npm:3.1.0", {\
-        "packageLocation": "./.yarn/unplugged/rcedit-npm-3.1.0-e0bccdf4be/node_modules/rcedit/",\
-        "packageDependencies": [\
-          ["rcedit", "npm:3.1.0"],\
-          ["cross-spawn-windows-exe", "npm:1.2.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -15536,6 +15590,13 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/semver-npm-7.8.5-785968bbf9-9b01d2ff11.zip/node_modules/semver/",\
         "packageDependencies": [\
           ["semver", "npm:7.8.5"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:7.8.6", {\
+        "packageLocation": "./.yarn/cache/semver-npm-7.8.6-233581c96f-76fd62a781.zip/node_modules/semver/",\
+        "packageDependencies": [\
+          ["semver", "npm:7.8.6"]\
         ],\
         "linkType": "HARD"\
       }]\
