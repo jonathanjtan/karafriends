@@ -236,15 +236,22 @@ function kanaReadingToRomaji(kanaReading: string) {
 }
 
 // Kuromoji reads 何 as ナニ before every particle, but it is なん before one that
-// starts with t, d or n: 何だろう, 何でも, 何の, 何て.
+// starts with t, d or n: 何だろう, 何でも, 何の, 何て. The に of 何にも is one only
+// where that means "nothing": 何にもない, but なににも負けない.
 function fixNanReadings(tokenizedLyrics: AnalyzerResult[]): void {
   tokenizedLyrics.forEach((token, i) => {
     const next = tokenizedLyrics[i + 1];
+    const isNothing =
+      next?.surface_form === "に" &&
+      tokenizedLyrics[i + 2]?.surface_form === "も" &&
+      !/^(負|代|替|換|変|か[えわ]|勝|ま[けさ]|縛|囚|とらわ|染|例|たと|屈|怯|動じ|似)/.test(
+        tokenizedLyrics[i + 3]?.surface_form ?? "",
+      );
 
     if (
       token.surface_form === "何" &&
       /^助(詞|動詞)$/.test(next?.pos) &&
-      /^(?!など)[だでとのてな]/.test(next.surface_form)
+      (isNothing || /^(?!など)[だでとのてな]/.test(next.surface_form))
     ) {
       token.reading = "ナン";
     }
@@ -258,8 +265,107 @@ function fixSungReadings(tokenizedLyrics: AnalyzerResult[]): void {
   tokenizedLyrics.forEach((token, i) => {
     const prev = tokenizedLyrics[i - 1];
     const next = tokenizedLyrics[i + 1];
+    const afterNext = tokenizedLyrics[i + 2];
 
     switch (token.surface_form) {
+      case "人":
+        // アメリカ人 and 異国人, but 今人は, and 想い人 with びと.
+        if (token.reading === "ジン") {
+          if (/^(想い|思い|追い)$/.test(prev?.surface_form)) {
+            token.reading = "ビト";
+          } else if (
+            prev?.pos !== "名詞" ||
+            /^(副詞可能|代名詞)$/.test(prev.pos_detail_1)
+          ) {
+            token.reading = "ヒト";
+          }
+        }
+        break;
+      case "方":
+        // あの方 is a person. この方がいい isn't.
+        if (prev?.surface_form === "あの") {
+          token.reading = "カタ";
+        }
+        break;
+      case "娘":
+        // あの娘
+        if (/^[あこそ]の$/.test(prev?.surface_form)) {
+          token.reading = "コ";
+        }
+        break;
+      case "間":
+        // 知らぬ間に and 瞬く間に, but この間 and 長い間.
+        if (token.reading === "マ" && !/^(ぬ|瞬く)$/.test(prev?.surface_form)) {
+          token.reading = "アイダ";
+        }
+        break;
+      case "灯":
+        // 灯をともす
+        if (
+          next?.surface_form === "を" &&
+          /^(灯|とも|点|つけ)/.test(afterNext?.surface_form)
+        ) {
+          token.reading = "ヒ";
+        }
+        break;
+      case "微":
+        // 微笑み
+        if (next?.surface_form === "笑み") {
+          token.reading = "ホホ";
+        }
+        break;
+      case "陽":
+        // 木漏れ陽
+        if (prev?.surface_form === "漏れ") {
+          token.reading = "ビ";
+        }
+        break;
+      case "木":
+        if (next?.surface_form === "漏れ") {
+          token.reading = "コ";
+        }
+        break;
+      case "雨":
+        // 一日中雨が
+        if (token.reading === "ウ") {
+          token.reading = "アメ";
+        }
+        break;
+      case "葉":
+        // 四つ葉
+        if (prev?.surface_form === "四つ") {
+          token.reading = "バ";
+        }
+        break;
+      case "処":
+        // 在り処
+        if (prev?.surface_form === "在り") {
+          token.reading = "カ";
+        }
+        break;
+      case "一生":
+        // Kuromoji takes 一生君を for a man called かずお.
+        if (token.pos_detail_2 === "人名") {
+          token.reading = "イッショウ";
+          token.pos_detail_2 = "*";
+        }
+        break;
+      case "碧":
+      case "朱":
+        // 碧い, 朱く
+        if (/^[いくき]$/.test(next?.surface_form)) {
+          token.reading = token.surface_form === "碧" ? "アオ" : "アカ";
+        }
+        break;
+      case "誰":
+        // 誰が為に
+        if (
+          next?.surface_form === "が" &&
+          /^(為|ため)$/.test(afterNext?.surface_form)
+        ) {
+          token.reading = "タ";
+        }
+        break;
       case "君":
         // くん after a name (太郎君), but きみ in 今日君に.
         if (token.reading === "クン" && prev?.pos_detail_2 !== "人名") {
@@ -291,10 +397,11 @@ function fixSungReadings(tokenizedLyrics: AnalyzerResult[]): void {
         }
         break;
       case "夜":
-        // 夜が明ける
+        // 夜が明ける, 夜更かし, 夜ごと
         if (
-          /^[がも]$/.test(next?.surface_form) &&
-          tokenizedLyrics[i + 2]?.surface_form.startsWith("明け")
+          /^(更|ごと$)/.test(next?.surface_form) ||
+          (/^[がも]$/.test(next?.surface_form) &&
+            /^(明け|更け)/.test(afterNext?.surface_form))
         ) {
           token.reading = "ヨ";
         }
@@ -593,6 +700,30 @@ function getSmallKeReading(
   return isCounting ? "か" : "が";
 }
 
+// fixSungReadings for the words with okurigana, whose kanji are read from what
+// Kuroshiro returns.
+const SUNG_OKURIGANA_READINGS: [RegExp, string][] = [
+  // 愛し方, but いとし in 愛し君へ.
+  [/愛¬いと¬(?=し方)/g, "愛¬あい¬"],
+  [/(?<=抱¬)いだ(?=¬き寄)/g, "だ"],
+  // 変わり行く, 去り行く and 街行く人, but いく in 会いに行く and 連れて行く.
+  [/(?<=¬(?:わ|が)?[えけせめれぎきしちみり]行¬)い(?=¬く)/g, "ゆ"],
+  [/(?<=[街道]¬[^¬]+¬行¬)い(?=¬く人)/g, "ゆ"],
+  [/(?<=行¬)い(?=¬き交)/g, "ゆ"],
+  // 泡が弾けて, but ギターが弾けたら.
+  [
+    /(?<!(?:ギター|ピアノ|ベース|バイオリン|曲¬きょく¬)[がをは]?)弾¬ひ¬(?=け[てた飛])/g,
+    "弾¬はじ¬",
+  ],
+  [/(?<=瞬¬)まばた(?=¬く)/g, "またた"],
+  [/(?<=歪¬)いが(?=¬)/g, "ゆが"],
+  [/(?<=見惚¬)みほ(?=¬れ)/g, "みと"],
+  [/(?<=人¬にん¬暮¬)く(?=¬らし)/g, "ぐ"],
+  [/(?<=木¬)こ(?=¬の下¬)/g, "き"],
+  [/(?<=四¬)よっ(?=¬つ葉)/g, "よ"],
+  [/(?<=一目¬ひとめ¬惚¬)ほ(?=¬れ)/g, "ぼ"],
+];
+
 // The lyrics with the reading of its kanji behind each word: 走¬はし¬って.
 async function getOkuriganaLyrics(
   kuroshiro: Kuroshiro,
@@ -644,7 +775,10 @@ async function getOkuriganaLyrics(
     );
   }
 
-  return okuriganaLyrics;
+  return SUNG_OKURIGANA_READINGS.reduce(
+    (lyrics, [pattern, reading]) => lyrics.replace(pattern, reading),
+    okuriganaLyrics,
+  );
 }
 
 // The fixed part of a lyrics block, up to its first glyph.
