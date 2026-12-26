@@ -471,8 +471,14 @@ function App(props: {
           onRecheckServiceHealth={recheck}
           isClearingQueue={isClearingQueue}
           onClearQueue={clearQueue}
-          onPopOut={openSettingsPanelWindow}
-          onPopOutQr={openQrPanelWindow}
+          onPopOut={
+            window.karafriends.canOpenWindows
+              ? openSettingsPanelWindow
+              : undefined
+          }
+          onPopOutQr={
+            window.karafriends.canOpenWindows ? openQrPanelWindow : undefined
+          }
           poppedOut={settingsPoppedOut}
         />
       </div>

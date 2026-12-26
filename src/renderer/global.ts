@@ -4,6 +4,8 @@ declare global {
   interface Window {
     karafriends: {
       ipAddresses(): string[];
+      // False where the desktop can only show one window.
+      canOpenWindows: boolean;
       karafriendsConfig(): KarafriendsConfig;
       saveScoreCard(meta: {
         songName: string;

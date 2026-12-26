@@ -21,6 +21,12 @@ let listedInputDevices:
 
 contextBridge.exposeInMainWorld("karafriends", {
   ipAddresses,
+  // SteamOS's Game Mode shows one window at a time and has no title bars, so a
+  // second window would cover the big screen with no way to close it.
+  canOpenWindows: !(
+    process.env.GAMESCOPE_WAYLAND_DISPLAY ||
+    process.env.XDG_CURRENT_DESKTOP === "gamescope"
+  ),
   karafriendsConfig: () => {
     if (karafriendsConfig === null) {
       console.log("Making sync request for configs");
