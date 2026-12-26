@@ -638,8 +638,14 @@ function getRawLyrics(chars: JoysoundLyricsChar[]): string {
 
   for (const char of chars) {
     // A code that isn't valid text decodes to two characters. The walks over
-    // the lyrics count one for each glyph.
-    lyrics += decodeJoysoundText(char.charCode, char.font).charAt(0);
+    // the lyrics count one for each glyph, and skip none but the plain spaces.
+    const unicodeChar = decodeJoysoundText(char.charCode, char.font);
+    const firstChar = unicodeChar.charAt(0);
+
+    lyrics +=
+      /[\s\u0000-\u001f]/.test(firstChar) && !isSpaceUnicodeChar(unicodeChar)
+        ? "\ufffd"
+        : firstChar;
   }
 
   return lyrics;
